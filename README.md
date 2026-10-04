@@ -71,3 +71,4 @@ AI_URL=http://ai-mock:8000 docker compose -f infra/compose/docker-compose.yml --
 - Tạo nhánh ngắn từ `main`: `web/login-page`, `ai/plan-review-model`, `devops/compose-db`, ...
 - Mở Pull Request sớm (dạng draft cũng được). CI chạy cho phần bạn sửa.
 - Merge khi `ci-ok` xanh và người phụ trách đã duyệt. Sau khi merge, Integration sẽ ghép thử toàn hệ thống.
+
