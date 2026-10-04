@@ -1,0 +1,32 @@
+# Ghép toàn bộ hệ thống để chạy thử ở máy và trong CI (job integration).
+# Chạy từ thư mục gốc repo:
+#   docker compose -f infra/compose/docker-compose.yml up --build --wait
+# Khi AI chưa xong, Dev dùng AI giả sinh ra từ hợp đồng:
+#   AI_URL=http://ai-mock:8000 docker compose -f infra/compose/docker-compose.yml --profile mock up --no-deps web ai-mock
+name: interactive-curriculum
+
+services:
+  web:
+    build: ../../apps/web
+    environment:
+      AI_URL: ${AI_URL:-http://ai:8000}
+      APP_VERSION: ${APP_VERSION:-local}
+    ports: ["3000:3000"]
+    depends_on:
+      ai:
+        condition: service_healthy
+        required: false
+
+  ai:
+    build: ../../services/ai
+    environment:
+      MODEL_VERSION: ${MODEL_VERSION:-placeholder-0}
+    ports: ["8000:8000"]
+
+  # AI giả: trả dữ liệu mẫu theo contracts/ai-api.yaml (Prism).
+  ai-mock:
+    profiles: [mock]
+    image: stoplight/prism:4
+    command: mock -h 0.0.0.0 -p 8000 /contracts/ai-api.yaml
+    volumes: ["../../contracts:/contracts:ro"]
+    ports: ["8001:8000"]

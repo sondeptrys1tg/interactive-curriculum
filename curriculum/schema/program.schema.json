@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "program.schema.json",
+  "title": "Chương trình đào tạo của một ngành",
+  "type": "object",
+  "required": ["program", "version", "rules", "terms"],
+  "additionalProperties": false,
+  "properties": {
+    "program": { "type": "string", "pattern": "^[A-Z]{2,4}$" },
+    "name": { "type": "string" },
+    "version": {
+      "description": "Phiên bản, ví dụ 2026.1. Pipeline gắn tag Git theo dạng <program>-<version>.",
+      "type": "string",
+      "pattern": "^[0-9]{4}\\.[0-9]+$"
+    },
+    "rules": {
+      "type": "object",
+      "required": ["total_credits", "min_credits_per_term", "max_credits_per_term"],
+      "additionalProperties": false,
+      "properties": {
+        "total_credits": { "type": "integer", "minimum": 1 },
+        "min_credits_per_term": { "type": "integer", "minimum": 0 },
+        "max_credits_per_term": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "terms": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["term", "courses"],
+        "additionalProperties": false,
+        "properties": {
+          "term": { "type": "integer", "minimum": 1 },
+          "courses": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+        }
+      }
+    },
+    "electives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["group", "min_credits", "from_term", "courses"],
+        "additionalProperties": false,
+        "properties": {
+          "group": { "type": "string" },
+          "min_credits": { "type": "integer", "minimum": 1 },
+          "from_term": { "type": "integer", "minimum": 1 },
+          "courses": { "type": "array", "items": { "type": "string" }, "minItems": 1, "uniqueItems": true }
+        }
+      }
+    }
+  }
+}

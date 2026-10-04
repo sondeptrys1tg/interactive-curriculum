@@ -1,0 +1,43 @@
+# Publish curriculum: chạy khi gắn tag <ngành>-<phiên bản>, ví dụ cs-2026.2.
+# Hiện tại: validate lại và tạo changelog so với tag trước của cùng ngành.
+# Sau này: build web/PDF, deploy và gửi thông báo cho sinh viên bị ảnh hưởng.
+name: Curriculum publish
+
+on:
+  push:
+    tags: ["*-[0-9][0-9][0-9][0-9].*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: curriculum
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python tools/validate.py --data data --format github
+      - name: Changelog
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          PROG="${TAG%%-*}"
+          PREV=$(git tag --list "${PROG}-*" --sort=-v:refname | grep -vx "$TAG" | head -1 || true)
+          if [ -z "$PREV" ]; then echo "Phiên bản đầu tiên của $PROG." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          git show "$PREV:curriculum/data/programs/$PROG.yaml" > /tmp/old.yaml
+          git show "$PREV:curriculum/data/catalog.yaml" > /tmp/old-catalog.yaml
+          ARGS=(/tmp/old.yaml "data/programs/$PROG.yaml" --catalog-old /tmp/old-catalog.yaml --catalog-new data/catalog.yaml)
+          python tools/diff.py "${ARGS[@]}" --format json > changes.json
+          python tools/diff.py "${ARGS[@]}" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: curriculum-changes
+          path: curriculum/changes.json
+          if-no-files-found: ignore

@@ -1,0 +1,30 @@
+# DỮ LIỆU MẪU, không phải chương trình thật của trường.
+# Danh mục môn dùng chung cho IT, CS, DS: mỗi môn chỉ khai báo một lần,
+# các ngành tham chiếu theo mã môn. Thay bằng dữ liệu thật khi có.
+courses:
+  - { code: MTH101, name: Giải tích 1, credits: 4 }
+  - { code: MTH102, name: Đại số tuyến tính, credits: 3 }
+  - { code: MTH201, name: Xác suất thống kê, credits: 3, prerequisites: [MTH101] }
+  - { code: MTH202, name: Toán rời rạc, credits: 3 }
+  - { code: ENG101, name: Tiếng Anh 1, credits: 3 }
+  - { code: ENG102, name: Tiếng Anh 2, credits: 3, prerequisites: [ENG101] }
+
+  - { code: IT101, name: Nhập môn lập trình, credits: 4 }
+  - { code: IT102, name: Kỹ thuật lập trình, credits: 4, prerequisites: [IT101] }
+  - { code: IT201, name: Cấu trúc dữ liệu và giải thuật, credits: 4, prerequisites: [IT102, MTH202] }
+  - { code: IT202, name: Cơ sở dữ liệu, credits: 4, prerequisites: [IT102] }
+  - { code: IT203, name: Mạng máy tính, credits: 3, prerequisites: [IT101] }
+  - { code: IT204, name: Hệ điều hành, credits: 3, prerequisites: [IT102] }
+  - { code: IT301, name: Công nghệ phần mềm, credits: 4, prerequisites: [IT202] }
+  - { code: IT302, name: Phát triển ứng dụng web, credits: 4, prerequisites: [IT202] }
+  - { code: IT303, name: DevOps và điện toán đám mây, credits: 3, prerequisites: [IT203, IT204] }
+
+  - { code: CS201, name: Kiến trúc máy tính, credits: 3, prerequisites: [IT101] }
+  - { code: CS301, name: Phân tích và thiết kế thuật toán, credits: 4, prerequisites: [IT201, MTH202] }
+  - { code: CS302, name: Trí tuệ nhân tạo, credits: 4, prerequisites: [IT201, MTH201] }
+  - { code: CS303, name: Chương trình dịch, credits: 3, prerequisites: [IT201] }
+
+  - { code: DS201, name: Nhập môn khoa học dữ liệu, credits: 3, prerequisites: [IT102], corequisites: [MTH201] }
+  - { code: DS301, name: Học máy, credits: 4, prerequisites: [DS201, MTH102] }
+  - { code: DS302, name: Trực quan hóa dữ liệu, credits: 3, prerequisites: [DS201] }
+  - { code: DS303, name: Dữ liệu lớn, credits: 3, prerequisites: [DS201, IT202] }

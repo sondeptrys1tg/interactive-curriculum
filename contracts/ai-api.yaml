@@ -1,0 +1,82 @@
+# Hợp đồng API giữa web (Dev) và dịch vụ AI.
+# Đây là "điểm ghép" duy nhất giữa hai phần: cả hai bên làm riêng nhưng phải khớp file này.
+# Đổi file này = mở Pull Request và cả Dev lẫn AI cùng duyệt (xem CODEOWNERS).
+openapi: 3.1.0
+info:
+  title: Interactive Curriculum AI API
+  version: 0.1.0
+paths:
+  /health:
+    get:
+      operationId: health
+      responses:
+        "200":
+          description: Dịch vụ đang chạy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+  /v1/plan/review:
+    post:
+      operationId: reviewPlan
+      summary: Nhận xét kế hoạch học tập mà sinh viên vừa kéo thả
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReviewRequest" }
+            example:
+              program: CS
+              completed: [MTH101, IT101]
+              plan:
+                - { term: 2, courses: [IT102, MTH102, ENG102] }
+                - { term: 3, courses: [IT201, IT202, MTH201] }
+      responses:
+        "200":
+          description: Danh sách nhận xét
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReviewResponse" }
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status, service]
+      properties:
+        status: { type: string, enum: [ok] }
+        service: { type: string }
+        model_version: { type: string }
+    PlanTerm:
+      type: object
+      required: [term, courses]
+      properties:
+        term: { type: integer, minimum: 1 }
+        courses:
+          type: array
+          items: { type: string }
+    ReviewRequest:
+      type: object
+      required: [program, plan]
+      properties:
+        program: { type: string, enum: [IT, CS, DS] }
+        completed:
+          type: array
+          items: { type: string }
+        plan:
+          type: array
+          items: { $ref: "#/components/schemas/PlanTerm" }
+    Comment:
+      type: object
+      required: [severity, message]
+      properties:
+        course: { type: [string, "null"] }
+        term: { type: [integer, "null"] }
+        severity: { type: string, enum: [info, warning, error] }
+        message: { type: string }
+    ReviewResponse:
+      type: object
+      required: [comments, model_version]
+      properties:
+        comments:
+          type: array
+          items: { $ref: "#/components/schemas/Comment" }
+        model_version: { type: string }

@@ -1,0 +1,13 @@
+# VÍ DỤ CỐ TÌNH SAI, dùng để demo CI chặn publish.
+program: IT
+name: Công nghệ thông tin
+version: "2026.2"
+rules:
+  total_credits: 40
+  min_credits_per_term: 8
+  max_credits_per_term: 10
+terms:
+  - { term: 1, courses: [MTH101, IT101] }
+  # IT302 và IT202 cùng kỳ với môn tiên quyết của chúng; kỳ 2 vượt 10 tín chỉ; AI999 không tồn tại.
+  - { term: 2, courses: [IT102, IT302, IT202, AI999] }
+  - { term: 3, courses: [IT201] }

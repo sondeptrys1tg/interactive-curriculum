@@ -1,0 +1,15 @@
+# DỮ LIỆU MẪU (rút gọn còn 4 kỳ để dễ đọc).
+program: DS
+name: Khoa học dữ liệu
+version: "2026.1"
+rules:
+  total_credits: 51
+  min_credits_per_term: 10
+  max_credits_per_term: 20
+terms:
+  - { term: 1, courses: [MTH101, MTH102, IT101, ENG101] }
+  - { term: 2, courses: [MTH202, IT102, ENG102, MTH201] }
+  - { term: 3, courses: [IT201, IT202, DS201] }
+  - { term: 4, courses: [DS301, DS302, DS303] }
+electives:
+  - { group: Tự chọn chuyên ngành, min_credits: 3, from_term: 4, courses: [CS302, IT302] }

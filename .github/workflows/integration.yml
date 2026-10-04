@@ -1,0 +1,77 @@
+# Ghép toàn bộ hệ thống (web + ai) bằng Docker Compose và chạy smoke test.
+# Chạy sau mỗi lần merge vào main, mỗi đêm, hoặc bấm tay.
+# Nếu ghép thành công trên main, đẩy image lên GitHub Container Registry
+# để bước CD (sau này) chỉ việc kéo image về deploy.
+name: Integration
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 19 * * *"   # 02:00 giờ Việt Nam
+  workflow_dispatch:
+
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE: docker compose -f infra/compose/docker-compose.yml
+      APP_VERSION: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build và khởi động hệ thống
+        run: $COMPOSE up --build --wait --wait-timeout 120 -d
+      - name: Smoke test
+        run: bash scripts/smoke-test.sh
+      - name: Log khi lỗi
+        if: failure()
+        run: $COMPOSE logs --no-color
+      - name: Dọn dẹp
+        if: always()
+        run: $COMPOSE down -v
+
+  publish-images:
+    needs: integration
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - { name: web, context: apps/web }
+          - { name: ai, context: services/ai }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Đặt tên image
+        id: img
+        run: echo "ref=ghcr.io/${GITHUB_REPOSITORY,,}/${{ matrix.name }}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          push: true
+          tags: |
+            ${{ steps.img.outputs.ref }}:${{ github.sha }}
+            ${{ steps.img.outputs.ref }}:main
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+      # Quét lỗ hổng image. Hiện chỉ báo cáo; khi ổn định, đổi exit-code thành "1" để chặn.
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ steps.img.outputs.ref }}:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "0"

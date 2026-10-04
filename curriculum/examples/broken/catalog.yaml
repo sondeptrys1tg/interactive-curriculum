@@ -1,0 +1,10 @@
+# VÍ DỤ CỐ TÌNH SAI, dùng để demo CI chặn publish.
+courses:
+  - { code: MTH101, name: Giải tích 1, credits: 4 }
+  - { code: IT101, name: Nhập môn lập trình, credits: 4 }
+  - { code: IT102, name: Kỹ thuật lập trình, credits: 4, prerequisites: [IT101] }
+  # Vòng lặp: IT201 cần CS301, CS301 lại cần IT201.
+  - { code: IT201, name: Cấu trúc dữ liệu và giải thuật, credits: 4, prerequisites: [IT102, CS301] }
+  - { code: CS301, name: Phân tích và thiết kế thuật toán, credits: 4, prerequisites: [IT201] }
+  - { code: IT202, name: Cơ sở dữ liệu, credits: 4, prerequisites: [IT102] }
+  - { code: IT302, name: Phát triển ứng dụng web, credits: 4, prerequisites: [IT202] }
