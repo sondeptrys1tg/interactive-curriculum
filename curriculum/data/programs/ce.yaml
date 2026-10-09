@@ -1,0 +1,76 @@
+# Information Technology, hướng Computer Engineering, khóa K26.
+# Nguồn: HCMIU SCSE Handbook 2026-2027. Tag publish: ce-<version>.
+program: CE
+name: Information Technology - Computer Engineering
+version: "2026.1"
+source: HCMIU SCSE Handbook 2026-2027, lộ trình tr. 16-19, sơ đồ tr. 20-21
+rules:
+  # Quy định đăng ký (tr. 35): kỳ chính 14-24 tín chỉ trừ năm cuối, kỳ hè tối đa 12.
+  min_credits_per_term: 14
+  max_credits_per_term: 24
+  max_credits_summer: 12
+  total_credits: 150            # không tính 6 tín chỉ Giáo dục thể chất
+  thesis:                       # tr. 36
+    course: IT058IU
+    min_accumulated_credits: 126
+    other: [Chứng chỉ tiếng Anh (IELTS 5.5 / TOEFL iBT 61 hoặc tương đương)]
+terms:
+  - term: 1
+    label: Year 1. Sem 1
+    courses: [IT116IU, MA001IU, PE015IU, PE016IU, EN007IU, EN008IU, PT001IU]
+  - term: 2
+    label: Year 1. Sem 2
+    courses: [IT069IU, MA033IU, MA003IU, PE017IU, EN011IU, EN012IU, PE021IU, PT002IU]
+  - term: 3
+    label: Year 2. Sem 1
+    courses: [IT064IU, IT013IU, IT068IU, IT098IU, IT067IU, IT099IU, IT153IU, PH013IU]
+  - term: 4
+    label: Year 2. Sem 2
+    courses: [IT091IU, IT089IU, IT128IU, IT129IU, MA036IU, { slot: major, label: Elective 1, credits: 4 }]
+  - term: 5
+    label: Year 3. Sem 1
+    courses: [IT017IU, IT079IU, { slot: major, label: Elective 2, credits: 4 }, PH015IU, PH016IU]
+  - term: 6
+    label: Year 3. Sem 2
+    courses: [IT105IU, IT106IU, IT115IU, IT127IU, { slot: major, label: Elective 3, credits: 4 }, PE018IU, PE019IU, IT134IU]
+  - term: 7
+    label: Year 4. Sem 1
+    courses: [IT110IU, IT126IU, IT103IU, IT159IU, IT120IU, PE020IU]
+  - term: 8
+    label: Year 4. Sem 2
+    min_exempt: Thực tập, handbook tr. 35 miễn mức tối thiểu cho năm cuối
+    courses: [IT083IU, IT174IU]
+  - term: 9
+    label: Year 5. Sem 1
+    courses: [IT058IU]
+electives:
+  - group: major
+    kind: list
+    allow_free_elective: true   # danh sách tr. 18-19 có dòng "Free Elective 4"
+    courses: [IT163IU, IT165IU, IT024IU, IT160IU, IT131IU, IT133IU, IT056IU, IT138IU, IT076IU, IT139IU,
+              IT090IU, IT140IU, IT092IU, IT166IU, IT093IU, IT144IU, IT094IU, IT145IU, IT096IU, IT147IU,
+              IT114IU, IT150IU, IT117IU, IT156IU, IT167IU, IT157IU, IT125IU, IT158IU, PE008IU]
+# Đọc từ sơ đồ ảnh tr. 20 (tr. 21 chỉ là danh sách tự chọn). Sơ đồ CE gần như chỉ dùng
+# "previous"; chỉ PH013IU -> PH015IU là nét liền "prerequisites". Cần người đối chiếu rồi đổi
+# verified thành true. Cặp lý thuyết + lab song hành nằm trong catalog.yaml.
+# Bỏ qua vì mâu thuẫn với lộ trình: PE015IU -> PE016IU (previous) nhưng cả hai cùng Year 1. Sem 1.
+relations:
+  - { from: PH013IU, to: PH015IU, type: prerequisite, source: p20 (sơ đồ), verified: false }
+  - { from: IT116IU, to: IT069IU, type: previous, source: p20 (sơ đồ), verified: false }
+  - { from: IT116IU, to: IT153IU, type: previous, source: p20 (sơ đồ), verified: false }
+  - { from: IT116IU, to: IT091IU, type: previous, source: p20 (sơ đồ), verified: false }
+  - { from: IT116IU, to: IT079IU, type: previous, source: p20 (sơ đồ), verified: false }
+  - { from: IT069IU, to: IT013IU, type: previous, source: p20 (sơ đồ), verified: false }
+  - { from: IT069IU, to: IT159IU, type: previous, source: p20 (sơ đồ), verified: false }
+  - { from: IT013IU, to: IT017IU, type: previous, source: p20 (sơ đồ), verified: false }
+  - { from: IT089IU, to: IT017IU, type: previous, source: p20 (sơ đồ), verified: false }
+  - { from: IT067IU, to: IT128IU, type: previous, source: p20 (sơ đồ), verified: false }
+  - { from: IT067IU, to: IT105IU, type: previous, source: p20 (sơ đồ), verified: false }
+  - { from: IT067IU, to: IT110IU, type: previous, source: p20 (sơ đồ), verified: false }
+  - { from: IT128IU, to: IT115IU, type: previous, source: p20 (sơ đồ), verified: false }
+  - { from: IT091IU, to: IT134IU, type: previous, source: p20 (sơ đồ), verified: false }
+  - { from: MA001IU, to: MA003IU, type: previous, source: p20 (sơ đồ), verified: false }
+  - { from: EN007IU, to: EN011IU, type: previous, source: p20 (sơ đồ), verified: false }
+  - { from: EN008IU, to: EN012IU, type: previous, source: p20 (sơ đồ), verified: false }
+  - { from: PE015IU, to: PE017IU, type: previous, source: p20 (sơ đồ), verified: false }
+  - { from: IT083IU, to: IT058IU, type: previous, source: p20 (sơ đồ), verified: false }

@@ -1,15 +1,87 @@
-# DỮ LIỆU MẪU (rút gọn còn 4 kỳ để dễ đọc).
+# Computer Science, khóa K26. Nguồn: HCMIU SCSE Handbook 2026-2027.
 program: CS
-name: Khoa học máy tính
+name: Computer Science
 version: "2026.1"
+source: HCMIU SCSE Handbook 2026-2027, lộ trình tr. 12-14, sơ đồ tr. 15
 rules:
-  total_credits: 55
-  min_credits_per_term: 10
-  max_credits_per_term: 20
+  # Quy định đăng ký (tr. 35): kỳ chính 14-24 tín chỉ trừ năm cuối, kỳ hè tối đa 12.
+  min_credits_per_term: 14
+  max_credits_per_term: 24
+  max_credits_summer: 12
+  total_credits: 130            # không tính 6 tín chỉ Giáo dục thể chất
+  thesis:                       # tr. 36
+    course: IT058IU
+    min_accumulated_credits: 108
+    other: [Chứng chỉ tiếng Anh (IELTS 5.5 / TOEFL iBT 61 hoặc tương đương)]
 terms:
-  - { term: 1, courses: [MTH101, MTH202, IT101, ENG101] }
-  - { term: 2, courses: [MTH102, IT102, ENG102, CS201] }
-  - { term: 3, courses: [MTH201, IT201, IT202, IT204] }
-  - { term: 4, courses: [CS301, CS302, CS303] }
+  - term: 1
+    label: Year 1. Sem 1
+    courses: [MA001IU, IT116IU, PE015IU, EN008IU, EN007IU, PE016IU, PT001IU]
+  - term: 2
+    label: Year 1. Sem 2
+    courses: [MA003IU, IT069IU, MA033IU, EN011IU, EN012IU, PE017IU, PE021IU, PT002IU]
+  - term: 3
+    label: Year 2. Sem 1
+    courses: [PH013IU, IT064IU, IT153IU, IT013IU, IT079IU]
+  - term: 4
+    label: Year 2. Sem 2
+    courses: [IT091IU, IT089IU, IT090IU, IT093IU]
+  - term: 5
+    label: Year 3. Sem 1
+    courses: [MA036IU, IT076IU, PH015IU, PH016IU, { slot: major, label: Elective 1, credits: 4 }]
+  - term: 6
+    label: Year 3. Sem 2
+    courses: [IT159IU, IT092IU, IT017IU, IT120IU, PE018IU, { slot: free, label: Free elective, credits: 3 }]
+  - term: 7
+    label: Year 3. Sem 3
+    kind: summer
+    courses: [{ slot: major, label: Elective 2, credits: 4 }, PE019IU]
+  - term: 8
+    label: Year 4. Sem 1
+    min_exempt: Năm 4 (thực tập), handbook tr. 35 miễn mức tối thiểu cho năm cuối
+    courses: [IT177IU, IT083IU]
+  - term: 9
+    label: Year 4. Sem 2
+    courses: [IT058IU]
 electives:
-  - { group: Tự chọn chuyên ngành, min_credits: 3, from_term: 4, courses: [IT302, DS201] }
+  - group: major
+    kind: list
+    courses: [IT130IU, IT096IU, IT094IU, IT164IU, IT056IU, IT165IU, IT175IU, IT166IU, IT133IU, IT167IU,
+              IT134IU, IT150IU, PE008IU, IT156IU, IT024IU, IT138IU, IT157IU, IT114IU, IT160IU, IT131IU]
+  - group: free
+    kind: free
+    note: Bất kỳ môn nào của IU.
+# Đọc từ sơ đồ ảnh tr. 15 (ảnh gốc 2048 px). Loại quan hệ suy từ nhãn trên mũi tên
+# ("prerequisites" dài, "previous" ngắn) và kiểu nét; chữ nhãn rất nhỏ nên cần người đối chiếu
+# với bản gốc rồi đổi verified thành true. Cặp lý thuyết + lab song hành nằm trong catalog.yaml.
+# Bỏ qua vì mâu thuẫn với lộ trình: MA003IU -> MA033IU (prerequisite) nhưng cả hai cùng Year 1. Sem 2.
+relations:
+  - { from: IT116IU, to: IT069IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
+  - { from: IT116IU, to: IT153IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
+  - { from: IT069IU, to: IT090IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
+  - { from: IT069IU, to: IT093IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
+  - { from: IT079IU, to: IT093IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
+  - { from: IT013IU, to: IT017IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
+  - { from: IT089IU, to: IT017IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
+  - { from: MA001IU, to: MA003IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
+  - { from: MA003IU, to: MA036IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
+  - { from: EN007IU, to: EN011IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
+  - { from: PH013IU, to: PH015IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
+  - { from: IT083IU, to: IT058IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
+  - { from: IT090IU, to: IT133IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
+  - { from: IT091IU, to: IT096IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
+  - { from: IT091IU, to: IT134IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
+  - { from: IT069IU, to: IT013IU, type: previous, source: p15 (sơ đồ), verified: false }
+  - { from: IT069IU, to: IT076IU, type: previous, source: p15 (sơ đồ), verified: false }
+  - { from: IT069IU, to: IT159IU, type: previous, source: p15 (sơ đồ), verified: false }
+  - { from: IT069IU, to: IT024IU, type: previous, source: p15 (sơ đồ), verified: false }
+  - { from: IT069IU, to: IT056IU, type: previous, source: p15 (sơ đồ), verified: false }
+  - { from: IT069IU, to: IT160IU, type: previous, source: p15 (sơ đồ), verified: false }
+  - { from: IT116IU, to: IT079IU, type: previous, source: p15 (sơ đồ), verified: false }
+  - { from: IT116IU, to: IT091IU, type: previous, source: p15 (sơ đồ), verified: false }
+  - { from: IT153IU, to: IT159IU, type: previous, source: p15 (sơ đồ), verified: false }
+  - { from: IT079IU, to: IT094IU, type: previous, source: p15 (sơ đồ), verified: false }
+  - { from: PE015IU, to: PE018IU, type: previous, source: p15 (sơ đồ), verified: false }
+  - { from: PE016IU, to: PE018IU, type: previous, source: p15 (sơ đồ), verified: false }
+  - { from: PE017IU, to: PE018IU, type: previous, source: p15 (sơ đồ), verified: false }
+  - { from: PE018IU, to: PE019IU, type: previous, source: p15 (sơ đồ), verified: false }

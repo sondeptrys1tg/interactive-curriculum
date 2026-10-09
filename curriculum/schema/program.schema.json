@@ -5,25 +5,42 @@
   "type": "object",
   "required": ["program", "version", "rules", "terms"],
   "additionalProperties": false,
+  "$defs": {
+    "code": { "type": "string", "pattern": "^[A-Z]{2,4}[0-9]{3}(IU)?$" }
+  },
   "properties": {
     "program": { "type": "string", "pattern": "^[A-Z]{2,4}$" },
     "name": { "type": "string" },
     "version": {
-      "description": "Phiên bản, ví dụ 2026.1. Pipeline gắn tag Git theo dạng <program>-<version>.",
+      "description": "Phiên bản, ví dụ 2026.1. Pipeline gắn tag Git theo dạng <program viết thường>-<version>.",
       "type": "string",
       "pattern": "^[0-9]{4}\\.[0-9]+$"
     },
+    "source": { "description": "Nguồn dữ liệu, ví dụ handbook và số trang.", "type": "string" },
     "rules": {
       "type": "object",
       "required": ["total_credits", "min_credits_per_term", "max_credits_per_term"],
       "additionalProperties": false,
       "properties": {
-        "total_credits": { "type": "integer", "minimum": 1 },
-        "min_credits_per_term": { "type": "integer", "minimum": 0 },
-        "max_credits_per_term": { "type": "integer", "minimum": 1 }
+        "total_credits": { "description": "Không tính môn có counts_toward_total: false.", "type": "integer", "minimum": 1 },
+        "min_credits_per_term": { "description": "Áp dụng cho kỳ chính, trừ kỳ cuối và kỳ có min_exempt.", "type": "integer", "minimum": 0 },
+        "max_credits_per_term": { "description": "Áp dụng cho kỳ chính.", "type": "integer", "minimum": 1 },
+        "max_credits_summer": { "description": "Tối đa cho kỳ hè. Bỏ trống thì dùng max_credits_per_term.", "type": "integer", "minimum": 1 },
+        "thesis": {
+          "description": "Điều kiện đăng ký luận văn: số tín chỉ tích lũy ở các kỳ trước kỳ làm luận văn.",
+          "type": "object",
+          "required": ["course", "min_accumulated_credits"],
+          "additionalProperties": false,
+          "properties": {
+            "course": { "$ref": "#/$defs/code" },
+            "min_accumulated_credits": { "type": "integer", "minimum": 0 },
+            "other": { "description": "Điều kiện không kiểm tra tự động được, ví dụ chứng chỉ tiếng Anh.", "type": "array", "items": { "type": "string" } }
+          }
+        }
       }
     },
     "terms": {
+      "description": "Lộ trình chuẩn, xếp theo thứ tự thời gian (kỳ hè cũng là một term).",
       "type": "array",
       "minItems": 1,
       "items": {
@@ -31,8 +48,29 @@
         "required": ["term", "courses"],
         "additionalProperties": false,
         "properties": {
-          "term": { "type": "integer", "minimum": 1 },
-          "courses": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+          "term": { "description": "Số thứ tự theo thời gian, bắt đầu từ 1.", "type": "integer", "minimum": 1 },
+          "label": { "description": "Tên trong handbook, ví dụ 'Year 3. Sem 3'.", "type": "string" },
+          "kind": { "enum": ["main", "summer"], "default": "main" },
+          "min_exempt": { "description": "Lý do kỳ này được dưới mức tối thiểu (ví dụ năm cuối, thực tập).", "type": "string" },
+          "courses": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                { "$ref": "#/$defs/code" },
+                {
+                  "description": "Một chỗ trống tự chọn, ví dụ 'Elective 1' 4 tín chỉ.",
+                  "type": "object",
+                  "required": ["slot", "credits"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "slot": { "description": "Tên nhóm trong electives.", "type": "string" },
+                    "label": { "type": "string" },
+                    "credits": { "type": "integer", "minimum": 1 }
+                  }
+                }
+              ]
+            }
+          }
         }
       }
     },
@@ -40,13 +78,33 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["group", "min_credits", "from_term", "courses"],
+        "required": ["group", "kind"],
         "additionalProperties": false,
         "properties": {
           "group": { "type": "string" },
-          "min_credits": { "type": "integer", "minimum": 1 },
-          "from_term": { "type": "integer", "minimum": 1 },
-          "courses": { "type": "array", "items": { "type": "string" }, "minItems": 1, "uniqueItems": true }
+          "kind": { "description": "list: chọn trong danh sách; free: bất kỳ môn nào của IU.", "enum": ["list", "free"] },
+          "allow_free_elective": { "description": "Handbook cho phép thay một môn trong danh sách bằng tự chọn tự do.", "type": "boolean" },
+          "courses": { "type": "array", "items": { "$ref": "#/$defs/code" }, "uniqueItems": true },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "relations": {
+      "description": "Quan hệ giữa các môn trong sơ đồ của riêng ngành này.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "to", "type"],
+        "additionalProperties": false,
+        "properties": {
+          "from": { "$ref": "#/$defs/code" },
+          "to": { "$ref": "#/$defs/code" },
+          "type": {
+            "description": "prerequisite: phải đạt 'from' mới học 'to'. previous: học 'from' trước, không cần đạt. corequisite: học 'from' cùng kỳ hoặc trước 'to'.",
+            "enum": ["prerequisite", "previous", "corequisite"]
+          },
+          "source": { "description": "Trang handbook, ví dụ 'p15 (sơ đồ)'.", "type": "string" },
+          "verified": { "description": "false khi đọc từ ảnh và chưa có người đối chiếu.", "type": "boolean" }
         }
       }
     }

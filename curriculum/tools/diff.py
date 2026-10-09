@@ -22,11 +22,29 @@ def load(path):
 
 
 def term_map(prog):
-    return {code: t["term"] for t in prog["terms"] for code in t["courses"]}
+    """Mã môn -> kỳ. Chỗ trống tự chọn được ghi là '<nhóm>#<thứ tự>'."""
+    result, seen = {}, {}
+    for t in prog["terms"]:
+        for item in t["courses"]:
+            if isinstance(item, dict):
+                seen[item["slot"]] = seen.get(item["slot"], 0) + 1
+                result[f"{item['slot']}#{seen[item['slot']]}"] = t["term"]
+            else:
+                result[item] = t["term"]
+    return result
 
 
-def prereq_map(catalog):
-    return {c["code"]: sorted(c.get("prerequisites", [])) for c in catalog["courses"]} if catalog else {}
+def prereq_map(catalog, prog):
+    """Mã môn -> các quan hệ dạng 'loại:môn', gộp danh mục và sơ đồ của ngành."""
+    rel = {}
+    kinds = {"prerequisites": "prerequisite", "previous": "previous", "corequisites": "corequisite"}
+    for c in (catalog or {}).get("courses", []):
+        for kind, t in kinds.items():
+            for ref in c.get(kind, []):
+                rel.setdefault(c["code"], []).append(f"{t}:{ref}")
+    for r in prog.get("relations", []):
+        rel.setdefault(r["to"], []).append(f"{r['type']}:{r['from']}")
+    return {k: sorted(v) for k, v in rel.items()}
 
 
 def diff(old, new, cat_old=None, cat_new=None):
@@ -40,19 +58,21 @@ def diff(old, new, cat_old=None, cat_new=None):
         if a[code] != b[code]:
             changes.append({"type": "moved", "course": code, "from_term": a[code], "to_term": b[code]})
 
-    pa, pb = prereq_map(cat_old), prereq_map(cat_new)
-    for code in sorted(b.keys()):
-        if code in pa and code in pb and pa[code] != pb[code]:
-            changes.append({"type": "prerequisites-changed", "course": code, "before": pa[code], "after": pb[code]})
+    pa, pb = prereq_map(cat_old, old), prereq_map(cat_new, new)
+    for code in sorted(b.keys() & a.keys()):
+        if pa.get(code, []) != pb.get(code, []):
+            changes.append({"type": "prerequisites-changed", "course": code, "before": pa.get(code, []), "after": pb.get(code, [])})
 
     if old["rules"] != new["rules"]:
         changes.append({"type": "rules-changed", "before": old["rules"], "after": new["rules"]})
+    if old.get("electives", []) != new.get("electives", []):
+        changes.append({"type": "electives-changed"})
     return changes
 
 
 def affected_courses(changes):
     """Mã môn mà sinh viên có trong kế hoạch sẽ cần được báo."""
-    return sorted({c["course"] for c in changes if "course" in c})
+    return sorted({c["course"] for c in changes if "course" in c and "#" not in c["course"]})
 
 
 def describe(c):
@@ -66,9 +86,11 @@ def describe(c):
     if t == "prerequisites-changed":
         before = ", ".join(c["before"]) or "không có"
         after = ", ".join(c["after"]) or "không có"
-        return f"Đổi môn tiên quyết của {c['course']}: {before} → {after}"
+        return f"Đổi quan hệ môn của {c['course']}: {before} → {after}"
     if t == "rules-changed":
         return f"Đổi quy định tín chỉ: {c['before']} → {c['after']}"
+    if t == "electives-changed":
+        return "Đổi danh sách môn tự chọn"
     return str(c)
 
 

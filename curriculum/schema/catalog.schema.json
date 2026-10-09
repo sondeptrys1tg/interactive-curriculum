@@ -6,6 +6,7 @@
   "required": ["courses"],
   "additionalProperties": false,
   "properties": {
+    "source": { "description": "Nguồn dữ liệu, ví dụ handbook và số trang.", "type": "string" },
     "courses": {
       "type": "array",
       "minItems": 1,
@@ -14,20 +15,26 @@
         "required": ["code", "name", "credits"],
         "additionalProperties": false,
         "properties": {
-          "code": { "type": "string", "pattern": "^[A-Z]{2,4}[0-9]{3}$" },
+          "code": { "description": "Mã môn, ví dụ IT116IU.", "type": "string", "pattern": "^[A-Z]{2,4}[0-9]{3}(IU)?$" },
           "name": { "type": "string", "minLength": 1 },
-          "credits": { "type": "integer", "minimum": 1, "maximum": 10 },
+          "credits": { "type": "integer", "minimum": 0, "maximum": 15 },
+          "theory": { "description": "Tín chỉ lý thuyết, ví dụ IT069IU (3,1) có theory 3.", "type": "integer", "minimum": 0 },
+          "lab": { "description": "Tín chỉ thực hành.", "type": "integer", "minimum": 0 },
+          "counts_toward_total": {
+            "description": "false cho môn không tính vào tổng tín chỉ (Giáo dục thể chất).",
+            "type": "boolean"
+          },
           "prerequisites": {
-            "description": "Các môn phải học xong trước (tất cả đều bắt buộc).",
-            "type": "array",
-            "items": { "type": "string" },
-            "uniqueItems": true
+            "description": "Áp dụng cho mọi ngành: phải học ĐẠT các môn này trước.",
+            "type": "array", "items": { "type": "string" }, "uniqueItems": true
+          },
+          "previous": {
+            "description": "Áp dụng cho mọi ngành: phải học các môn này trước, không cần đạt.",
+            "type": "array", "items": { "type": "string" }, "uniqueItems": true
           },
           "corequisites": {
-            "description": "Các môn phải học cùng kỳ hoặc trước đó.",
-            "type": "array",
-            "items": { "type": "string" },
-            "uniqueItems": true
+            "description": "Áp dụng cho mọi ngành: học cùng kỳ hoặc trước đó.",
+            "type": "array", "items": { "type": "string" }, "uniqueItems": true
           },
           "department": { "type": "string" }
         }

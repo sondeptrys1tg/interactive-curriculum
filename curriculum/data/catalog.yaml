@@ -1,30 +1,123 @@
-# DỮ LIỆU MẪU, không phải chương trình thật của trường.
-# Danh mục môn dùng chung cho IT, CS, DS: mỗi môn chỉ khai báo một lần,
-# các ngành tham chiếu theo mã môn. Thay bằng dữ liệu thật khi có.
+# Danh mục môn dùng chung cho CS, IT-CE, IT-NE, DS. Mỗi môn khai báo một lần,
+# các ngành tham chiếu theo mã môn.
+# Nguồn: HCMIU SCSE Handbook 2026-2027, bảng lộ trình và danh sách tự chọn tr. 12-28.
+# Tín chỉ lấy từ bảng chữ; lý thuyết/thực hành (theory, lab) đọc từ sơ đồ tr. 15, 20-21, 25-26, 29.
+# Các cặp môn lý thuyết + phòng lab là song hành (co-requisite) ở mọi sơ đồ nên ghi ngay tại đây.
+# Các quan hệ khác nằm trong từng file ngành (relations), vì mỗi ngành có sơ đồ riêng.
+source: HCMIU SCSE Handbook 2026-2027, tr. 12-28
 courses:
-  - { code: MTH101, name: Giải tích 1, credits: 4 }
-  - { code: MTH102, name: Đại số tuyến tính, credits: 3 }
-  - { code: MTH201, name: Xác suất thống kê, credits: 3, prerequisites: [MTH101] }
-  - { code: MTH202, name: Toán rời rạc, credits: 3 }
-  - { code: ENG101, name: Tiếng Anh 1, credits: 3 }
-  - { code: ENG102, name: Tiếng Anh 2, credits: 3, prerequisites: [ENG101] }
+  # Toán, Lý
+  - { code: MA001IU, name: Calculus 1, credits: 4, theory: 4, lab: 0 }
+  - { code: MA003IU, name: Calculus 2, credits: 4, theory: 4, lab: 0 }
+  - { code: MA033IU, name: Linear Algebra, credits: 3, theory: 3, lab: 0 }
+  - { code: MA036IU, name: Probability and Statistics, credits: 3, theory: 3, lab: 0 }
+  - { code: PH013IU, name: Physics 1, credits: 2, theory: 2, lab: 0 }
+  - { code: PH015IU, name: Physics 3, credits: 3, theory: 3, lab: 0, corequisites: [PH016IU] }
+  - { code: PH016IU, name: Physics 3 Laboratory, credits: 1, theory: 0, lab: 1, corequisites: [PH015IU] }
 
-  - { code: IT101, name: Nhập môn lập trình, credits: 4 }
-  - { code: IT102, name: Kỹ thuật lập trình, credits: 4, prerequisites: [IT101] }
-  - { code: IT201, name: Cấu trúc dữ liệu và giải thuật, credits: 4, prerequisites: [IT102, MTH202] }
-  - { code: IT202, name: Cơ sở dữ liệu, credits: 4, prerequisites: [IT102] }
-  - { code: IT203, name: Mạng máy tính, credits: 3, prerequisites: [IT101] }
-  - { code: IT204, name: Hệ điều hành, credits: 3, prerequisites: [IT102] }
-  - { code: IT301, name: Công nghệ phần mềm, credits: 4, prerequisites: [IT202] }
-  - { code: IT302, name: Phát triển ứng dụng web, credits: 4, prerequisites: [IT202] }
-  - { code: IT303, name: DevOps và điện toán đám mây, credits: 3, prerequisites: [IT203, IT204] }
+  # Tiếng Anh học thuật
+  - { code: EN007IU, name: Academic English 1 (Writing), credits: 2, theory: 2, lab: 0 }
+  - { code: EN008IU, name: Academic English 1 (Listening), credits: 2, theory: 2, lab: 0 }
+  - { code: EN011IU, name: Academic English 2 (Writing), credits: 2, theory: 2, lab: 0 }
+  - { code: EN012IU, name: Academic English 2 (Speaking), credits: 2, theory: 2, lab: 0 }
 
-  - { code: CS201, name: Kiến trúc máy tính, credits: 3, prerequisites: [IT101] }
-  - { code: CS301, name: Phân tích và thiết kế thuật toán, credits: 4, prerequisites: [IT201, MTH202] }
-  - { code: CS302, name: Trí tuệ nhân tạo, credits: 4, prerequisites: [IT201, MTH201] }
-  - { code: CS303, name: Chương trình dịch, credits: 3, prerequisites: [IT201] }
+  # Chính trị, pháp luật, kỹ năng
+  - { code: PE015IU, name: Philosophy of Marxism-Leninism, credits: 3, theory: 3, lab: 0 }
+  - { code: PE016IU, name: Marxist-Leninist Political Economy, credits: 2, theory: 2, lab: 0 }
+  - { code: PE017IU, name: Scientific Socialism, credits: 2, theory: 2, lab: 0 }
+  - { code: PE018IU, name: History of Vietnamese Communist Party, credits: 2, theory: 2, lab: 0 }
+  - { code: PE019IU, name: Ho Chi Minh's Thoughts, credits: 2, theory: 2, lab: 0 }
+  - { code: PE020IU, name: Engineering Ethics and Professional Skills, credits: 3, theory: 3, lab: 0 }
+  - { code: PE021IU, name: General Law, credits: 3, theory: 3, lab: 0 }
+  - { code: PE008IU, name: Critical Thinking, credits: 3, theory: 3, lab: 0 }
 
-  - { code: DS201, name: Nhập môn khoa học dữ liệu, credits: 3, prerequisites: [IT102], corequisites: [MTH201] }
-  - { code: DS301, name: Học máy, credits: 4, prerequisites: [DS201, MTH102] }
-  - { code: DS302, name: Trực quan hóa dữ liệu, credits: 3, prerequisites: [DS201] }
-  - { code: DS303, name: Dữ liệu lớn, credits: 3, prerequisites: [DS201, IT202] }
+  # Giáo dục thể chất: không tính vào tổng tín chỉ (bảng ghi "17+3").
+  - { code: PT001IU, name: Physical Training 1, credits: 3, theory: 0, lab: 3, counts_toward_total: false }
+  - { code: PT002IU, name: Physical Training 2, credits: 3, theory: 0, lab: 3, counts_toward_total: false }
+
+  # Cơ sở ngành
+  - { code: IT116IU, name: C/C++ Programming, credits: 4, theory: 3, lab: 1 }
+  - { code: IT149IU, name: Fundamentals of Programming, credits: 4, theory: 3, lab: 1 }
+  - { code: IT069IU, name: Object-Oriented Programming, credits: 4, theory: 3, lab: 1 }
+  - { code: IT064IU, name: Introduction to Computing, credits: 3, theory: 3, lab: 0 }
+  - { code: IT153IU, name: Discrete Mathematics, credits: 3, theory: 3, lab: 0 }
+  - { code: IT013IU, name: Algorithms and Data Structures, credits: 4, theory: 3, lab: 1 }
+  - { code: IT079IU, name: Principles of Database Management, credits: 4, theory: 3, lab: 1 }
+  - { code: IT089IU, name: Computer Architecture, credits: 4, theory: 3, lab: 1 }
+  - { code: IT091IU, name: Computer Networks, credits: 4, theory: 3, lab: 1 }
+  - { code: IT017IU, name: Operating Systems, credits: 4, theory: 3, lab: 1 }
+  - { code: IT090IU, name: Object-Oriented Analysis and Design, credits: 4, theory: 3, lab: 1 }
+  - { code: IT093IU, name: Web Application Development, credits: 4, theory: 3, lab: 1 }
+  - { code: IT076IU, name: Software Engineering, credits: 4, theory: 3, lab: 1 }
+  - { code: IT092IU, name: Principles of Programming Languages, credits: 4, theory: 3, lab: 1 }
+  - { code: IT159IU, name: Artificial Intelligence, credits: 4, theory: 3, lab: 1 }
+  - { code: IT120IU, name: Entrepreneurship, credits: 3, theory: 3, lab: 0 }
+
+  # Thực tập, luận văn
+  - { code: IT083IU, name: Special Study of the Field, credits: 3, theory: 0, lab: 3 }
+  - { code: IT177IU, name: Internship, credits: 7, theory: 0, lab: 7 }
+  - { code: IT174IU, name: Internship for Engineers, credits: 7, theory: 0, lab: 7 }
+  - { code: IT058IU, name: Thesis, credits: 10, theory: 0, lab: 10 }
+
+  # Computer Engineering (phần cứng)
+  - { code: IT068IU, name: Principles of Electrical Engineering I, credits: 3, theory: 3, lab: 0, corequisites: [IT098IU] }
+  - { code: IT098IU, name: Principles of Electrical Engineering I Laboratory, credits: 1, theory: 0, lab: 1, corequisites: [IT068IU] }
+  - { code: IT067IU, name: Digital Logic Design, credits: 3, theory: 3, lab: 0, corequisites: [IT099IU] }
+  - { code: IT099IU, name: Digital Logic Design Laboratory, credits: 1, theory: 0, lab: 1, corequisites: [IT067IU] }
+  - { code: IT128IU, name: Micro-processing Systems, credits: 3, theory: 3, lab: 0, corequisites: [IT129IU] }
+  - { code: IT129IU, name: Micro-processing Systems Laboratory, credits: 1, theory: 0, lab: 1, corequisites: [IT128IU] }
+  - { code: IT105IU, name: Digital System Design, credits: 3, theory: 3, lab: 0, corequisites: [IT106IU] }
+  - { code: IT106IU, name: Digital System Design Laboratory, credits: 1, theory: 0, lab: 1, corequisites: [IT105IU] }
+  - { code: IT115IU, name: Embedded Systems, credits: 3, theory: 3, lab: 0, corequisites: [IT127IU] }
+  - { code: IT127IU, name: Embedded Systems Laboratory, credits: 1, theory: 0, lab: 1, corequisites: [IT115IU] }
+  - { code: IT110IU, name: Concepts in VLSI Design, credits: 3, theory: 3, lab: 0, corequisites: [IT126IU] }
+  - { code: IT126IU, name: Concepts in VLSI Design Laboratory, credits: 1, theory: 0, lab: 1, corequisites: [IT110IU] }
+  - { code: IT103IU, name: Digital Signal Processing, credits: 4, theory: 3, lab: 1 }
+  - { code: IT074IU, name: Electronics Devices, credits: 3, theory: 3, lab: 0, corequisites: [IT101IU] }
+  - { code: IT101IU, name: Electronics Devices Laboratory, credits: 1, theory: 0, lab: 1, corequisites: [IT074IU] }
+  - { code: IT134IU, name: Internet of Things, credits: 4, theory: 3, lab: 1 }
+
+  # Networking, hệ thống
+  - { code: IT096IU, name: Net-Centric Programming, credits: 4, theory: 3, lab: 1 }
+  - { code: IT125IU, name: System and Network Administration, credits: 4, theory: 3, lab: 1 }
+  - { code: IT117IU, name: System and Network Security, credits: 4, theory: 3, lab: 1 }
+  - { code: IT139IU, name: Scalable and Distributed Computing, credits: 4, theory: 3, lab: 1 }
+  - { code: IT164IU, name: Cloud Computing, credits: 4, theory: 3, lab: 1 }
+  - { code: IT147IU, name: Mobile Cloud Computing, credits: 4, theory: 3, lab: 1 }
+  - { code: IT146IU, name: Theory of Networks, credits: 4, theory: 3, lab: 1 }
+  - { code: IT165IU, name: Security Technology and Implementation, credits: 4, theory: 3, lab: 1 }
+  - { code: IT140IU, name: Fundamental Concepts of Data Security, credits: 4, theory: 3, lab: 1 }
+  - { code: IT150IU, name: Blockchain, credits: 4, theory: 3, lab: 1 }
+  - { code: IT156IU, name: Development & Operation (DevOps), credits: 4, theory: 3, lab: 1 }
+
+  # Data Science, AI
+  - { code: IT135IU, name: Introduction to Data Science, credits: 3, theory: 3, lab: 0 }
+  - { code: IT151IU, name: Statistical Methods, credits: 3, theory: 3, lab: 0 }
+  - { code: IT138IU, name: Data Science and Data Visualization, credits: 4, theory: 3, lab: 1 }
+  - { code: IT176IU, name: Algorithmic Statistics, credits: 3, theory: 3, lab: 0 }
+  - { code: IT136IU, name: Regression Analysis, credits: 4, theory: 3, lab: 1 }
+  - { code: IT137IU, name: Data Analysis, credits: 4, theory: 3, lab: 1 }
+  - { code: IT172IU, name: Machine Learning, credits: 4, theory: 3, lab: 1 }
+  - { code: IT160IU, name: Data Mining, credits: 4, theory: 3, lab: 1 }
+  - { code: IT173IU, name: Big Data Analytics, credits: 4, theory: 3, lab: 1 }
+  - { code: IT157IU, name: Deep Learning, credits: 4, theory: 3, lab: 1 }
+  - { code: IT169IU, name: Time Series Analysis, credits: 4, theory: 3, lab: 1 }
+  - { code: IT170IU, name: Natural Language Processing, credits: 4, theory: 3, lab: 1 }
+  - { code: IT163IU, name: Optimization and Applications, credits: 4, theory: 3, lab: 1 }
+  - { code: IT130IU, name: Digital Image Processing, credits: 4, theory: 3, lab: 1 }
+
+  # Phần mềm, hệ thống thông tin
+  - { code: IT114IU, name: Software Architecture, credits: 4, theory: 3, lab: 1 }
+  - { code: IT166IU, name: Software Quality Verification and Validation, credits: 4, theory: 3, lab: 1 }
+  - { code: IT056IU, name: IT Project Management, credits: 4, theory: 3, lab: 1 }
+  # DS (tr. 28 và sơ đồ tr. 29) ghi IT094IU 3 tín chỉ (3+0), CS/CE/NE ghi 4 (3+1). Lấy 4, cần hỏi lại khoa.
+  - { code: IT094IU, name: Information System Management, credits: 4, theory: 3, lab: 1 }
+  - { code: IT144IU, name: Business Process Analysis, credits: 4, theory: 3, lab: 1 }
+  - { code: IT145IU, name: Decision Support Systems, credits: 4, theory: 3, lab: 1 }
+  - { code: IT133IU, name: Mobile Application Development, credits: 4, theory: 3, lab: 1 }
+  - { code: IT167IU, name: Game Application Development, credits: 4, theory: 3, lab: 1 }
+  - { code: IT175IU, name: User Experience Design, credits: 4, theory: 3, lab: 1 }
+  - { code: IT158IU, name: UI Design and Evaluation, credits: 4, theory: 3, lab: 1 }
+  - { code: IT044IU, name: Human-Computer Interaction, credits: 4, theory: 3, lab: 1 }
+  - { code: IT024IU, name: Computer Graphics, credits: 4, theory: 3, lab: 1 }
+  - { code: IT131IU, name: Theoretical Models in Computing, credits: 4, theory: 3, lab: 1 }
