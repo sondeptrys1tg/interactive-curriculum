@@ -124,6 +124,10 @@ jobs:
           cache-dependency-path: curriculum/requirements.txt
       - run: pip install -r requirements.txt
       - run: python tools/validate.py --data data --format github
+      - name: Build trang curriculum và thử thông báo (không gửi thật)
+        run: |
+          python tools/export.py --data data --out "$RUNNER_TEMP/site"
+          python tools/notify.py --program cs --version ci --subscribers subscribers.yaml --dry-run
       - name: Ví dụ sai phải bị chặn
         run: |
           if python tools/validate.py --data examples/broken > /dev/null; then

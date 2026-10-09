@@ -17,6 +17,9 @@ data/programs/ds.yaml         Data Science (128 tín chỉ)
 examples/broken/              ví dụ cố tình sai để demo CI chặn publish
 tools/validate.py             kiểm tra toàn bộ dữ liệu
 tools/diff.py                 so sánh 2 phiên bản để ra changelog và danh sách môn bị ảnh hưởng
+tools/export.py               build trang web + JSON để deploy lên GitHub Pages
+tools/notify.py               gửi thông báo Teams, Telegram, email cho sinh viên bị ảnh hưởng
+subscribers.yaml              người nhận thông báo (giả lập)
 ```
 
 Danh mục môn tách khỏi chương trình ngành. Nhờ vậy các ngành được "thống nhất": IT013IU là cùng một môn ở cả CS, CE, NE và DS. Quan hệ giữa các môn thì ghi trong từng file ngành (`relations`), vì handbook vẽ sơ đồ riêng cho từng ngành và chúng không giống nhau (ví dụ DS học MA036IU mà không học MA003IU). Quan hệ đúng cho mọi ngành vẫn có thể ghi thẳng trong danh mục (`prerequisites`, `previous`, `corequisites`).
@@ -83,9 +86,37 @@ Với `--format json`, script trả thêm `affected_courses`. Đây là danh sá
 
 ## Luồng publish trong CI
 
-1. Giáo vụ sửa curriculum → mở Pull Request → job `curriculum` trong `.github/workflows/ci.yml` chạy `validate.py`. Có lỗi thì `ci-ok` đỏ và không merge được.
-2. Merge xong, gắn tag `<ngành>-<phiên bản>` (ví dụ `cs-2026.2`) → `.github/workflows/curriculum-publish.yml` validate lại, so sánh với tag trước của cùng ngành, ghi changelog vào trang tóm tắt của lần chạy và lưu `changes.json`.
-3. Các bước build web/PDF, deploy và gửi thông báo được để sẵn chỗ ở cuối workflow, sẽ thêm khi có app.
+1. Giáo vụ sửa curriculum → mở Pull Request → job `curriculum` trong `.github/workflows/ci.yml` chạy `validate.py`, build thử trang web và chạy thử `notify.py --dry-run`. Có lỗi thì `ci-ok` đỏ và không merge được.
+2. Merge xong, sửa `version` trong file ngành rồi gắn tag `<ngành>-<phiên bản>` khớp với nó (ví dụ `cs-2026.2`). `.github/workflows/curriculum-publish.yml` sẽ:
+   - kiểm tra tag khớp `version` trong `data/programs/<ngành>.yaml`, validate lại;
+   - so sánh với tag trước của cùng ngành, ghi changelog vào trang tóm tắt của lần chạy, lưu `changes.json`;
+   - `tools/export.py` build trang web và JSON cho cả 4 ngành, deploy lên **GitHub Pages**;
+   - `tools/notify.py` gửi tin tóm tắt vào **MS Teams** và **Telegram**, và **email riêng** cho sinh viên có môn bị thay đổi trong kế hoạch học (`affected_courses`).
+
+```bash
+git tag cs-2026.1 && git push origin cs-2026.1
+```
+
+### Cấu hình một lần
+
+- **GitHub Pages:** Settings → Pages → Source: *GitHub Actions*. Repo private cần GitHub Pro (có trong GitHub Student Pack), không thì để repo public.
+- **Secrets** (Settings → Secrets and variables → Actions). Kênh nào thiếu secret thì bị bỏ qua, publish vẫn chạy:
+
+| Kênh | Secret | Lấy ở đâu |
+|---|---|---|
+| MS Teams | `TEAMS_WEBHOOK_URL` | Trong kênh Teams: … → Workflows → "Post to a channel when a webhook request is received" |
+| Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Tạo bot với @BotFather, thêm bot vào nhóm, lấy chat id của nhóm |
+| Email | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | Ví dụ Gmail: `smtp.gmail.com`, `587`, địa chỉ Gmail, App Password |
+
+- **Người nhận:** `subscribers.yaml` là dữ liệu giả lập (email `example.com`) cho tới khi app có kế hoạch học thật. Khi demo, đổi email thành của nhóm.
+- **Zalo** chưa làm: API gửi tin cần Zalo Official Account đã xác thực.
+
+Chạy thử ở máy, không gửi thật:
+
+```bash
+python tools/export.py --data data --out site          # mở site/index.html
+python tools/notify.py --program cs --version 2026.1 --subscribers subscribers.yaml --dry-run
+```
 
 ## Còn thiếu
 
