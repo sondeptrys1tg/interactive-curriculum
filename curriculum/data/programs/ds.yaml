@@ -1,15 +1,81 @@
-# DỮ LIỆU MẪU (rút gọn còn 4 kỳ để dễ đọc).
+# Data Science, khóa K26. Nguồn: HCMIU SCSE Handbook 2026-2027.
 program: DS
-name: Khoa học dữ liệu
+name: Data Science
 version: "2026.1"
+source: HCMIU SCSE Handbook 2026-2027, lộ trình tr. 27-28, sơ đồ tr. 29
 rules:
-  total_credits: 51
-  min_credits_per_term: 10
-  max_credits_per_term: 20
+  # Quy định đăng ký (tr. 35): kỳ chính 14-24 tín chỉ trừ năm cuối, kỳ hè tối đa 12.
+  min_credits_per_term: 14
+  max_credits_per_term: 24
+  max_credits_summer: 12
+  total_credits: 128            # không tính Giáo dục thể chất
+  thesis:                       # tr. 36
+    course: IT058IU
+    min_accumulated_credits: 107
+    other: [Chứng chỉ tiếng Anh (IELTS 5.5 / TOEFL iBT 61 hoặc tương đương)]
 terms:
-  - { term: 1, courses: [MTH101, MTH102, IT101, ENG101] }
-  - { term: 2, courses: [MTH202, IT102, ENG102, MTH201] }
-  - { term: 3, courses: [IT201, IT202, DS201] }
-  - { term: 4, courses: [DS301, DS302, DS303] }
+  - term: 1
+    label: Year 1. Sem 1
+    courses: [MA001IU, PE015IU, PE016IU, EN007IU, EN008IU, IT149IU, PT001IU]
+  - term: 2
+    label: Year 1. Sem 2
+    courses: [MA036IU, MA033IU, IT069IU, PE017IU, PE021IU, EN011IU, EN012IU, PT002IU]
+  - term: 3
+    label: Year 2. Sem 1
+    courses: [IT135IU, IT151IU, IT013IU, IT079IU, IT138IU]
+  - term: 4
+    label: Year 2. Sem 2
+    courses: [IT140IU, IT159IU, IT176IU, IT136IU, IT137IU]
+  - term: 5
+    label: Year 3. Sem 1
+    courses: [PE018IU, IT172IU, IT160IU, IT139IU, { slot: major, label: Elective, credits: 4 }]
+  - term: 6
+    label: Year 3. Sem 2
+    courses: [PE019IU, IT173IU, IT157IU, IT120IU, { slot: free, label: Free elective, credits: 4 }]
+  - term: 7
+    label: Year 4. Sem 1
+    min_exempt: Năm 4 (thực tập), handbook tr. 35 miễn mức tối thiểu cho năm cuối
+    courses: [IT083IU, IT177IU]
+  - term: 8
+    label: Year 4. Sem 2
+    courses: [IT058IU]
 electives:
-  - { group: Tự chọn chuyên ngành, min_credits: 3, from_term: 4, courses: [CS302, IT302] }
+  - group: major
+    kind: list
+    courses: [IT144IU, IT150IU, IT145IU, IT093IU, IT169IU, IT044IU, IT146IU, IT163IU, IT056IU, IT076IU,
+              IT094IU, IT153IU, IT164IU, IT170IU]
+    note: Tr. 28 ghi IT094IU và IT153IU 3 tín chỉ trong khi chỗ trống là 4.
+  - group: free
+    kind: free
+    note: Bất kỳ môn nào của IU.
+# Đọc từ sơ đồ ảnh tr. 29. Mọi nhãn trên sơ đồ DS đều là "prereq". Chỉ ghi các mũi tên tới
+# môn tự chọn khi lần được rõ điểm đầu; còn vài mũi tên từ IT079IU, IT069IU tới IT076IU,
+# IT056IU, IT094IU chưa ghi. Cần người đối chiếu rồi đổi verified thành true.
+# Bỏ qua vì mâu thuẫn với lộ trình: PE015IU -> PE016IU (prereq) nhưng cả hai cùng Year 1. Sem 1.
+relations:
+  - { from: IT149IU, to: IT069IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: IT149IU, to: IT079IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: IT149IU, to: MA033IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: MA001IU, to: MA033IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: MA001IU, to: MA036IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: MA036IU, to: IT151IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: IT069IU, to: IT013IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: IT013IU, to: IT159IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: IT013IU, to: IT139IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: IT079IU, to: IT139IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: IT159IU, to: IT160IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: IT159IU, to: IT157IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: IT159IU, to: IT172IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: IT151IU, to: IT136IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: IT151IU, to: IT176IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: IT151IU, to: IT137IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: IT137IU, to: IT173IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: PE015IU, to: PE017IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: EN007IU, to: EN011IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: IT083IU, to: IT058IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: MA001IU, to: IT153IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: IT140IU, to: IT164IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: IT137IU, to: IT169IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: IT069IU, to: IT093IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: IT079IU, to: IT093IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: IT069IU, to: IT145IU, type: prerequisite, source: p29 (sơ đồ), verified: false }

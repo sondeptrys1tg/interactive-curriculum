@@ -2,7 +2,7 @@
 
 Đây là bộ khung để quản lý chương trình đào tạo IT, CS, DS dưới dạng file có version. Bộ khung cũng tự kiểm tra curriculum trong CI trước khi publish. Bạn có thể làm phần này trước khi có app: sau này app kéo thả chỉ cần đọc và ghi đúng các file YAML ở đây.
 
-> Dữ liệu trong `data/` là **dữ liệu mẫu** rút gọn còn 4 kỳ. Khi có chương trình đào tạo thật của trường, bạn thay bằng dữ liệu thật.
+> Dữ liệu trong `data/` lấy từ **HCMIU SCSE Handbook 2026-2027** (khóa K26): lộ trình đầy đủ, danh sách tự chọn và quy định tín chỉ của 4 chương trình. Quan hệ môn và tín chỉ lý thuyết/thực hành đọc từ sơ đồ ảnh (tr. 15, 20, 25, 29), nên mọi quan hệ trong `relations` đang đánh dấu `verified: false` chờ người đối chiếu. Xem mục "Còn thiếu" bên dưới.
 
 ## Cấu trúc
 
@@ -10,20 +10,34 @@
 schema/catalog.schema.json    định dạng danh mục môn (JSON Schema)
 schema/program.schema.json    định dạng chương trình của một ngành
 data/catalog.yaml             danh mục môn dùng chung: mỗi môn khai báo 1 lần
-data/programs/{it,cs,ds}.yaml chương trình từng ngành: môn theo kỳ, quy định tín chỉ, nhóm tự chọn
+data/programs/cs.yaml         Computer Science (130 tín chỉ)
+data/programs/ce.yaml         IT - Computer Engineering (150 tín chỉ)
+data/programs/ne.yaml         IT - Networking Engineering (150 tín chỉ)
+data/programs/ds.yaml         Data Science (128 tín chỉ)
 examples/broken/              ví dụ cố tình sai để demo CI chặn publish
 tools/validate.py             kiểm tra toàn bộ dữ liệu
 tools/diff.py                 so sánh 2 phiên bản để ra changelog và danh sách môn bị ảnh hưởng
 ```
 
-Danh mục môn tách khỏi chương trình ngành. Nhờ vậy ba ngành được "thống nhất": môn IT201 là cùng một môn ở cả IT, CS và DS. Khi đổi tiên quyết của IT201, cả ba ngành đều được kiểm tra lại.
+Danh mục môn tách khỏi chương trình ngành. Nhờ vậy các ngành được "thống nhất": IT013IU là cùng một môn ở cả CS, CE, NE và DS. Quan hệ giữa các môn thì ghi trong từng file ngành (`relations`), vì handbook vẽ sơ đồ riêng cho từng ngành và chúng không giống nhau (ví dụ DS học MA036IU mà không học MA003IU). Quan hệ đúng cho mọi ngành vẫn có thể ghi thẳng trong danh mục (`prerequisites`, `previous`, `corequisites`).
+
+Tên file ngành chính là tiền tố của tag publish: `cs.yaml` ứng với tag `cs-2026.1`, `ce.yaml` với `ce-2026.1`.
+
+## Định dạng một chương trình
+
+- `terms`: lộ trình chuẩn theo thứ tự thời gian. Kỳ hè là một term có `kind: summer`. `label` giữ tên trong handbook (`Year 3. Sem 3`). Kỳ được phép dưới 14 tín chỉ (năm cuối, thực tập) ghi lý do trong `min_exempt`; kỳ cuối cùng luôn được miễn.
+- Chỗ trống tự chọn nằm ngay trong `courses`: `{ slot: major, label: Elective 1, credits: 4 }`. `slot` trỏ tới một nhóm trong `electives`.
+- `electives`: `kind: list` (chọn trong danh sách) hoặc `kind: free` (bất kỳ môn nào của IU). `allow_free_elective: true` khi danh sách có dòng "Free elective".
+- `relations`: `{ from, to, type, source, verified }`, với `type` là `prerequisite` (phải đạt `from`), `previous` (học `from` trước, không cần đạt) hoặc `corequisite` (cùng kỳ hoặc trước).
+- `rules`: `min_credits_per_term` 14, `max_credits_per_term` 24, `max_credits_summer` 12 (tr. 35), `total_credits` không tính Giáo dục thể chất, `thesis` là điều kiện tích lũy tín chỉ trước kỳ làm luận văn (tr. 36).
+- Môn Giáo dục thể chất có `counts_toward_total: false` trong danh mục, nên không tính vào tín chỉ kỳ và tổng (bảng handbook ghi "17+3").
 
 ## Chạy thử
 
 ```bash
 pip install -r requirements.txt
-python tools/validate.py --data data              # 0 lỗi
-python tools/validate.py --data examples/broken   # 8 lỗi, mã thoát 1
+python tools/validate.py --data data              # 0 lỗi, 4 cảnh báo (quan hệ chưa đối chiếu, mỗi ngành 1)
+python tools/validate.py --data examples/broken   # 7 lỗi, mã thoát 1
 ```
 
 Có 3 định dạng đầu ra: `--format text` (mặc định), `--format github` (lỗi hiện ngay trên file trong Pull Request) và `--format json` (để app hiển thị bình luận cho giáo vụ hoặc sinh viên).
@@ -38,26 +52,31 @@ Có 3 định dạng đầu ra: `--format text` (mặc định), `--format githu
 | `self-reference` | lỗi | Môn tự làm tiên quyết của chính nó |
 | `prerequisite-cycle` | lỗi | Tiên quyết bị vòng lặp, in ra đường vòng (ví dụ IT201 → CS301 → IT201) |
 | `duplicate-in-program` | lỗi | Một môn xuất hiện ở 2 kỳ |
-| `term-credits` | lỗi | Tín chỉ của một kỳ vượt tối đa hoặc dưới tối thiểu |
-| `prerequisite-order` | lỗi | Môn được xếp cùng kỳ hoặc trước môn tiên quyết của nó |
+| `term-credits` | lỗi | Tín chỉ của kỳ chính ngoài khoảng 14-24 (trừ kỳ cuối và `min_exempt`), kỳ hè vượt 12 |
+| `credit-split` | lỗi | Lý thuyết + thực hành khác tổng tín chỉ |
+| `unknown-elective-group` | lỗi | Chỗ trống tự chọn trỏ tới nhóm chưa khai báo |
+| `thesis` | lỗi | Tín chỉ tích lũy trước kỳ luận văn chưa đủ ngưỡng |
+| `prerequisite-order` | lỗi | Môn được xếp cùng kỳ hoặc trước môn tiên quyết (hoặc môn `previous`) của nó |
 | `missing-prerequisite` | lỗi | Môn tiên quyết không có trong chương trình |
 | `corequisite` | lỗi | Môn song hành bị xếp ở kỳ sau |
-| `elective-credits` | lỗi | Nhóm tự chọn không đủ tín chỉ để chọn |
-| `total-credits` | lỗi | Tổng tín chỉ (bắt buộc + tự chọn tối thiểu) khác quy định |
+| `elective-credits` | lỗi | Nhóm tự chọn không đủ tín chỉ cho các chỗ trống trong lộ trình |
+| `total-credits` | lỗi | Tổng tín chỉ của lộ trình (môn bắt buộc + chỗ trống tự chọn) khác quy định |
 | `elective-overlap` | cảnh báo | Môn tự chọn trùng với môn bắt buộc |
-| `elective-prerequisite` | cảnh báo | Môn tự chọn cần tiên quyết mà chương trình chưa dạy trước đó |
+| `elective-prerequisite` | cảnh báo | Môn tự chọn cần tiên quyết mà chương trình chưa dạy trước chỗ trống đầu tiên |
+| `elective-unused` | cảnh báo | Nhóm tự chọn không có chỗ trống nào trong lộ trình |
+| `relation-unverified` | cảnh báo | Còn quan hệ đọc từ sơ đồ ảnh chưa được người đối chiếu |
 
 Nên dùng **chung** các quy tắc này cho app, để app kiểm tra ngay khi sinh viên kéo thả kế hoạch cá nhân. Nếu backend viết bằng TypeScript, hãy port sang TypeScript và cho CI gọi cùng thư viện đó, để chỉ có một nguồn sự thật.
 
 ## So sánh phiên bản
 
 ```bash
-git show cs-2026.1:data/programs/cs.yaml > /tmp/old.yaml
+git show cs-2026.1:data/programs/cs.yaml > /tmp/old.yaml   # chạy trong thư mục curriculum/
 git show cs-2026.1:data/catalog.yaml     > /tmp/old-catalog.yaml
 python tools/diff.py /tmp/old.yaml data/programs/cs.yaml \
   --catalog-old /tmp/old-catalog.yaml --catalog-new data/catalog.yaml
 # CS 2026.1 → 2026.2
-# - Chuyển CS201 từ kỳ 2 sang kỳ 3
+# - Chuyển IT092IU từ kỳ 6 sang kỳ 5
 ```
 
 Với `--format json`, script trả thêm `affected_courses`. Đây là danh sách mã môn bị thay đổi, dùng để lọc ra những sinh viên có môn đó trong kế hoạch và chỉ gửi email cho họ.
@@ -68,8 +87,16 @@ Với `--format json`, script trả thêm `affected_courses`. Đây là danh sá
 2. Merge xong, gắn tag `<ngành>-<phiên bản>` (ví dụ `cs-2026.2`) → `.github/workflows/curriculum-publish.yml` validate lại, so sánh với tag trước của cùng ngành, ghi changelog vào trang tóm tắt của lần chạy và lưu `changes.json`.
 3. Các bước build web/PDF, deploy và gửi thông báo được để sẵn chỗ ở cuối workflow, sẽ thêm khi có app.
 
+## Còn thiếu
+
+- **Đối chiếu quan hệ môn:** CS 29, CE 19, NE 25, DS 26 quan hệ, tất cả `verified: false`. Nhãn trên mũi tên rất nhỏ (ảnh gốc chỉ 2048 px), nên loại quan hệ được suy từ độ dài nhãn và kiểu nét. Khi đối chiếu xong một quan hệ, đổi thành `verified: true`; cảnh báo `relation-unverified` của ngành đó hết khi không còn quan hệ nào chưa đối chiếu.
+- **Sơ đồ mâu thuẫn với lộ trình**, chưa ghi vào dữ liệu: CS có MA003IU → MA033IU (prerequisite) nhưng hai môn cùng kỳ 2; CE và DS có PE015IU → PE016IU nhưng hai môn cùng kỳ 1.
+- **DS:** vài mũi tên từ IT069IU, IT079IU tới môn tự chọn IT076IU, IT056IU, IT094IU chưa lần được điểm đầu.
+- **IT094IU**: DS (tr. 28, 29) ghi 3 tín chỉ (3+0), các ngành khác ghi 4 (3+1). Đang lấy 4.
+- Cặp lý thuyết + lab (PH015/PH016, IT067/IT099, IT068/IT098, IT105/IT106, IT110/IT126, IT115/IT127, IT128/IT129, IT074/IT101) được ghi là song hành trong `catalog.yaml`, áp dụng cho mọi ngành.
+- Điều kiện chứng chỉ tiếng Anh cho luận văn chỉ ghi chú (`thesis.other`), không kiểm tra tự động được.
+
 ## Việc tiếp theo
 
-- Thay dữ liệu mẫu bằng chương trình thật của 3 ngành.
 - Nếu trường có điều kiện phức tạp hơn (ví dụ "học 1 trong 2 môn", "đạt tối thiểu 60 tín chỉ mới được học"), hãy mở rộng schema và thêm quy tắc tương ứng vào `validate.py`.
 - Thêm unit test (pytest) cho từng quy tắc, dùng các file nhỏ trong `examples/`.

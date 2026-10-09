@@ -77,6 +77,14 @@ def find_cycle(graph):
     return None
 
 
+RELATION_KINDS = {"prerequisites": "prerequisite", "previous": "previous", "corequisites": "corequisite"}
+LABEL = {"prerequisite": "tiên quyết", "previous": "học trước", "corequisite": "song hành"}
+
+
+def counts(course):
+    return course.get("counts_toward_total", True)
+
+
 def check_catalog(catalog, file, issues):
     courses = {}
     for c in catalog["courses"]:
@@ -85,84 +93,162 @@ def check_catalog(catalog, file, issues):
         courses[c["code"]] = c
 
     for code, c in courses.items():
-        for kind in ("prerequisites", "corequisites"):
+        if "theory" in c and "lab" in c and c["theory"] + c["lab"] != c["credits"]:
+            issues.append(Issue("error", file, "credit-split",
+                                f"{code}: lý thuyết {c['theory']} + thực hành {c['lab']} khác tổng {c['credits']} tín chỉ."))
+        for kind in RELATION_KINDS:
             for ref in c.get(kind, []):
                 if ref == code:
                     issues.append(Issue("error", file, "self-reference", f"{code} tự tham chiếu chính nó trong {kind}."))
                 elif ref not in courses:
                     issues.append(Issue("error", file, "unknown-course", f"{code} tham chiếu môn không tồn tại {ref} ({kind})."))
 
-    graph = {code: c.get("prerequisites", []) for code, c in courses.items()}
-    cycle = find_cycle(graph)
-    if cycle:
-        path = " → ".join(cycle)
-        issues.append(Issue("error", file, "prerequisite-cycle", f"Môn tiên quyết bị vòng lặp: {path}."))
+    report_cycle(catalog_relations(courses), file, issues)
     return courses
+
+
+def catalog_relations(courses):
+    """Quan hệ khai báo trong danh mục, dạng (from, to, type)."""
+    return [(ref, code, t) for code, c in courses.items() for kind, t in RELATION_KINDS.items() for ref in c.get(kind, [])]
+
+
+def find_cycle_in(relations):
+    graph = {}
+    for a, b, t in relations:
+        if t != "corequisite":
+            graph.setdefault(b, []).append(a)
+            graph.setdefault(a, [])
+    return find_cycle(graph)
+
+
+def report_cycle(relations, file, issues):
+    cycle = find_cycle_in(relations)
+    if cycle:
+        issues.append(Issue("error", file, "prerequisite-cycle", f"Môn tiên quyết bị vòng lặp: {' → '.join(cycle)}."))
 
 
 def check_program(prog, courses, file, issues):
     rules = prog["rules"]
-    taken_in = {}  # mã môn -> kỳ
-    total = 0
+    groups = {g["group"]: g for g in prog.get("electives", [])}
+    taken_in = {}      # mã môn -> kỳ
+    slot_credits = {}  # nhóm tự chọn -> tổng tín chỉ cần
+    first_slot = {}    # nhóm tự chọn -> kỳ đầu tiên có chỗ trống
+    credits_by_term = {}
+    terms = sorted(prog["terms"], key=lambda t: t["term"])
 
-    for t in sorted(prog["terms"], key=lambda t: t["term"]):
+    for t in terms:
+        n = t["term"]
         credits = 0
-        for code in t["courses"]:
+        for item in t["courses"]:
+            if isinstance(item, dict):
+                g = item["slot"]
+                if g not in groups:
+                    issues.append(Issue("error", file, "unknown-elective-group", f"Kỳ {n}: nhóm tự chọn '{g}' chưa khai báo trong electives."))
+                slot_credits[g] = slot_credits.get(g, 0) + item["credits"]
+                first_slot.setdefault(g, n)
+                credits += item["credits"]
+                continue
+            code = item
             if code not in courses:
-                issues.append(Issue("error", file, "unknown-course", f"Kỳ {t['term']}: môn {code} không có trong danh mục."))
+                issues.append(Issue("error", file, "unknown-course", f"Kỳ {n}: môn {code} không có trong danh mục."))
                 continue
             if code in taken_in:
-                issues.append(Issue("error", file, "duplicate-in-program", f"Môn {code} xuất hiện ở cả kỳ {taken_in[code]} và kỳ {t['term']}."))
+                issues.append(Issue("error", file, "duplicate-in-program", f"Môn {code} xuất hiện ở cả kỳ {taken_in[code]} và kỳ {n}."))
                 continue
-            taken_in[code] = t["term"]
-            credits += courses[code]["credits"]
-        total += credits
+            taken_in[code] = n
+            if counts(courses[code]):
+                credits += courses[code]["credits"]
+        credits_by_term[n] = credits
 
+        if t.get("kind", "main") == "summer":
+            limit = rules.get("max_credits_summer", rules["max_credits_per_term"])
+            if credits > limit:
+                issues.append(Issue("error", file, "term-credits", f"Kỳ hè {n} có {credits} tín chỉ, vượt tối đa {limit}."))
+            continue
         if credits > rules["max_credits_per_term"]:
             issues.append(Issue("error", file, "term-credits",
-                                f"Kỳ {t['term']} có {credits} tín chỉ, vượt tối đa {rules['max_credits_per_term']}."))
-        if credits < rules["min_credits_per_term"]:
+                                f"Kỳ {n} có {credits} tín chỉ, vượt tối đa {rules['max_credits_per_term']}."))
+        exempt = t is terms[-1] or "min_exempt" in t
+        if credits < rules["min_credits_per_term"] and not exempt:
             issues.append(Issue("error", file, "term-credits",
-                                f"Kỳ {t['term']} có {credits} tín chỉ, dưới tối thiểu {rules['min_credits_per_term']}."))
+                                f"Kỳ {n} có {credits} tín chỉ, dưới tối thiểu {rules['min_credits_per_term']}."))
+
+    # Quan hệ của ngành = quan hệ chung trong danh mục + quan hệ trong sơ đồ của ngành.
+    relations = catalog_relations(courses)
+    unverified = 0
+    for r in prog.get("relations", []):
+        bad = [x for x in (r["from"], r["to"]) if x not in courses]
+        for x in bad:
+            issues.append(Issue("error", file, "unknown-course", f"Quan hệ {r['from']} → {r['to']}: môn {x} không có trong danh mục."))
+        if r["from"] == r["to"]:
+            issues.append(Issue("error", file, "self-reference", f"{r['from']} tự tham chiếu chính nó."))
+        elif not bad:
+            relations.append((r["from"], r["to"], r["type"]))
+        if r.get("verified") is False:
+            unverified += 1
+    if prog.get("relations") and not find_cycle_in(catalog_relations(courses)):
+        report_cycle(relations, file, issues)  # vòng lặp chỉ có trong danh mục đã báo ở catalog.yaml
+    if unverified:
+        issues.append(Issue("warning", file, "relation-unverified",
+                            f"{unverified} quan hệ đọc từ sơ đồ ảnh chưa được đối chiếu (verified: false)."))
+
+    needs = {}  # mã môn -> [(môn cần, loại)]
+    for a, b, t in relations:
+        needs.setdefault(b, []).append((a, t))
 
     for code, term in taken_in.items():
-        c = courses[code]
-        for pre in c.get("prerequisites", []):
+        for pre, t in needs.get(code, []):
             pre_term = taken_in.get(pre)
-            if pre_term is None:
+            if t == "corequisite":
+                if pre_term is None or pre_term > term:
+                    issues.append(Issue("error", file, "corequisite", f"{code} (kỳ {term}) cần học {pre} cùng kỳ hoặc trước đó."))
+            elif pre_term is None:
                 issues.append(Issue("error", file, "missing-prerequisite",
-                                    f"{code} (kỳ {term}) cần {pre}, nhưng {pre} không có trong chương trình."))
+                                    f"{code} (kỳ {term}) cần {pre} ({LABEL[t]}), nhưng {pre} không có trong chương trình."))
             elif pre_term >= term:
                 issues.append(Issue("error", file, "prerequisite-order",
-                                    f"{code} (kỳ {term}) cần học {pre} trước, nhưng {pre} đang ở kỳ {pre_term}."))
-        for co in c.get("corequisites", []):
-            co_term = taken_in.get(co)
-            if co_term is None or co_term > term:
-                issues.append(Issue("error", file, "corequisite",
-                                    f"{code} (kỳ {term}) cần học {co} cùng kỳ hoặc trước đó."))
+                                    f"{code} (kỳ {term}) cần học {pre} trước ({LABEL[t]}), nhưng {pre} đang ở kỳ {pre_term}."))
 
-    for g in prog.get("electives", []):
+    total = sum(credits_by_term.values())
+    for name, g in groups.items():
+        if name not in slot_credits:
+            issues.append(Issue("warning", file, "elective-unused", f"Nhóm '{name}' không có chỗ trống nào trong lộ trình."))
+        if g["kind"] == "free":
+            continue
         available = 0
-        for code in g["courses"]:
+        for code in g.get("courses", []):
             if code not in courses:
-                issues.append(Issue("error", file, "unknown-course", f"Nhóm '{g['group']}': môn {code} không có trong danh mục."))
+                issues.append(Issue("error", file, "unknown-course", f"Nhóm '{name}': môn {code} không có trong danh mục."))
                 continue
             if code in taken_in:
-                issues.append(Issue("warning", file, "elective-overlap", f"Nhóm '{g['group']}': {code} đã là môn bắt buộc ở kỳ {taken_in[code]}."))
+                issues.append(Issue("warning", file, "elective-overlap", f"Nhóm '{name}': {code} đã là môn bắt buộc ở kỳ {taken_in[code]}."))
+                continue
             available += courses[code]["credits"]
-            before = {k for k, v in taken_in.items() if v < g["from_term"]}
-            missing = [p for p in courses[code].get("prerequisites", []) if p not in before]
+            start = first_slot.get(name)
+            if start is None:
+                continue
+            missing = [p for p, t in needs.get(code, []) if t != "corequisite" and taken_in.get(p, start) >= start]
             if missing:
                 issues.append(Issue("warning", file, "elective-prerequisite",
-                                    f"Nhóm '{g['group']}': {code} cần {', '.join(missing)} mà chương trình chưa có trước kỳ {g['from_term']}."))
-        if available < g["min_credits"]:
+                                    f"Nhóm '{name}': {code} cần {', '.join(missing)} mà chương trình chưa có trước kỳ {start}."))
+        if available < slot_credits.get(name, 0) and not g.get("allow_free_elective"):
             issues.append(Issue("error", file, "elective-credits",
-                                f"Nhóm '{g['group']}' chỉ có {available} tín chỉ để chọn, cần tối thiểu {g['min_credits']}."))
-        total += g["min_credits"]
+                                f"Nhóm '{name}' chỉ có {available} tín chỉ để chọn, lộ trình cần {slot_credits[name]}."))
 
     if total != rules["total_credits"]:
         issues.append(Issue("error", file, "total-credits",
-                            f"Tổng tín chỉ (bắt buộc + tự chọn tối thiểu) là {total}, quy định là {rules['total_credits']}."))
+                            f"Tổng tín chỉ của lộ trình là {total}, quy định là {rules['total_credits']}."))
+
+    thesis = rules.get("thesis")
+    if thesis:
+        tterm = taken_in.get(thesis["course"])
+        if tterm is None:
+            issues.append(Issue("error", file, "thesis", f"Môn luận văn {thesis['course']} không có trong lộ trình."))
+        else:
+            before = sum(c for n, c in credits_by_term.items() if n < tterm)
+            if before < thesis["min_accumulated_credits"]:
+                issues.append(Issue("error", file, "thesis",
+                                    f"Đến trước kỳ {tterm} mới tích lũy {before} tín chỉ, luận văn cần tối thiểu {thesis['min_accumulated_credits']}."))
 
 
 def validate(data_dir):
