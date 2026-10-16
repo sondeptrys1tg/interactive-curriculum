@@ -106,7 +106,7 @@ git tag cs-2026.1 && git push origin cs-2026.1
 |---|---|---|
 | MS Teams | `TEAMS_WEBHOOK_URL` | Trong kênh Teams: … → Workflows → "Post to a channel when a webhook request is received" |
 | Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Tạo bot với @BotFather, thêm bot vào nhóm, lấy chat id của nhóm |
-| Email | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | Ví dụ Gmail: `smtp.gmail.com`, `587`, địa chỉ Gmail, App Password |
+| Email | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | Ví dụ Gmail: `smtp.gmail.com`, `587`, địa chỉ Gmail, App Password. Cổng phải là 587 (STARTTLS): runner GitHub chặn cổng 25, còn 465 dùng giao thức khác. |
 
 - **Người nhận:** `subscribers.yaml` là dữ liệu giả lập (email `example.com`) cho tới khi app có kế hoạch học thật. Khi demo, đổi email thành của nhóm.
 - **Zalo** chưa làm: API gửi tin cần Zalo Official Account đã xác thực.

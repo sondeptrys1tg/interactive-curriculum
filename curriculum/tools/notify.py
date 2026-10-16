@@ -22,6 +22,7 @@ import argparse
 import json
 import os
 import smtplib
+import socket
 import sys
 import time
 import urllib.request
@@ -62,7 +63,7 @@ def retry(fn, what, attempts=3):
             fn()
             return True
         except Exception as e:  # mạng, webhook, SMTP: thử lại rồi báo lỗi
-            print(f"  {what}: lần {i + 1} thất bại: {e}")
+            print(f"  {what}: lần {i + 1} thất bại: {type(e).__name__}: {e}")
             if i < attempts - 1:
                 time.sleep(2 ** i)
     return False
@@ -73,6 +74,15 @@ def post_json(url, payload):
     with urllib.request.urlopen(req, timeout=20) as r:
         if r.status >= 300:
             raise RuntimeError(f"HTTP {r.status}")
+
+
+class SMTPv4(smtplib.SMTP):
+    """Chỉ kết nối qua IPv4. Runner GitHub Actions không có IPv6, mà khi mọi địa chỉ đều lỗi
+    thì Python chỉ báo lỗi IPv6 "Network is unreachable", che mất lỗi thật của IPv4."""
+
+    def _get_socket(self, host, port, timeout):
+        addr = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)[0][4]
+        return socket.create_connection(addr, timeout, self.source_address)
 
 
 def teams_payload(title, lines, url):
@@ -106,7 +116,8 @@ def main():
     text = "\n".join([title, *[f"- {l}" for l in lines]] + ([args.site_url] if args.site_url else []))
     print(text)
 
-    env = os.environ
+    # Bỏ khoảng trắng và xuống dòng thừa khi dán secret vào GitHub.
+    env = {k: v.strip() for k, v in os.environ.items()}
     failed = []
 
     if env.get("TEAMS_WEBHOOK_URL"):
@@ -139,7 +150,7 @@ def main():
                 continue
 
             def send(msg=msg):
-                with smtplib.SMTP(env["SMTP_HOST"], int(env.get("SMTP_PORT") or 587), timeout=30) as smtp:
+                with SMTPv4(env["SMTP_HOST"], int(env.get("SMTP_PORT") or 587), timeout=30) as smtp:
                     smtp.starttls()
                     smtp.login(env["SMTP_USER"], env["SMTP_PASSWORD"])
                     smtp.send_message(msg)
