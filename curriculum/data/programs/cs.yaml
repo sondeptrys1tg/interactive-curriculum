@@ -1,7 +1,7 @@
 # Computer Science, khóa K26. Nguồn: HCMIU SCSE Handbook 2026-2027.
 program: CS
 name: Computer Science
-version: "2026.1"
+version: "2026.2"
 source: HCMIU SCSE Handbook 2026-2027, lộ trình tr. 12-14, sơ đồ tr. 15
 rules:
   # Quy định đăng ký (tr. 35): kỳ chính 14-24 tín chỉ trừ năm cuối, kỳ hè tối đa 12.
@@ -22,10 +22,10 @@ terms:
     courses: [MA003IU, IT069IU, MA033IU, EN011IU, EN012IU, PE017IU, PE021IU, PT002IU]
   - term: 3
     label: Year 2. Sem 1
-    courses: [PH013IU, IT064IU, IT153IU, IT013IU, IT079IU]
+    courses: [PH013IU, IT064IU, IT153IU, IT089IU, IT079IU]
   - term: 4
     label: Year 2. Sem 2
-    courses: [IT091IU, IT089IU, IT090IU, IT093IU]
+    courses: [IT091IU, IT013IU, IT090IU, IT093IU]
   - term: 5
     label: Year 3. Sem 1
     courses: [MA036IU, IT076IU, PH015IU, PH016IU, { slot: major, label: Elective 1, credits: 4 }]
