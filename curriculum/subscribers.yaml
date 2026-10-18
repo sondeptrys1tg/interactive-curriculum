@@ -3,7 +3,7 @@
 # Email dùng tên miền example.com nên không tới hộp thư thật; đổi thành email của nhóm khi demo.
 students:
   - { id: SV001, name: Dang Ngoc Thai Son, email: dnts0203@gmail.com, program: CS, plan: [IT013IU, IT079IU, IT091IU, IT159IU] }
-  - { id: SV002, name: Tran Thi B, email: sv002@example.com, program: CS, plan: [IT076IU, IT092IU, IT017IU] }
+  - { id: SV002, name: Tran Thi B, email: knifewaifuboiz@gmail.com, program: CS, plan: [IT076IU, IT092IU, IT017IU] }
   - { id: SV003, name: Le Van C, email: sv003@example.com, program: CE, plan: [IT067IU, IT128IU, IT115IU] }
   - { id: SV004, name: Pham Thi D, email: sv004@example.com, program: NE, plan: [IT091IU, IT096IU, IT125IU] }
   - { id: SV005, name: Hoang Van E, email: sv005@example.com, program: DS, plan: [IT151IU, IT137IU, IT172IU] }
