@@ -22,10 +22,10 @@ terms:
     courses: [MA003IU, IT069IU, MA033IU, EN011IU, EN012IU, PE017IU, PE021IU, PT002IU]
   - term: 3
     label: Year 2. Sem 1
-    courses: [PH013IU, IT064IU, IT153IU, IT089IU, IT079IU]
+    courses: [PH013IU, IT064IU, IT153IU, IT089IU]
   - term: 4
     label: Year 2. Sem 2
-    courses: [IT091IU, IT013IU, IT090IU, IT093IU]
+    courses: [IT091IU, IT013IU, IT090IU, IT093IU, IT079IU]
   - term: 5
     label: Year 3. Sem 1
     courses: [MA036IU, IT076IU, PH015IU, PH016IU, { slot: major, label: Elective 1, credits: 4 }]
