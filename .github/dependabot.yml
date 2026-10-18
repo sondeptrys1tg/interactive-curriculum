@@ -1,8 +1,30 @@
+# Mỗi thư mục chỉ mở 1 PR gộp mỗi tuần thay vì một PR cho từng gói.
+# Image Docker giữ bản LTS đang dùng (node 22, python 3.12): không tự đề xuất bản lớn hơn.
 version: 2
 updates:
-  - { package-ecosystem: npm, directory: /apps/web, schedule: { interval: weekly } }
-  - { package-ecosystem: pip, directory: /services/ai, schedule: { interval: weekly } }
-  - { package-ecosystem: pip, directory: /curriculum, schedule: { interval: weekly } }
-  - { package-ecosystem: docker, directory: /apps/web, schedule: { interval: weekly } }
-  - { package-ecosystem: docker, directory: /services/ai, schedule: { interval: weekly } }
-  - { package-ecosystem: github-actions, directory: /, schedule: { interval: weekly } }
+  - package-ecosystem: npm
+    directory: /apps/web
+    schedule: { interval: weekly }
+    groups: { web-npm: { patterns: ["*"] } }
+  - package-ecosystem: pip
+    directory: /services/ai
+    schedule: { interval: weekly }
+    groups: { ai-pip: { patterns: ["*"] } }
+  - package-ecosystem: pip
+    directory: /curriculum
+    schedule: { interval: weekly }
+    groups: { curriculum-pip: { patterns: ["*"] } }
+  - package-ecosystem: docker
+    directory: /apps/web
+    schedule: { interval: weekly }
+    ignore:
+      - { dependency-name: node, update-types: ["version-update:semver-major"] }
+  - package-ecosystem: docker
+    directory: /services/ai
+    schedule: { interval: weekly }
+    ignore:
+      - { dependency-name: python, update-types: ["version-update:semver-major", "version-update:semver-minor"] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups: { actions: { patterns: ["*"] } }
