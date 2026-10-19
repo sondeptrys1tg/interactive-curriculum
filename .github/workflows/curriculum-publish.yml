@@ -1,5 +1,5 @@
 # Publish curriculum: chạy khi gắn tag <ngành>-<phiên bản>, ví dụ cs-2026.2.
-# validate → changelog so với tag trước của cùng ngành → build trang web + JSON
+# validate → changelog + đánh giá tác động so với tag trước của cùng ngành → build trang web + JSON
 # → deploy lên GitHub Pages → gửi thông báo (Teams, Telegram, email sinh viên bị ảnh hưởng).
 name: Curriculum publish
 
@@ -59,11 +59,15 @@ jobs:
           ARGS=(/tmp/old.yaml "data/programs/$PROG.yaml" --catalog-old /tmp/old-catalog.yaml --catalog-new data/catalog.yaml)
           python tools/diff.py "${ARGS[@]}" --format json > changes.json
           python tools/diff.py "${ARGS[@]}" >> "$GITHUB_STEP_SUMMARY"
+          python tools/impact.py --base "$PREV" --program "$PROG" --format json > impact.json
+          python tools/impact.py --base "$PREV" --program "$PROG" --format markdown >> "$GITHUB_STEP_SUMMARY"
       - run: python tools/export.py --data data --out site
       - uses: actions/upload-artifact@v4
         with:
           name: curriculum-changes
-          path: curriculum/changes.json
+          path: |
+            curriculum/changes.json
+            curriculum/impact.json
           if-no-files-found: ignore
       - uses: actions/upload-pages-artifact@v3
         with:
