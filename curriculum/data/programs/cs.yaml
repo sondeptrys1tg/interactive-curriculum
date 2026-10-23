@@ -1,7 +1,7 @@
 # Computer Science, khóa K26. Nguồn: HCMIU SCSE Handbook 2026-2027.
 program: CS
 name: Computer Science
-version: "2026.2"
+version: "2026.3"
 source: HCMIU SCSE Handbook 2026-2027, lộ trình tr. 12-14, sơ đồ tr. 15
 rules:
   # Quy định đăng ký (tr. 35): kỳ chính 14-24 tín chỉ trừ năm cuối, kỳ hè tối đa 12.
