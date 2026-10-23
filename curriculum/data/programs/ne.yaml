@@ -70,7 +70,7 @@ relations:
   - { from: IT116IU, to: IT079IU, type: previous, source: p25 (sơ đồ), verified: true }
   - { from: IT116IU, to: IT153IU, type: previous, source: p25 (sơ đồ), verified: true }
   - { from: IT116IU, to: IT091IU, type: previous, source: p25 (sơ đồ), verified: true }
-  - { from: IT067IU, to: IT099IU, type: corequisites, source: p25 (sơ đồ), verified: true }
+  - { from: IT067IU, to: IT099IU, type: corequisite, source: p25 (sơ đồ), verified: true }
   - { from: IT069IU, to: IT013IU, type: previous, source: p25 (sơ đồ), verified: true }
   - { from: IT069IU, to: IT093IU, type: previous, source: p25 (sơ đồ), verified: true }
   - { from: IT079IU, to: IT093IU, type: previous, source: p25 (sơ đồ), verified: true }
@@ -80,5 +80,5 @@ relations:
   - { from: IT091IU, to: IT096IU, type: previous, source: p25 (sơ đồ), verified: true }
   - { from: IT091IU, to: IT125IU, type: previous, source: p25 (sơ đồ), verified: true }
   - { from: IT091IU, to: IT134IU, type: previous, source: p25 (sơ đồ), verified: true }
-  - { from: PE015IU, to: PE016IU, type: corequisites, source: p25 (sơ đồ), verified: true }
+  - { from: PE015IU, to: PE016IU, type: corequisite, source: p25 (sơ đồ), verified: true }
   - { from: IT083IU, to: IT058IU, type: prerequisite, source: p25 (sơ đồ), verified: true }
