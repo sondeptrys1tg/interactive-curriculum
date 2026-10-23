@@ -2,7 +2,7 @@
 # Nguồn: HCMIU SCSE Handbook 2026-2027. Tag publish: ce-<version>.
 program: CE
 name: Information Technology - Computer Engineering
-version: "2026.1"
+version: "2026.3"
 source: HCMIU SCSE Handbook 2026-2027, lộ trình tr. 16-19, sơ đồ tr. 20-21
 rules:
   # Quy định đăng ký (tr. 35): kỳ chính 14-24 tín chỉ trừ năm cuối, kỳ hè tối đa 12.
