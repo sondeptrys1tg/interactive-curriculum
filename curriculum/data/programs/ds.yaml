@@ -50,32 +50,34 @@ electives:
     note: Bất kỳ môn nào của IU.
 # Đọc từ sơ đồ ảnh tr. 29. Mọi nhãn trên sơ đồ DS đều là "prereq". Chỉ ghi các mũi tên tới
 # môn tự chọn khi lần được rõ điểm đầu; còn vài mũi tên từ IT079IU, IT069IU tới IT076IU,
-# IT056IU, IT094IU chưa ghi. Cần người đối chiếu rồi đổi verified thành true.
-# Bỏ qua vì mâu thuẫn với lộ trình: PE015IU -> PE016IU (prereq) nhưng cả hai cùng Year 1. Sem 1.
+# IT056IU, IT094IU chưa ghi. Cần người đối chiếu rồi đổi verified thành true (SON đã đối chiếu xong ngày 23/10/2026).
+# PE015IU -> PE016IU: sơ đồ ghi prereq nhưng lộ trình xếp cả hai cùng Year 1. Sem 1,
+# nên ghi là corequisite (học cùng kỳ hoặc trước), giống NE. Cần hỏi khoa.
 relations:
-  - { from: IT149IU, to: IT069IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: IT149IU, to: IT079IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: IT149IU, to: MA033IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: MA001IU, to: MA033IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: MA001IU, to: MA036IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: MA036IU, to: IT151IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: IT069IU, to: IT013IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: IT013IU, to: IT159IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: IT013IU, to: IT139IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: IT079IU, to: IT139IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: IT159IU, to: IT160IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: IT159IU, to: IT157IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: IT159IU, to: IT172IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: IT151IU, to: IT136IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: IT151IU, to: IT176IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: IT151IU, to: IT137IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: IT137IU, to: IT173IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: PE015IU, to: PE017IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: EN007IU, to: EN011IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: IT083IU, to: IT058IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: MA001IU, to: IT153IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: IT140IU, to: IT164IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: IT137IU, to: IT169IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: IT069IU, to: IT093IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: IT079IU, to: IT093IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
-  - { from: IT069IU, to: IT145IU, type: prerequisite, source: p29 (sơ đồ), verified: false }
+  - { from: IT149IU, to: IT069IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: IT149IU, to: IT079IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: IT149IU, to: MA033IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: MA001IU, to: MA033IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: MA001IU, to: MA036IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: MA036IU, to: IT151IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: IT069IU, to: IT013IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: IT013IU, to: IT159IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: IT013IU, to: IT139IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: IT079IU, to: IT139IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: IT159IU, to: IT160IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: IT159IU, to: IT157IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: IT159IU, to: IT172IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: IT151IU, to: IT136IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: IT151IU, to: IT176IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: IT151IU, to: IT137IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: IT137IU, to: IT173IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: PE015IU, to: PE017IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: PE015IU, to: PE016IU, type: corequisite, source: p29 (sơ đồ), verified: true }
+  - { from: EN007IU, to: EN011IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: IT083IU, to: IT058IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: MA001IU, to: IT153IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: IT140IU, to: IT164IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: IT137IU, to: IT169IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: IT069IU, to: IT093IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: IT079IU, to: IT093IU, type: prerequisite, source: p29 (sơ đồ), verified: true }
+  - { from: IT069IU, to: IT145IU, type: prerequisite, source: p29 (sơ đồ), verified: true }

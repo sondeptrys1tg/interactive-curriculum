@@ -17,6 +17,7 @@ data/programs/ds.yaml         Data Science (128 tín chỉ)
 examples/broken/              ví dụ cố tình sai để demo CI chặn publish
 tools/validate.py             kiểm tra toàn bộ dữ liệu
 tools/diff.py                 so sánh 2 phiên bản để ra changelog và danh sách môn bị ảnh hưởng
+tools/impact.py               đánh giá tác động của thay đổi: môn bị kéo theo, tín chỉ, lỗi mới, sinh viên, mức rủi ro
 tools/export.py               build trang web + JSON để deploy lên GitHub Pages
 tools/notify.py               gửi thông báo Teams, Telegram, email cho sinh viên bị ảnh hưởng
 subscribers.yaml              người nhận thông báo (giả lập)
@@ -84,12 +85,36 @@ python tools/diff.py /tmp/old.yaml data/programs/cs.yaml \
 
 Với `--format json`, script trả thêm `affected_courses`. Đây là danh sách mã môn bị thay đổi, dùng để lọc ra những sinh viên có môn đó trong kế hoạch và chỉ gửi email cho họ.
 
+### Đánh giá tác động
+
+`diff.py` cho biết cái gì đổi; `impact.py` cho biết đổi như vậy ảnh hưởng tới đâu. Script đọc bản cũ trực tiếp từ git (tag hoặc nhánh) nên không cần tạo file tạm:
+
+```bash
+python tools/impact.py --base cs-2026.1 --program cs   # chạy trong thư mục curriculum/
+# CS 2026.1 → 2026.2: rủi ro trung bình
+# Lý do: 1 môn khác phụ thuộc vào môn bị đổi; 1 sinh viên bị ảnh hưởng gián tiếp.
+# - Chuyển IT013IU từ kỳ 3 sang kỳ 4
+# - Chuyển IT089IU từ kỳ 4 sang kỳ 3
+# Môn bị kéo theo: IT017IU (kỳ 6)
+# Sinh viên: 1 trực tiếp, 1 gián tiếp
+```
+
+Báo cáo gồm:
+
+- **Môn bị kéo theo:** đi theo đồ thị quan hệ (tiên quyết, học trước, song hành) của cả bản cũ và bản mới để tìm mọi môn cần, trực tiếp hay gián tiếp, môn vừa đổi.
+- **Tín chỉ từng kỳ** trước và sau, chỉ liệt kê kỳ có thay đổi.
+- **Lỗi và cảnh báo mới / đã sửa:** chạy luật của `validate.py` trên cả hai bản rồi so sánh.
+- **Sinh viên** trong `subscribers.yaml`: trực tiếp (có môn bị đổi trong kế hoạch) và gián tiếp (có môn bị kéo theo).
+- **Mức rủi ro:** *cao* khi có lỗi mới, bỏ môn hoặc đổi quy định tín chỉ; *trung bình* khi đổi quan hệ tiên quyết, có môn bị kéo theo hoặc có sinh viên bị ảnh hưởng gián tiếp; *thấp* khi chỉ đổi những môn không môn nào phụ thuộc.
+
+Trên mỗi PR sửa curriculum, CI so với nhánh gốc và đăng báo cáo thành một comment (sửa lại comment cũ ở mỗi lần push). Khi publish, báo cáo nằm trong trang tóm tắt của lần chạy và trong `impact.json`.
+
 ## Luồng publish trong CI
 
-1. Giáo vụ sửa curriculum → mở Pull Request → job `curriculum` trong `.github/workflows/ci.yml` chạy `validate.py`, build thử trang web và chạy thử `notify.py --dry-run`. Có lỗi thì `ci-ok` đỏ và không merge được.
+1. Giáo vụ sửa curriculum → mở Pull Request → job `curriculum` trong `.github/workflows/ci.yml` chạy `validate.py`, comment đánh giá tác động lên PR, build thử trang web và chạy thử `notify.py --dry-run`. Có lỗi thì `ci-ok` đỏ và không merge được.
 2. Merge xong, sửa `version` trong file ngành rồi gắn tag `<ngành>-<phiên bản>` khớp với nó (ví dụ `cs-2026.2`). `.github/workflows/curriculum-publish.yml` sẽ:
    - kiểm tra tag khớp `version` trong `data/programs/<ngành>.yaml`, validate lại;
-   - so sánh với tag trước của cùng ngành, ghi changelog vào trang tóm tắt của lần chạy, lưu `changes.json`;
+   - so sánh với tag trước của cùng ngành, ghi changelog và đánh giá tác động vào trang tóm tắt của lần chạy, lưu `changes.json` và `impact.json`;
    - `tools/export.py` build trang web và JSON cho cả 4 ngành, deploy lên **GitHub Pages**;
    - `tools/notify.py` gửi tin tóm tắt vào **MS Teams** và **Telegram**, và **email riêng** cho sinh viên có môn bị thay đổi trong kế hoạch học (`affected_courses`).
 

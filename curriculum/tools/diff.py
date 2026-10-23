@@ -44,7 +44,7 @@ def prereq_map(catalog, prog):
                 rel.setdefault(c["code"], []).append(f"{t}:{ref}")
     for r in prog.get("relations", []):
         rel.setdefault(r["to"], []).append(f"{r['type']}:{r['from']}")
-    return {k: sorted(v) for k, v in rel.items()}
+    return {k: sorted(set(v)) for k, v in rel.items()}
 
 
 def diff(old, new, cat_old=None, cat_new=None):

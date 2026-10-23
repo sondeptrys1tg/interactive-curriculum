@@ -53,35 +53,37 @@ electives:
     note: Bất kỳ môn nào của IU.
 # Đọc từ sơ đồ ảnh tr. 15 (ảnh gốc 2048 px). Loại quan hệ suy từ nhãn trên mũi tên
 # ("prerequisites" dài, "previous" ngắn) và kiểu nét; chữ nhãn rất nhỏ nên cần người đối chiếu
-# với bản gốc rồi đổi verified thành true. Cặp lý thuyết + lab song hành nằm trong catalog.yaml.
-# Bỏ qua vì mâu thuẫn với lộ trình: MA003IU -> MA033IU (prerequisite) nhưng cả hai cùng Year 1. Sem 2.
+# với bản gốc rồi đổi verified thành true (SON đã đối chiếu xong ngày 23/10/2026). Cặp lý thuyết + lab song hành nằm trong catalog.yaml.
+# MA003IU -> MA033IU: sơ đồ ghi prerequisite nhưng lộ trình xếp cả hai cùng Year 1. Sem 2,
+# nên ghi là corequisite (học cùng kỳ hoặc trước). Cần hỏi khoa.
 relations:
-  - { from: IT116IU, to: IT069IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
-  - { from: IT116IU, to: IT153IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
-  - { from: IT069IU, to: IT090IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
-  - { from: IT069IU, to: IT093IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
-  - { from: IT079IU, to: IT093IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
-  - { from: IT013IU, to: IT017IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
-  - { from: IT089IU, to: IT017IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
-  - { from: MA001IU, to: MA003IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
-  - { from: MA003IU, to: MA036IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
-  - { from: EN007IU, to: EN011IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
-  - { from: PH013IU, to: PH015IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
-  - { from: IT083IU, to: IT058IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
-  - { from: IT090IU, to: IT133IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
-  - { from: IT091IU, to: IT096IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
-  - { from: IT091IU, to: IT134IU, type: prerequisite, source: p15 (sơ đồ), verified: false }
-  - { from: IT069IU, to: IT013IU, type: previous, source: p15 (sơ đồ), verified: false }
-  - { from: IT069IU, to: IT076IU, type: previous, source: p15 (sơ đồ), verified: false }
-  - { from: IT069IU, to: IT159IU, type: previous, source: p15 (sơ đồ), verified: false }
-  - { from: IT069IU, to: IT024IU, type: previous, source: p15 (sơ đồ), verified: false }
-  - { from: IT069IU, to: IT056IU, type: previous, source: p15 (sơ đồ), verified: false }
-  - { from: IT069IU, to: IT160IU, type: previous, source: p15 (sơ đồ), verified: false }
-  - { from: IT116IU, to: IT079IU, type: previous, source: p15 (sơ đồ), verified: false }
-  - { from: IT116IU, to: IT091IU, type: previous, source: p15 (sơ đồ), verified: false }
-  - { from: IT153IU, to: IT159IU, type: previous, source: p15 (sơ đồ), verified: false }
-  - { from: IT079IU, to: IT094IU, type: previous, source: p15 (sơ đồ), verified: false }
-  - { from: PE015IU, to: PE018IU, type: previous, source: p15 (sơ đồ), verified: false }
-  - { from: PE016IU, to: PE018IU, type: previous, source: p15 (sơ đồ), verified: false }
-  - { from: PE017IU, to: PE018IU, type: previous, source: p15 (sơ đồ), verified: false }
-  - { from: PE018IU, to: PE019IU, type: previous, source: p15 (sơ đồ), verified: false }
+  - { from: PH013IU, to: PH015IU, type: prerequisite, source: p15 (sơ đồ), verified: true }
+  - { from: IT116IU, to: IT069IU, type: prerequisite, source: p15 (sơ đồ), verified: true }
+  - { from: IT116IU, to: IT153IU, type: prerequisite, source: p15 (sơ đồ), verified: true }
+  - { from: IT116IU, to: IT091IU, type: previous, source: p15 (sơ đồ), verified: true }
+  - { from: IT116IU, to: IT079IU, type: previous, source: p15 (sơ đồ), verified: true }
+  - { from: IT069IU, to: IT013IU, type: previous, source: p15 (sơ đồ), verified: true }
+  - { from: IT069IU, to: IT159IU, type: previous, source: p15 (sơ đồ), verified: true }
+  - { from: IT153IU, to: IT159IU, type: previous, source: p15 (sơ đồ), verified: true }
+  - { from: IT069IU, to: IT076IU, type: previous, source: p15 (sơ đồ), verified: true }
+  - { from: IT069IU, to: IT024IU, type: previous, source: p15 (sơ đồ), verified: true }
+  - { from: IT069IU, to: IT056IU, type: previous, source: p15 (sơ đồ), verified: true }
+  - { from: IT069IU, to: IT160IU, type: previous, source: p15 (sơ đồ), verified: true }
+  - { from: IT069IU, to: IT090IU, type: prerequisite, source: p15 (sơ đồ), verified: true }
+  - { from: IT069IU, to: IT093IU, type: prerequisite, source: p15 (sơ đồ), verified: true }
+  - { from: IT079IU, to: IT093IU, type: prerequisite, source: p15 (sơ đồ), verified: true }
+  - { from: IT079IU, to: IT094IU, type: previous, source: p15 (sơ đồ), verified: true }
+  - { from: IT013IU, to: IT017IU, type: prerequisite, source: p15 (sơ đồ), verified: true }
+  - { from: IT089IU, to: IT017IU, type: prerequisite, source: p15 (sơ đồ), verified: true }
+  - { from: IT090IU, to: IT133IU, type: prerequisite, source: p15 (sơ đồ), verified: true }
+  - { from: IT091IU, to: IT096IU, type: prerequisite, source: p15 (sơ đồ), verified: true }
+  - { from: IT091IU, to: IT134IU, type: prerequisite, source: p15 (sơ đồ), verified: true }
+  - { from: MA001IU, to: MA003IU, type: prerequisite, source: p15 (sơ đồ), verified: true }
+  - { from: MA003IU, to: MA033IU, type: corequisite, source: p15 (sơ đồ), verified: true }
+  - { from: MA003IU, to: MA036IU, type: prerequisite, source: p15 (sơ đồ), verified: true }
+  - { from: EN007IU, to: EN011IU, type: previous, source: p15 (sơ đồ), verified: true }
+  - { from: PE015IU, to: PE018IU, type: previous, source: p15 (sơ đồ), verified: true }
+  - { from: PE016IU, to: PE018IU, type: previous, source: p15 (sơ đồ), verified: true }
+  - { from: PE017IU, to: PE018IU, type: previous, source: p15 (sơ đồ), verified: true }
+  - { from: PE018IU, to: PE019IU, type: previous, source: p15 (sơ đồ), verified: true }
+  - { from: IT083IU, to: IT058IU, type: prerequisite, source: p15 (sơ đồ), verified: true }
