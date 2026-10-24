@@ -1,0 +1,986 @@
+program,operator,mutation,expected,python_errors,rego_errors,schema_only_errors,caught_python,caught_rego,caught_schema_only,false_positive_python,false_positive_rego,agree
+ce,move-before-prereq,IT013IU: kỳ 3 → kỳ 2 (cần IT069IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ce,move-before-prereq,IT153IU: kỳ 3 → kỳ 1 (cần IT116IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ce,move-before-prereq,PH015IU: kỳ 5 → kỳ 3 (cần PH013IU),prerequisite-order,"corequisite,prerequisite-order,term-credits","corequisite,prerequisite-order,term-credits",,True,True,False,,,True
+ce,move-before-prereq,IT069IU: kỳ 2 → kỳ 1 (cần IT116IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ce,move-before-prereq,IT115IU: kỳ 6 → kỳ 4 (cần IT128IU),prerequisite-order,"corequisite,prerequisite-order","corequisite,prerequisite-order",,True,True,False,,,True
+ce,move-before-prereq,IT079IU: kỳ 5 → kỳ 1 (cần IT116IU),prerequisite-order,"prerequisite-order,term-credits","prerequisite-order,term-credits",,True,True,False,,,True
+ce,move-before-prereq,IT105IU: kỳ 6 → kỳ 3 (cần IT067IU),prerequisite-order,"corequisite,prerequisite-order","corequisite,prerequisite-order",,True,True,False,,,True
+ce,move-before-prereq,IT017IU: kỳ 5 → kỳ 3 (cần IT013IU),prerequisite-order,"prerequisite-order,term-credits","prerequisite-order,term-credits",,True,True,False,,,True
+ce,move-before-prereq,PE017IU: kỳ 2 → kỳ 1 (cần PE015IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ce,move-before-prereq,IT159IU: kỳ 7 → kỳ 2 (cần IT069IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ce,move-before-prereq,IT017IU: kỳ 5 → kỳ 4 (cần IT089IU),prerequisite-order,"prerequisite-order,term-credits","prerequisite-order,term-credits",,True,True,False,,,True
+ce,move-before-prereq,IT110IU: kỳ 7 → kỳ 3 (cần IT067IU),prerequisite-order,"corequisite,prerequisite-order","corequisite,prerequisite-order",,True,True,False,,,True
+ce,move-before-prereq,IT134IU: kỳ 6 → kỳ 4 (cần IT091IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ce,move-before-prereq,MA003IU: kỳ 2 → kỳ 1 (cần MA001IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ce,move-before-prereq,IT134IU: kỳ 6 → kỳ 4 (cần IT091IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ce,move-before-prereq,IT058IU: kỳ 9 → kỳ 8 (cần IT083IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ce,move-before-prereq,EN012IU: kỳ 2 → kỳ 1 (cần EN008IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ce,move-before-prereq,EN011IU: kỳ 2 → kỳ 1 (cần EN007IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ce,move-before-prereq,IT128IU: kỳ 4 → kỳ 3 (cần IT067IU),prerequisite-order,"corequisite,prerequisite-order","corequisite,prerequisite-order",,True,True,False,,,True
+ce,move-before-prereq,IT091IU: kỳ 4 → kỳ 1 (cần IT116IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ce,drop-prereq,bỏ MA001IU (môn trước của MA003IU),missing-prerequisite,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+ce,drop-prereq,bỏ IT067IU (môn trước của IT128IU),missing-prerequisite,"corequisite,missing-prerequisite,total-credits","corequisite,missing-prerequisite,total-credits",,True,True,False,,,True
+ce,drop-prereq,bỏ PE015IU (môn trước của PE017IU),missing-prerequisite,"corequisite,missing-prerequisite,total-credits","corequisite,missing-prerequisite,total-credits",,True,True,False,,,True
+ce,drop-prereq,bỏ IT013IU (môn trước của IT017IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ce,drop-prereq,bỏ EN008IU (môn trước của EN012IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ce,drop-prereq,bỏ IT069IU (môn trước của IT013IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ce,drop-prereq,bỏ IT091IU (môn trước của IT134IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ce,drop-prereq,bỏ EN007IU (môn trước của EN011IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ce,drop-prereq,bỏ PH013IU (môn trước của PH015IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ce,drop-prereq,bỏ IT128IU (môn trước của IT115IU),missing-prerequisite,"corequisite,missing-prerequisite,total-credits","corequisite,missing-prerequisite,total-credits",,True,True,False,,,True
+ce,drop-prereq,bỏ IT083IU (môn trước của IT058IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ce,drop-prereq,bỏ IT089IU (môn trước của IT017IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ce,drop-prereq,bỏ IT116IU (môn trước của IT069IU),missing-prerequisite,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ IT106IU (song hành với IT105IU),corequisite,"corequisite,total-credits","corequisite,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ IT068IU (song hành với IT098IU),corequisite,"corequisite,total-credits","corequisite,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ PH015IU (song hành với PH016IU),corequisite,"corequisite,term-credits,total-credits","corequisite,term-credits,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ IT110IU (song hành với IT126IU),corequisite,"corequisite,total-credits","corequisite,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ IT105IU (song hành với IT106IU),corequisite,"corequisite,total-credits","corequisite,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ IT067IU (song hành với IT099IU),corequisite,"corequisite,missing-prerequisite,total-credits","corequisite,missing-prerequisite,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ IT129IU (song hành với IT128IU),corequisite,"corequisite,total-credits","corequisite,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ PH016IU (song hành với PH015IU),corequisite,"corequisite,total-credits","corequisite,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ PE015IU (song hành với PE016IU),corequisite,"corequisite,missing-prerequisite,total-credits","corequisite,missing-prerequisite,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ IT067IU (song hành với IT099IU),corequisite,"corequisite,missing-prerequisite,total-credits","corequisite,missing-prerequisite,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ IT128IU (song hành với IT129IU),corequisite,"corequisite,missing-prerequisite,total-credits","corequisite,missing-prerequisite,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ IT128IU (song hành với IT129IU),corequisite,"corequisite,missing-prerequisite,total-credits","corequisite,missing-prerequisite,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ IT099IU (song hành với IT067IU),corequisite,"corequisite,total-credits","corequisite,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ PH015IU (song hành với PH016IU),corequisite,"corequisite,term-credits,total-credits","corequisite,term-credits,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ IT106IU (song hành với IT105IU),corequisite,"corequisite,total-credits","corequisite,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ IT127IU (song hành với IT115IU),corequisite,"corequisite,total-credits","corequisite,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ IT127IU (song hành với IT115IU),corequisite,"corequisite,total-credits","corequisite,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ IT098IU (song hành với IT068IU),corequisite,"corequisite,total-credits","corequisite,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ IT068IU (song hành với IT098IU),corequisite,"corequisite,total-credits","corequisite,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ IT126IU (song hành với IT110IU),corequisite,"corequisite,total-credits","corequisite,total-credits",,True,True,False,,,True
+ce,drop-coreq,bỏ IT115IU (song hành với IT127IU),corequisite,"corequisite,total-credits","corequisite,total-credits",,True,True,False,,,True
+ce,overload-term,"kỳ 6: thêm PE008IU, IT149IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ce,overload-term,"kỳ 3: thêm PE008IU, IT149IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ce,overload-term,"kỳ 9: thêm PE008IU, IT149IU, IT090IU, IT093IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ce,overload-term,"kỳ 1: thêm PE008IU, IT149IU, IT090IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ce,overload-term,"kỳ 4: thêm PE008IU, IT149IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ce,overload-term,"kỳ 8: thêm PE008IU, IT149IU, IT090IU, IT093IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ce,overload-term,"kỳ 5: thêm PE008IU, IT149IU, IT090IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ce,overload-term,"kỳ 7: thêm PE008IU, IT149IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ce,overload-term,"kỳ 2: thêm PE008IU, IT149IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ce,underload-term,kỳ 1: rút 3 mục,term-credits,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+ce,underload-term,kỳ 2: rút 4 mục,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ce,underload-term,kỳ 6: rút 3 mục,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ce,underload-term,kỳ 7: rút 2 mục,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ce,underload-term,kỳ 3: rút 4 mục,term-credits,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+ce,underload-term,kỳ 5: rút 2 mục,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ce,underload-term,kỳ 4: rút 2 mục,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ce,credit-typo,IT106IU: 1 → 2 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,EN012IU: 2 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,PE016IU: 2 → 1 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,IT174IU: 7 → 8 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,PE019IU: 2 → 1 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,PH015IU: 3 → 4 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,IT089IU: 4 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,IT013IU: 4 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,PE015IU: 3 → 2 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,IT017IU: 4 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,MA036IU: 3 → 2 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,IT120IU: 3 → 4 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,MA001IU: 4 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,IT099IU: 1 → 2 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,PE015IU: 3 → 4 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,EN007IU: 2 → 1 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,MA033IU: 3 → 4 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,IT069IU: 4 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,IT116IU: 4 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,IT103IU: 4 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,PH015IU: 3 → 2 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,PE017IU: 2 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,PH013IU: 2 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,credit-typo,PT002IU: 3 → 4 tín chỉ,credit-split,credit-split,credit-split,,True,True,False,,,True
+ce,credit-typo,IT068IU: 3 → 4 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ce,cycle,thêm IT159IU → IT069IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ce,cycle,thêm IT134IU → IT091IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ce,cycle,thêm MA003IU → MA001IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ce,cycle,thêm IT058IU → IT083IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ce,cycle,thêm IT069IU → IT116IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ce,cycle,thêm EN011IU → EN007IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ce,cycle,thêm IT115IU → IT128IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ce,cycle,thêm IT091IU → IT116IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ce,cycle,thêm PE017IU → PE015IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ce,cycle,thêm IT153IU → IT116IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ce,cycle,thêm IT017IU → IT013IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ce,cycle,thêm IT110IU → IT067IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ce,cycle,thêm IT134IU → IT091IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ce,cycle,thêm IT128IU → IT067IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ce,cycle,thêm IT013IU → IT069IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ce,cycle,thêm PH015IU → PH013IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ce,cycle,thêm IT079IU → IT116IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ce,cycle,thêm IT105IU → IT067IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ce,cycle,thêm IT017IU → IT089IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ce,cycle,thêm EN012IU → EN008IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ce,code-typo-term,kỳ 1: MA001IU → MA101IU,unknown-course,"missing-prerequisite,term-credits,total-credits,unknown-course","missing-prerequisite,term-credits,total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 5: PH015IU → PH115IU,unknown-course,"corequisite,term-credits,total-credits,unknown-course","corequisite,term-credits,total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 1: EN008IU → EN108IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 6: IT115IU → IT015IU,unknown-course,"corequisite,total-credits,unknown-course","corequisite,total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 3: IT098IU → IT198IU,unknown-course,"corequisite,total-credits,unknown-course","corequisite,total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 9: IT058IU → IT258IU,unknown-course,"thesis,total-credits,unknown-course","thesis,total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 2: IT069IU → IT269IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 3: IT068IU → IT168IU,unknown-course,"corequisite,total-credits,unknown-course","corequisite,total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 8: IT083IU → IT183IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 2: PE021IU → PE121IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 4: MA036IU → MA136IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 1: PE015IU → PE115IU,unknown-course,"corequisite,missing-prerequisite,total-credits,unknown-course","corequisite,missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 7: PE020IU → PE120IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 4: IT091IU → IT191IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 5: IT017IU → IT217IU,unknown-course,"term-credits,total-credits,unknown-course","term-credits,total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 7: IT120IU → IT020IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 3: PH013IU → PH113IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 5: PH016IU → PH116IU,unknown-course,"corequisite,total-credits,unknown-course","corequisite,total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 3: IT153IU → IT053IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 2: PT002IU → PT102IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-term,kỳ 7: IT110IU → IT010IU,unknown-course,"corequisite,total-credits,unknown-course","corequisite,total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 8: IT174IU → IT274IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 3: IT064IU → IT264IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 3: IT013IU → IT113IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-term,kỳ 4: IT128IU → IT028IU,unknown-course,"corequisite,missing-prerequisite,total-credits,unknown-course","corequisite,missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT128IU → IT115IU: to IT115IU → IT015IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT067IU → IT099IU: to IT099IU → IT199IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT013IU → IT017IU: from IT013IU → IT113IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT091IU → IT134IU: from IT091IU → IT191IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT089IU → IT017IU: from IT089IU → IT189IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ PH013IU → PH015IU: from PH013IU → PH113IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT083IU → IT058IU: to IT058IU → IT258IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT067IU → IT110IU: to IT110IU → IT010IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT067IU → IT128IU: from IT067IU → IT267IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT067IU → IT099IU: from IT067IU → IT267IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT069IU → IT159IU: to IT159IU → IT059IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ PE015IU → PE017IU: to PE017IU → PE117IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT116IU → IT153IU: from IT116IU → IT016IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT128IU → IT129IU: from IT128IU → IT028IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT116IU → IT153IU: to IT153IU → IT053IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT069IU → IT159IU: from IT069IU → IT269IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT067IU → IT105IU: from IT067IU → IT267IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT089IU → IT017IU: to IT017IU → IT217IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT083IU → IT058IU: from IT083IU → IT183IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT091IU → IT134IU: from IT091IU → IT191IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT116IU → IT091IU: to IT091IU → IT191IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT068IU → IT098IU: to IT098IU → IT198IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ EN007IU → EN011IU: from EN007IU → EN107IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ PE015IU → PE016IU: to PE016IU → PE116IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,code-typo-relation,quan hệ IT013IU → IT017IU: to IT017IU → IT217IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ce,type-typo,quan hệ IT128IU → IT129IU: 'corequisites',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ EN008IU → EN012IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ IT127IU → IT115IU: 'corequisites',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ PE015IU → PE016IU: 'corequisites',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ IT067IU → IT128IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ IT069IU → IT013IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ IT083IU → IT058IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ IT116IU → IT091IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ PH015IU → PH016IU: 'corequisites',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ IT116IU → IT153IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ EN007IU → EN011IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ IT089IU → IT017IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ MA001IU → MA003IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ IT013IU → IT017IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ IT067IU → IT110IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ IT128IU → IT115IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ IT067IU → IT099IU: 'corequisites',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ PE015IU → PE017IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ IT116IU → IT079IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ IT106IU → IT105IU: 'corequisites',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ IT067IU → IT105IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ IT091IU → IT134IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ IT091IU → IT134IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ IT068IU → IT098IU: 'corequisites',schema,schema,schema,schema,True,True,True,,,True
+ce,type-typo,quan hệ IT116IU → IT069IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ce,duplicate,IT120IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ce,duplicate,IT089IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ce,duplicate,EN012IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ce,duplicate,IT064IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ce,duplicate,PT002IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ce,duplicate,IT115IU: thêm vào kỳ 1,duplicate-in-program,"corequisite,duplicate-in-program,prerequisite-order","corequisite,duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ce,duplicate,IT174IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ce,duplicate,PE018IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ce,duplicate,IT103IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ce,duplicate,PH015IU: thêm vào kỳ 1,duplicate-in-program,"corequisite,duplicate-in-program,prerequisite-order,term-credits","corequisite,duplicate-in-program,prerequisite-order,term-credits",,True,True,False,,,True
+ce,duplicate,IT153IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ce,duplicate,IT017IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order,term-credits","duplicate-in-program,prerequisite-order,term-credits",,True,True,False,,,True
+ce,duplicate,IT106IU: thêm vào kỳ 1,duplicate-in-program,"corequisite,duplicate-in-program","corequisite,duplicate-in-program",,True,True,False,,,True
+ce,duplicate,IT098IU: thêm vào kỳ 1,duplicate-in-program,"corequisite,duplicate-in-program","corequisite,duplicate-in-program",,True,True,False,,,True
+ce,duplicate,PH016IU: thêm vào kỳ 1,duplicate-in-program,"corequisite,duplicate-in-program","corequisite,duplicate-in-program",,True,True,False,,,True
+ce,duplicate,IT067IU: thêm vào kỳ 1,duplicate-in-program,"corequisite,duplicate-in-program","corequisite,duplicate-in-program",,True,True,False,,,True
+ce,duplicate,IT069IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ce,duplicate,IT134IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ce,duplicate,MA001IU: thêm vào kỳ 2,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ce,duplicate,IT091IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ce,duplicate,PE019IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ce,duplicate,IT128IU: thêm vào kỳ 1,duplicate-in-program,"corequisite,duplicate-in-program,prerequisite-order","corequisite,duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ce,duplicate,PE021IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ce,duplicate,IT116IU: thêm vào kỳ 2,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ce,duplicate,PE015IU: thêm vào kỳ 2,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ce,thesis-early,luận văn sang kỳ 3 (mới 37 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ce,thesis-early,luận văn sang kỳ 1 (mới 0 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ce,thesis-early,luận văn sang kỳ 6 (mới 92 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ce,thesis-early,luận văn sang kỳ 4 (mới 57 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ce,thesis-early,luận văn sang kỳ 7 (mới 112 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ce,thesis-early,luận văn sang kỳ 2 (mới 17 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ce,thesis-early,luận văn sang kỳ 5 (mới 76 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ce,valid-swap,đổi MA036IU (kỳ 4) ↔ IT120IU (kỳ 7),(hợp lệ),,,,,,,False,False,True
+ce,valid-swap,đổi MA033IU (kỳ 2) ↔ MA036IU (kỳ 4),(hợp lệ),,,,,,,False,False,True
+ce,valid-swap,đổi PE021IU (kỳ 2) ↔ PE020IU (kỳ 7),(hợp lệ),,,,,,,False,False,True
+ce,valid-swap,đổi MA033IU (kỳ 2) ↔ PE020IU (kỳ 7),(hợp lệ),,,,,,,False,False,True
+ce,valid-swap,đổi MA033IU (kỳ 2) ↔ IT064IU (kỳ 3),(hợp lệ),,,,,,,False,False,True
+ce,valid-swap,đổi MA033IU (kỳ 2) ↔ IT120IU (kỳ 7),(hợp lệ),,,,,,,False,False,True
+ce,valid-swap,đổi MA036IU (kỳ 4) ↔ PE020IU (kỳ 7),(hợp lệ),,,,,,,False,False,True
+ce,valid-swap,đổi IT064IU (kỳ 3) ↔ IT120IU (kỳ 7),(hợp lệ),,,,,,,False,False,True
+ce,valid-swap,đổi PE021IU (kỳ 2) ↔ IT120IU (kỳ 7),(hợp lệ),,,,,,,False,False,True
+ce,valid-swap,đổi PE021IU (kỳ 2) ↔ IT064IU (kỳ 3),(hợp lệ),,,,,,,False,False,True
+ce,valid-swap,đổi IT064IU (kỳ 3) ↔ MA036IU (kỳ 4),(hợp lệ),,,,,,,False,False,True
+ce,valid-swap,đổi PE021IU (kỳ 2) ↔ MA036IU (kỳ 4),(hợp lệ),,,,,,,False,False,True
+ce,valid-swap,đổi IT064IU (kỳ 3) ↔ PE020IU (kỳ 7),(hợp lệ),,,,,,,False,False,True
+ce,valid-reorder,kỳ 5: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ce,valid-reorder,kỳ 4: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ce,valid-reorder,kỳ 2: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ce,valid-reorder,kỳ 7: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ce,valid-reorder,kỳ 1: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ce,valid-reorder,kỳ 8: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ce,valid-reorder,kỳ 3: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ce,valid-reorder,kỳ 6: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ce,valid-metadata,kỳ 6: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ce,valid-metadata,kỳ 2: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ce,valid-metadata,kỳ 3: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ce,valid-metadata,kỳ 7: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ce,valid-metadata,kỳ 8: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ce,valid-metadata,kỳ 4: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ce,valid-metadata,kỳ 1: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ce,valid-metadata,kỳ 5: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ce,valid-metadata,đổi version,(hợp lệ),,,,,,,False,False,True
+ce,valid-metadata,kỳ 9: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+cs,move-before-prereq,PE018IU: kỳ 6 → kỳ 1 (cần PE015IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+cs,move-before-prereq,IT017IU: kỳ 6 → kỳ 4 (cần IT013IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+cs,move-before-prereq,MA036IU: kỳ 5 → kỳ 2 (cần MA003IU),prerequisite-order,"prerequisite-order,term-credits","prerequisite-order,term-credits",,True,True,False,,,True
+cs,move-before-prereq,PE018IU: kỳ 6 → kỳ 2 (cần PE017IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+cs,move-before-prereq,PE019IU: kỳ 7 → kỳ 6 (cần PE018IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+cs,move-before-prereq,IT159IU: kỳ 6 → kỳ 3 (cần IT153IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+cs,move-before-prereq,IT076IU: kỳ 5 → kỳ 2 (cần IT069IU),prerequisite-order,"prerequisite-order,term-credits","prerequisite-order,term-credits",,True,True,False,,,True
+cs,move-before-prereq,IT058IU: kỳ 9 → kỳ 8 (cần IT083IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+cs,move-before-prereq,IT017IU: kỳ 6 → kỳ 3 (cần IT089IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+cs,move-before-prereq,IT093IU: kỳ 4 → kỳ 2 (cần IT069IU),prerequisite-order,"prerequisite-order,term-credits","prerequisite-order,term-credits",,True,True,False,,,True
+cs,move-before-prereq,MA003IU: kỳ 2 → kỳ 1 (cần MA001IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+cs,move-before-prereq,IT013IU: kỳ 4 → kỳ 2 (cần IT069IU),prerequisite-order,"prerequisite-order,term-credits","prerequisite-order,term-credits",,True,True,False,,,True
+cs,move-before-prereq,IT153IU: kỳ 3 → kỳ 1 (cần IT116IU),prerequisite-order,"prerequisite-order,term-credits","prerequisite-order,term-credits",,True,True,False,,,True
+cs,move-before-prereq,PE018IU: kỳ 6 → kỳ 1 (cần PE016IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+cs,move-before-prereq,IT159IU: kỳ 6 → kỳ 2 (cần IT069IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+cs,move-before-prereq,PH015IU: kỳ 5 → kỳ 3 (cần PH013IU),prerequisite-order,"corequisite,prerequisite-order,term-credits","corequisite,prerequisite-order,term-credits",,True,True,False,,,True
+cs,move-before-prereq,IT090IU: kỳ 4 → kỳ 2 (cần IT069IU),prerequisite-order,"prerequisite-order,term-credits","prerequisite-order,term-credits",,True,True,False,,,True
+cs,move-before-prereq,IT093IU: kỳ 4 → kỳ 3 (cần IT079IU),prerequisite-order,"prerequisite-order,term-credits","prerequisite-order,term-credits",,True,True,False,,,True
+cs,move-before-prereq,EN011IU: kỳ 2 → kỳ 1 (cần EN007IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+cs,move-before-prereq,IT079IU: kỳ 3 → kỳ 1 (cần IT116IU),prerequisite-order,"prerequisite-order,term-credits","prerequisite-order,term-credits",,True,True,False,,,True
+cs,move-before-prereq,IT069IU: kỳ 2 → kỳ 1 (cần IT116IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+cs,move-before-prereq,IT091IU: kỳ 4 → kỳ 1 (cần IT116IU),prerequisite-order,"prerequisite-order,term-credits","prerequisite-order,term-credits",,True,True,False,,,True
+cs,drop-prereq,bỏ PE018IU (môn trước của PE019IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+cs,drop-prereq,bỏ EN007IU (môn trước của EN011IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+cs,drop-prereq,bỏ IT153IU (môn trước của IT159IU),missing-prerequisite,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+cs,drop-prereq,bỏ MA001IU (môn trước của MA003IU),missing-prerequisite,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+cs,drop-prereq,bỏ IT013IU (môn trước của IT017IU),missing-prerequisite,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+cs,drop-prereq,bỏ PH013IU (môn trước của PH015IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+cs,drop-prereq,bỏ IT116IU (môn trước của IT069IU),missing-prerequisite,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+cs,drop-prereq,bỏ IT069IU (môn trước của IT013IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+cs,drop-prereq,bỏ IT079IU (môn trước của IT093IU),missing-prerequisite,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+cs,drop-prereq,bỏ IT089IU (môn trước của IT017IU),missing-prerequisite,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+cs,drop-prereq,bỏ PE017IU (môn trước của PE018IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+cs,drop-prereq,bỏ IT083IU (môn trước của IT058IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+cs,drop-prereq,bỏ MA003IU (môn trước của MA036IU),missing-prerequisite,"corequisite,missing-prerequisite,total-credits","corequisite,missing-prerequisite,total-credits",,True,True,False,,,True
+cs,drop-prereq,bỏ PE016IU (môn trước của PE018IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+cs,drop-prereq,bỏ PE015IU (môn trước của PE018IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+cs,drop-coreq,bỏ PH016IU (song hành với PH015IU),corequisite,"corequisite,total-credits","corequisite,total-credits",,True,True,False,,,True
+cs,drop-coreq,bỏ MA003IU (song hành với MA033IU),corequisite,"corequisite,missing-prerequisite,total-credits","corequisite,missing-prerequisite,total-credits",,True,True,False,,,True
+cs,drop-coreq,bỏ PH015IU (song hành với PH016IU),corequisite,"corequisite,term-credits,total-credits","corequisite,term-credits,total-credits",,True,True,False,,,True
+cs,overload-term,"kỳ 8: thêm PE020IU, PE008IU, IT149IU, IT174IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-term,"kỳ 3: thêm PE020IU, PE008IU, IT149IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-term,"kỳ 4: thêm PE020IU, PE008IU, IT149IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-term,"kỳ 1: thêm PE020IU, PE008IU, IT149IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-term,"kỳ 5: thêm PE020IU, PE008IU, IT149IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-term,"kỳ 9: thêm PE020IU, PE008IU, IT149IU, IT174IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-term,"kỳ 2: thêm PE020IU, PE008IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-term,"kỳ 6: thêm PE020IU, PE008IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,underload-term,kỳ 1: rút 3 mục,term-credits,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+cs,underload-term,kỳ 4: rút 1 mục,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,underload-term,kỳ 2: rút 4 mục,term-credits,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+cs,underload-term,kỳ 3: rút 1 mục,term-credits,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+cs,underload-term,kỳ 5: rút 1 mục,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,underload-term,kỳ 6: rút 3 mục,term-credits,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+cs,overload-summer,kỳ hè 7: thêm môn từ vị trí 54,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-summer,kỳ hè 7: thêm môn từ vị trí 36,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-summer,kỳ hè 7: thêm môn từ vị trí 27,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-summer,kỳ hè 7: thêm môn từ vị trí 51,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-summer,kỳ hè 7: thêm môn từ vị trí 39,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-summer,kỳ hè 7: thêm môn từ vị trí 48,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-summer,kỳ hè 7: thêm môn từ vị trí 33,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-summer,kỳ hè 7: thêm môn từ vị trí 12,term-credits,"corequisite,term-credits,total-credits","corequisite,term-credits,total-credits",,True,True,False,,,True
+cs,overload-summer,kỳ hè 7: thêm môn từ vị trí 42,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-summer,kỳ hè 7: thêm môn từ vị trí 15,term-credits,"corequisite,term-credits,total-credits","corequisite,term-credits,total-credits",,True,True,False,,,True
+cs,overload-summer,kỳ hè 7: thêm môn từ vị trí 18,term-credits,"corequisite,term-credits,total-credits","corequisite,term-credits,total-credits",,True,True,False,,,True
+cs,overload-summer,kỳ hè 7: thêm môn từ vị trí 6,term-credits,"corequisite,term-credits,total-credits","corequisite,term-credits,total-credits",,True,True,False,,,True
+cs,overload-summer,kỳ hè 7: thêm môn từ vị trí 24,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-summer,kỳ hè 7: thêm môn từ vị trí 30,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-summer,kỳ hè 7: thêm môn từ vị trí 9,term-credits,"corequisite,term-credits,total-credits","corequisite,term-credits,total-credits",,True,True,False,,,True
+cs,overload-summer,kỳ hè 7: thêm môn từ vị trí 57,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-summer,kỳ hè 7: thêm môn từ vị trí 45,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-summer,kỳ hè 7: thêm môn từ vị trí 21,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-summer,kỳ hè 7: thêm môn từ vị trí 0,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,overload-summer,kỳ hè 7: thêm môn từ vị trí 3,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+cs,credit-typo,PT002IU: 3 → 4 tín chỉ,credit-split,credit-split,credit-split,,True,True,False,,,True
+cs,credit-typo,IT058IU: 10 → 9 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,PE018IU: 2 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,IT079IU: 4 → 5 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,PE015IU: 3 → 2 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,PE019IU: 2 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,EN007IU: 2 → 1 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,IT064IU: 3 → 4 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,MA036IU: 3 → 2 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,IT159IU: 4 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,IT093IU: 4 → 5 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,EN008IU: 2 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,MA003IU: 4 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,IT083IU: 3 → 2 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,PE019IU: 2 → 1 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,IT058IU: 10 → 11 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,IT116IU: 4 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,PE015IU: 3 → 4 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,PE018IU: 2 → 1 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,IT120IU: 3 → 4 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,PE021IU: 3 → 4 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,EN011IU: 2 → 1 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,IT153IU: 3 → 4 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,PH013IU: 2 → 1 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,credit-typo,IT079IU: 4 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+cs,cycle,thêm PE019IU → PE018IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+cs,cycle,thêm IT058IU → IT083IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+cs,cycle,thêm IT093IU → IT079IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+cs,cycle,thêm IT094IU → IT079IU,prerequisite-cycle,"missing-prerequisite,prerequisite-cycle","missing-prerequisite,prerequisite-cycle",,True,True,False,,,True
+cs,cycle,thêm IT159IU → IT153IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+cs,cycle,thêm MA036IU → MA003IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+cs,cycle,thêm IT056IU → IT069IU,prerequisite-cycle,"missing-prerequisite,prerequisite-cycle","missing-prerequisite,prerequisite-cycle",,True,True,False,,,True
+cs,cycle,thêm PE018IU → PE017IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+cs,cycle,thêm IT069IU → IT116IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+cs,cycle,thêm IT093IU → IT069IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+cs,cycle,thêm PE018IU → PE015IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+cs,cycle,thêm IT090IU → IT069IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+cs,cycle,thêm EN011IU → EN007IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+cs,cycle,thêm IT133IU → IT090IU,prerequisite-cycle,"missing-prerequisite,prerequisite-cycle","missing-prerequisite,prerequisite-cycle",,True,True,False,,,True
+cs,cycle,thêm IT076IU → IT069IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+cs,cycle,thêm IT159IU → IT069IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+cs,cycle,thêm IT024IU → IT069IU,prerequisite-cycle,"missing-prerequisite,prerequisite-cycle","missing-prerequisite,prerequisite-cycle",,True,True,False,,,True
+cs,cycle,thêm IT096IU → IT091IU,prerequisite-cycle,"missing-prerequisite,prerequisite-cycle","missing-prerequisite,prerequisite-cycle",,True,True,False,,,True
+cs,cycle,thêm IT153IU → IT116IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+cs,cycle,thêm IT160IU → IT069IU,prerequisite-cycle,"missing-prerequisite,prerequisite-cycle","missing-prerequisite,prerequisite-cycle",,True,True,False,,,True
+cs,cycle,thêm PE018IU → PE016IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+cs,cycle,thêm IT134IU → IT091IU,prerequisite-cycle,"missing-prerequisite,prerequisite-cycle","missing-prerequisite,prerequisite-cycle",,True,True,False,,,True
+cs,cycle,thêm MA003IU → MA001IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+cs,cycle,thêm IT017IU → IT013IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+cs,cycle,thêm IT091IU → IT116IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+cs,code-typo-term,kỳ 1: MA001IU → MA101IU,unknown-course,"missing-prerequisite,term-credits,total-credits,unknown-course","missing-prerequisite,term-credits,total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 1: EN007IU → EN107IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 6: IT159IU → IT059IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 3: IT079IU → IT179IU,unknown-course,"missing-prerequisite,term-credits,total-credits,unknown-course","missing-prerequisite,term-credits,total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 1: EN008IU → EN108IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 2: PE017IU → PE117IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 1: IT116IU → IT016IU,unknown-course,"missing-prerequisite,term-credits,total-credits,unknown-course","missing-prerequisite,term-credits,total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 4: IT091IU → IT191IU,unknown-course,"term-credits,total-credits,unknown-course","term-credits,total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 5: PH016IU → PH116IU,unknown-course,"corequisite,total-credits,unknown-course","corequisite,total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 3: IT153IU → IT053IU,unknown-course,"missing-prerequisite,term-credits,total-credits,unknown-course","missing-prerequisite,term-credits,total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 5: MA036IU → MA136IU,unknown-course,"term-credits,total-credits,unknown-course","term-credits,total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 3: IT064IU → IT264IU,unknown-course,"term-credits,total-credits,unknown-course","term-credits,total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 2: PE021IU → PE121IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 5: IT076IU → IT276IU,unknown-course,"term-credits,total-credits,unknown-course","term-credits,total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 1: PT001IU → PT101IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-term,kỳ 2: EN011IU → EN111IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 1: PE016IU → PE116IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 6: PE018IU → PE118IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 2: IT069IU → IT269IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 2: MA033IU → MA133IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 7: PE019IU → PE119IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 8: IT083IU → IT183IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 4: IT093IU → IT193IU,unknown-course,"term-credits,total-credits,unknown-course","term-credits,total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 1: PE015IU → PE115IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-term,kỳ 6: IT092IU → IT192IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+cs,code-typo-relation,quan hệ IT116IU → IT153IU: from IT116IU → IT016IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ IT116IU → IT091IU: from IT116IU → IT016IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ PH013IU → PH015IU: to PH015IU → PH115IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ IT069IU → IT160IU: to IT160IU → IT060IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ IT116IU → IT153IU: to IT153IU → IT053IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ IT116IU → IT069IU: from IT116IU → IT016IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ IT069IU → IT024IU: to IT024IU → IT124IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ IT153IU → IT159IU: to IT159IU → IT059IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ PE018IU → PE019IU: from PE018IU → PE118IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ MA003IU → MA033IU: from MA003IU → MA103IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ IT069IU → IT013IU: to IT013IU → IT113IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ IT079IU → IT093IU: to IT093IU → IT193IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ IT091IU → IT134IU: to IT134IU → IT034IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ IT013IU → IT017IU: from IT013IU → IT113IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ PE017IU → PE018IU: to PE018IU → PE118IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ IT091IU → IT096IU: from IT091IU → IT191IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ IT069IU → IT090IU: to IT090IU → IT190IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ PE017IU → PE018IU: from PE017IU → PE117IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ IT069IU → IT013IU: from IT069IU → IT269IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ IT079IU → IT094IU: from IT079IU → IT179IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ PH013IU → PH015IU: from PH013IU → PH113IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ PE018IU → PE019IU: to PE019IU → PE119IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ IT069IU → IT159IU: from IT069IU → IT269IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ IT091IU → IT134IU: from IT091IU → IT191IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,code-typo-relation,quan hệ IT013IU → IT017IU: to IT017IU → IT217IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+cs,type-typo,quan hệ IT153IU → IT159IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ PE015IU → PE018IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ IT069IU → IT024IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ IT116IU → IT153IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ MA001IU → MA003IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ IT069IU → IT160IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ IT069IU → IT159IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ IT079IU → IT093IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ IT069IU → IT013IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ EN007IU → EN011IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ IT116IU → IT069IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ IT013IU → IT017IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ IT116IU → IT091IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ IT069IU → IT090IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ PE017IU → PE018IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ IT083IU → IT058IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ MA003IU → MA036IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ PE016IU → PE018IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ IT079IU → IT094IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ IT069IU → IT093IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ IT091IU → IT096IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ IT091IU → IT134IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ IT090IU → IT133IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ IT069IU → IT056IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+cs,type-typo,quan hệ IT116IU → IT079IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+cs,duplicate,EN012IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+cs,duplicate,IT177IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+cs,duplicate,IT116IU: thêm vào kỳ 2,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+cs,duplicate,PH015IU: thêm vào kỳ 1,duplicate-in-program,"corequisite,duplicate-in-program,prerequisite-order,term-credits","corequisite,duplicate-in-program,prerequisite-order,term-credits",,True,True,False,,,True
+cs,duplicate,IT017IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+cs,duplicate,MA036IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order,term-credits","duplicate-in-program,prerequisite-order,term-credits",,True,True,False,,,True
+cs,duplicate,IT092IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+cs,duplicate,PH013IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+cs,duplicate,IT093IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order,term-credits","duplicate-in-program,prerequisite-order,term-credits",,True,True,False,,,True
+cs,duplicate,IT069IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+cs,duplicate,IT076IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order,term-credits","duplicate-in-program,prerequisite-order,term-credits",,True,True,False,,,True
+cs,duplicate,IT159IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+cs,duplicate,PH016IU: thêm vào kỳ 1,duplicate-in-program,"corequisite,duplicate-in-program","corequisite,duplicate-in-program",,True,True,False,,,True
+cs,duplicate,IT091IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order,term-credits","duplicate-in-program,prerequisite-order,term-credits",,True,True,False,,,True
+cs,duplicate,PE019IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+cs,duplicate,EN008IU: thêm vào kỳ 2,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+cs,duplicate,EN007IU: thêm vào kỳ 2,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+cs,duplicate,IT153IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order,term-credits","duplicate-in-program,prerequisite-order,term-credits",,True,True,False,,,True
+cs,duplicate,IT064IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,term-credits","duplicate-in-program,term-credits",,True,True,False,,,True
+cs,duplicate,PE021IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+cs,duplicate,IT089IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,term-credits","duplicate-in-program,term-credits",,True,True,False,,,True
+cs,duplicate,PE015IU: thêm vào kỳ 2,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+cs,duplicate,IT120IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+cs,duplicate,IT090IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order,term-credits","duplicate-in-program,prerequisite-order,term-credits",,True,True,False,,,True
+cs,duplicate,IT058IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order,term-credits,thesis","duplicate-in-program,prerequisite-order,term-credits,thesis",,True,True,False,,,True
+cs,thesis-early,luận văn sang kỳ 1 (mới 0 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+cs,thesis-early,luận văn sang kỳ 7 (mới 104 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+cs,thesis-early,luận văn sang kỳ 2 (mới 17 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+cs,thesis-early,luận văn sang kỳ 6 (mới 84 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+cs,thesis-early,luận văn sang kỳ 3 (mới 37 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+cs,thesis-early,luận văn sang kỳ 4 (mới 53 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+cs,thesis-early,luận văn sang kỳ 5 (mới 69 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+cs,valid-swap,đổi IT064IU (kỳ 3) ↔ IT120IU (kỳ 6),(hợp lệ),,,,,,,False,False,True
+cs,valid-swap,đổi PE021IU (kỳ 2) ↔ IT064IU (kỳ 3),(hợp lệ),,,,,,,False,False,True
+cs,valid-swap,đổi PE021IU (kỳ 2) ↔ IT120IU (kỳ 6),(hợp lệ),,,,,,,False,False,True
+cs,valid-swap,đổi EN008IU (kỳ 1) ↔ EN012IU (kỳ 2),(hợp lệ),,,,,,,False,False,True
+cs,valid-reorder,kỳ 6: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+cs,valid-reorder,kỳ 7: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+cs,valid-reorder,kỳ 2: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+cs,valid-reorder,kỳ 5: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+cs,valid-reorder,kỳ 8: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+cs,valid-reorder,kỳ 4: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+cs,valid-reorder,kỳ 1: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+cs,valid-reorder,kỳ 3: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+cs,valid-metadata,kỳ 7: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+cs,valid-metadata,kỳ 3: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+cs,valid-metadata,kỳ 9: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+cs,valid-metadata,đổi version,(hợp lệ),,,,,,,False,False,True
+cs,valid-metadata,kỳ 8: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+cs,valid-metadata,kỳ 1: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+cs,valid-metadata,kỳ 2: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+cs,valid-metadata,kỳ 6: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+cs,valid-metadata,kỳ 4: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+cs,valid-metadata,kỳ 5: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ds,move-before-prereq,MA036IU: kỳ 2 → kỳ 1 (cần MA001IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ds,move-before-prereq,IT013IU: kỳ 3 → kỳ 2 (cần IT069IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ds,move-before-prereq,MA033IU: kỳ 2 → kỳ 1 (cần MA001IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ds,move-before-prereq,IT157IU: kỳ 6 → kỳ 4 (cần IT159IU),prerequisite-order,"prerequisite-order,term-credits","prerequisite-order,term-credits",,True,True,False,,,True
+ds,move-before-prereq,IT069IU: kỳ 2 → kỳ 1 (cần IT149IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ds,move-before-prereq,IT079IU: kỳ 3 → kỳ 1 (cần IT149IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ds,move-before-prereq,IT058IU: kỳ 8 → kỳ 7 (cần IT083IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ds,move-before-prereq,IT172IU: kỳ 5 → kỳ 4 (cần IT159IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ds,move-before-prereq,IT160IU: kỳ 5 → kỳ 4 (cần IT159IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ds,move-before-prereq,IT159IU: kỳ 4 → kỳ 3 (cần IT013IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ds,move-before-prereq,IT151IU: kỳ 3 → kỳ 2 (cần MA036IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ds,move-before-prereq,EN011IU: kỳ 2 → kỳ 1 (cần EN007IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ds,move-before-prereq,IT176IU: kỳ 4 → kỳ 3 (cần IT151IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ds,move-before-prereq,IT139IU: kỳ 5 → kỳ 3 (cần IT013IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ds,move-before-prereq,IT136IU: kỳ 4 → kỳ 3 (cần IT151IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ds,move-before-prereq,MA033IU: kỳ 2 → kỳ 1 (cần IT149IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ds,move-before-prereq,IT137IU: kỳ 4 → kỳ 3 (cần IT151IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ds,move-before-prereq,IT139IU: kỳ 5 → kỳ 3 (cần IT079IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ds,move-before-prereq,PE017IU: kỳ 2 → kỳ 1 (cần PE015IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ds,move-before-prereq,IT173IU: kỳ 6 → kỳ 4 (cần IT137IU),prerequisite-order,"prerequisite-order,term-credits","prerequisite-order,term-credits",,True,True,False,,,True
+ds,drop-prereq,bỏ IT013IU (môn trước của IT159IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ds,drop-prereq,bỏ IT151IU (môn trước của IT136IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ds,drop-prereq,bỏ MA036IU (môn trước của IT151IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ds,drop-prereq,bỏ IT159IU (môn trước của IT160IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ds,drop-prereq,bỏ IT079IU (môn trước của IT139IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ds,drop-prereq,bỏ IT083IU (môn trước của IT058IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ds,drop-prereq,bỏ IT137IU (môn trước của IT173IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ds,drop-prereq,bỏ IT149IU (môn trước của IT069IU),missing-prerequisite,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+ds,drop-prereq,bỏ IT069IU (môn trước của IT013IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ds,drop-prereq,bỏ PE015IU (môn trước của PE017IU),missing-prerequisite,"corequisite,missing-prerequisite,total-credits","corequisite,missing-prerequisite,total-credits",,True,True,False,,,True
+ds,drop-prereq,bỏ MA001IU (môn trước của MA033IU),missing-prerequisite,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+ds,drop-prereq,bỏ EN007IU (môn trước của EN011IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ds,drop-coreq,bỏ PE015IU (song hành với PE016IU),corequisite,"corequisite,missing-prerequisite,total-credits","corequisite,missing-prerequisite,total-credits",,True,True,False,,,True
+ds,overload-term,"kỳ 1: thêm MA003IU, PH013IU, PH015IU",term-credits,"corequisite,term-credits,total-credits","corequisite,term-credits,total-credits",,True,True,False,,,True
+ds,overload-term,"kỳ 5: thêm MA003IU, PH013IU, PH015IU",term-credits,"corequisite,term-credits,total-credits","corequisite,term-credits,total-credits",,True,True,False,,,True
+ds,overload-term,"kỳ 6: thêm MA003IU, PH013IU, PH015IU",term-credits,"corequisite,term-credits,total-credits","corequisite,term-credits,total-credits",,True,True,False,,,True
+ds,overload-term,"kỳ 2: thêm MA003IU, PH013IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ds,overload-term,"kỳ 8: thêm MA003IU, PH013IU, PH015IU, PH016IU, PE020IU, PE008IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ds,overload-term,"kỳ 3: thêm MA003IU, PH013IU, PH015IU",term-credits,"corequisite,term-credits,total-credits","corequisite,term-credits,total-credits",,True,True,False,,,True
+ds,overload-term,"kỳ 7: thêm MA003IU, PH013IU, PH015IU, PH016IU, PE020IU, PE008IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ds,overload-term,"kỳ 4: thêm MA003IU, PH013IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ds,underload-term,kỳ 5: rút 2 mục,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ds,underload-term,kỳ 6: rút 1 mục,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ds,underload-term,kỳ 1: rút 2 mục,term-credits,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+ds,underload-term,kỳ 2: rút 4 mục,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ds,underload-term,kỳ 4: rút 2 mục,term-credits,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+ds,underload-term,kỳ 3: rút 2 mục,term-credits,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+ds,credit-typo,IT069IU: 4 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,IT083IU: 3 → 4 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,IT149IU: 4 → 5 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,IT058IU: 10 → 11 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,IT173IU: 4 → 5 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,PT002IU: 3 → 4 tín chỉ,credit-split,credit-split,credit-split,,True,True,False,,,True
+ds,credit-typo,IT160IU: 4 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,IT120IU: 3 → 4 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,IT173IU: 4 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,IT058IU: 10 → 9 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,EN012IU: 2 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,PE021IU: 3 → 2 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,PT001IU: 3 → 2 tín chỉ,credit-split,credit-split,credit-split,,True,True,False,,,True
+ds,credit-typo,IT172IU: 4 → 5 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,PE018IU: 2 → 1 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,EN012IU: 2 → 1 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,IT177IU: 7 → 6 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,EN007IU: 2 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,IT157IU: 4 → 5 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,IT079IU: 4 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,IT079IU: 4 → 5 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,IT138IU: 4 → 5 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,IT176IU: 3 → 4 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,PE021IU: 3 → 4 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,credit-typo,IT176IU: 3 → 2 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ds,cycle,thêm IT139IU → IT013IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ds,cycle,thêm IT069IU → IT149IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ds,cycle,thêm MA036IU → MA001IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ds,cycle,thêm IT160IU → IT159IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ds,cycle,thêm IT136IU → IT151IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ds,cycle,thêm EN011IU → EN007IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ds,cycle,thêm IT159IU → IT013IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ds,cycle,thêm IT058IU → IT083IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ds,cycle,thêm IT173IU → IT137IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ds,cycle,thêm IT164IU → IT140IU,prerequisite-cycle,"missing-prerequisite,prerequisite-cycle","missing-prerequisite,prerequisite-cycle",,True,True,False,,,True
+ds,cycle,thêm IT151IU → MA036IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ds,cycle,thêm IT172IU → IT159IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ds,cycle,thêm IT079IU → IT149IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ds,cycle,thêm MA033IU → MA001IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ds,cycle,thêm IT093IU → IT079IU,prerequisite-cycle,"missing-prerequisite,prerequisite-cycle","missing-prerequisite,prerequisite-cycle",,True,True,False,,,True
+ds,cycle,thêm IT093IU → IT069IU,prerequisite-cycle,"missing-prerequisite,prerequisite-cycle","missing-prerequisite,prerequisite-cycle",,True,True,False,,,True
+ds,cycle,thêm MA033IU → IT149IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ds,cycle,thêm IT137IU → IT151IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ds,cycle,thêm PE017IU → PE015IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ds,cycle,thêm IT145IU → IT069IU,prerequisite-cycle,"missing-prerequisite,prerequisite-cycle","missing-prerequisite,prerequisite-cycle",,True,True,False,,,True
+ds,cycle,thêm IT153IU → MA001IU,prerequisite-cycle,"missing-prerequisite,prerequisite-cycle","missing-prerequisite,prerequisite-cycle",,True,True,False,,,True
+ds,cycle,thêm IT139IU → IT079IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ds,cycle,thêm IT013IU → IT069IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ds,cycle,thêm IT169IU → IT137IU,prerequisite-cycle,"missing-prerequisite,prerequisite-cycle","missing-prerequisite,prerequisite-cycle",,True,True,False,,,True
+ds,cycle,thêm IT157IU → IT159IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ds,code-typo-term,kỳ 1: PE016IU → PE116IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 1: PT001IU → PT101IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-term,kỳ 1: PE015IU → PE115IU,unknown-course,"corequisite,missing-prerequisite,total-credits,unknown-course","corequisite,missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 6: IT120IU → IT020IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 4: IT159IU → IT059IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 3: IT138IU → IT038IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 6: IT157IU → IT057IU,unknown-course,"term-credits,total-credits,unknown-course","term-credits,total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 4: IT140IU → IT040IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 1: IT149IU → IT049IU,unknown-course,"missing-prerequisite,term-credits,total-credits,unknown-course","missing-prerequisite,term-credits,total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 5: PE018IU → PE118IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 2: EN012IU → EN112IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 6: PE019IU → PE119IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 5: IT160IU → IT060IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 2: PE017IU → PE117IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 7: IT177IU → IT077IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 6: IT173IU → IT073IU,unknown-course,"term-credits,total-credits,unknown-course","term-credits,total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 5: IT172IU → IT072IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 4: IT137IU → IT037IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 2: MA036IU → MA136IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 7: IT083IU → IT183IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 4: IT176IU → IT276IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 1: EN007IU → EN107IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 1: EN008IU → EN108IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 5: IT139IU → IT039IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-term,kỳ 2: PE021IU → PE121IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ds,code-typo-relation,quan hệ IT151IU → IT136IU: to IT136IU → IT036IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ EN007IU → EN011IU: from EN007IU → EN107IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ IT159IU → IT157IU: from IT159IU → IT059IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ IT083IU → IT058IU: to IT058IU → IT258IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ IT069IU → IT093IU: from IT069IU → IT269IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ IT159IU → IT172IU: to IT172IU → IT072IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ IT151IU → IT136IU: from IT151IU → IT051IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ IT069IU → IT013IU: to IT013IU → IT113IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ IT079IU → IT093IU: to IT093IU → IT193IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ IT151IU → IT137IU: to IT137IU → IT037IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ IT013IU → IT159IU: from IT013IU → IT113IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ MA001IU → MA033IU: to MA033IU → MA133IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ MA036IU → IT151IU: to IT151IU → IT051IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ IT140IU → IT164IU: from IT140IU → IT040IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ IT159IU → IT160IU: to IT160IU → IT060IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ IT013IU → IT159IU: to IT159IU → IT059IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ PE015IU → PE017IU: to PE017IU → PE117IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ IT137IU → IT169IU: from IT137IU → IT037IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ MA036IU → IT151IU: from MA036IU → MA136IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ IT149IU → IT079IU: to IT079IU → IT179IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ IT013IU → IT139IU: from IT013IU → IT113IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ IT079IU → IT139IU: to IT139IU → IT039IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ EN007IU → EN011IU: to EN011IU → EN111IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ IT159IU → IT157IU: to IT157IU → IT057IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,code-typo-relation,quan hệ IT137IU → IT173IU: from IT137IU → IT037IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ds,type-typo,quan hệ IT069IU → IT145IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ EN007IU → EN011IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ IT151IU → IT136IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ MA036IU → IT151IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ IT159IU → IT160IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ IT079IU → IT139IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ IT149IU → IT079IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ MA001IU → MA036IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ IT149IU → MA033IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ IT013IU → IT159IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ IT013IU → IT139IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ PE015IU → PE017IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ IT159IU → IT157IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ IT079IU → IT093IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ IT137IU → IT169IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ IT083IU → IT058IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ IT149IU → IT069IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ IT137IU → IT173IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ MA001IU → IT153IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ IT159IU → IT172IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ IT140IU → IT164IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ IT151IU → IT137IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ PE015IU → PE016IU: 'corequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ MA001IU → MA033IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,type-typo,quan hệ IT069IU → IT093IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ds,duplicate,IT159IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ds,duplicate,IT069IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ds,duplicate,IT151IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ds,duplicate,IT177IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ds,duplicate,IT139IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ds,duplicate,IT172IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ds,duplicate,PE021IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ds,duplicate,IT135IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ds,duplicate,IT173IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order,term-credits","duplicate-in-program,prerequisite-order,term-credits",,True,True,False,,,True
+ds,duplicate,IT137IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ds,duplicate,MA033IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ds,duplicate,IT160IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ds,duplicate,IT140IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ds,duplicate,IT138IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ds,duplicate,EN008IU: thêm vào kỳ 2,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ds,duplicate,PE015IU: thêm vào kỳ 2,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ds,duplicate,PE019IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ds,duplicate,IT120IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ds,duplicate,MA001IU: thêm vào kỳ 2,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ds,duplicate,IT157IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order,term-credits","duplicate-in-program,prerequisite-order,term-credits",,True,True,False,,,True
+ds,duplicate,EN012IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ds,duplicate,IT058IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order,term-credits,thesis","duplicate-in-program,prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ds,duplicate,EN007IU: thêm vào kỳ 2,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ds,duplicate,EN011IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ds,duplicate,PT002IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ds,thesis-early,luận văn sang kỳ 6 (mới 91 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ds,thesis-early,luận văn sang kỳ 3 (mới 36 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ds,thesis-early,luận văn sang kỳ 2 (mới 17 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ds,thesis-early,luận văn sang kỳ 1 (mới 0 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ds,thesis-early,luận văn sang kỳ 5 (mới 73 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ds,thesis-early,luận văn sang kỳ 4 (mới 54 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ds,valid-swap,đổi EN008IU (kỳ 1) ↔ PE019IU (kỳ 6),(hợp lệ),,,,,,,False,False,True
+ds,valid-swap,đổi PE021IU (kỳ 2) ↔ IT120IU (kỳ 6),(hợp lệ),,,,,,,False,False,True
+ds,valid-swap,đổi EN012IU (kỳ 2) ↔ PE018IU (kỳ 5),(hợp lệ),,,,,,,False,False,True
+ds,valid-swap,đổi IT135IU (kỳ 3) ↔ IT120IU (kỳ 6),(hợp lệ),,,,,,,False,False,True
+ds,valid-swap,đổi PE021IU (kỳ 2) ↔ IT135IU (kỳ 3),(hợp lệ),,,,,,,False,False,True
+ds,valid-swap,đổi EN008IU (kỳ 1) ↔ PE018IU (kỳ 5),(hợp lệ),,,,,,,False,False,True
+ds,valid-swap,đổi EN012IU (kỳ 2) ↔ PE019IU (kỳ 6),(hợp lệ),,,,,,,False,False,True
+ds,valid-swap,đổi EN008IU (kỳ 1) ↔ EN012IU (kỳ 2),(hợp lệ),,,,,,,False,False,True
+ds,valid-swap,đổi PE018IU (kỳ 5) ↔ PE019IU (kỳ 6),(hợp lệ),,,,,,,False,False,True
+ds,valid-reorder,kỳ 7: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ds,valid-reorder,kỳ 4: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ds,valid-reorder,kỳ 5: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ds,valid-reorder,kỳ 3: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ds,valid-reorder,kỳ 1: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ds,valid-reorder,kỳ 6: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ds,valid-reorder,kỳ 2: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ds,valid-metadata,kỳ 6: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ds,valid-metadata,kỳ 8: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ds,valid-metadata,kỳ 5: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ds,valid-metadata,kỳ 1: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ds,valid-metadata,kỳ 7: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ds,valid-metadata,kỳ 2: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ds,valid-metadata,kỳ 3: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ds,valid-metadata,đổi version,(hợp lệ),,,,,,,False,False,True
+ds,valid-metadata,kỳ 4: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ne,move-before-prereq,IT153IU: kỳ 3 → kỳ 1 (cần IT116IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,move-before-prereq,PH015IU: kỳ 5 → kỳ 3 (cần PH013IU),prerequisite-order,"corequisite,prerequisite-order","corequisite,prerequisite-order",,True,True,False,,,True
+ne,move-before-prereq,PE019IU: kỳ 6 → kỳ 1 (cần PE015IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,move-before-prereq,IT058IU: kỳ 9 → kỳ 8 (cần IT083IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,move-before-prereq,PE017IU: kỳ 2 → kỳ 1 (cần PE015IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,move-before-prereq,IT096IU: kỳ 5 → kỳ 4 (cần IT091IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,move-before-prereq,PE018IU: kỳ 6 → kỳ 2 (cần PE017IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,move-before-prereq,IT093IU: kỳ 4 → kỳ 2 (cần IT069IU),prerequisite-order,"prerequisite-order,term-credits","prerequisite-order,term-credits",,True,True,False,,,True
+ne,move-before-prereq,IT058IU: kỳ 9 → kỳ 8 (cần IT083IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,move-before-prereq,IT134IU: kỳ 6 → kỳ 4 (cần IT091IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,move-before-prereq,PE019IU: kỳ 6 → kỳ 2 (cần PE017IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,move-before-prereq,IT159IU: kỳ 7 → kỳ 2 (cần IT069IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,move-before-prereq,PE017IU: kỳ 2 → kỳ 1 (cần PE016IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,move-before-prereq,IT017IU: kỳ 5 → kỳ 3 (cần IT013IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,move-before-prereq,MA003IU: kỳ 2 → kỳ 1 (cần MA001IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,move-before-prereq,IT017IU: kỳ 5 → kỳ 4 (cần IT089IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,move-before-prereq,EN012IU: kỳ 2 → kỳ 1 (cần EN008IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,move-before-prereq,IT091IU: kỳ 4 → kỳ 1 (cần IT116IU),prerequisite-order,"prerequisite-order,term-credits","prerequisite-order,term-credits",,True,True,False,,,True
+ne,move-before-prereq,IT079IU: kỳ 3 → kỳ 1 (cần IT116IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,move-before-prereq,IT125IU: kỳ 5 → kỳ 4 (cần IT091IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,move-before-prereq,PE019IU: kỳ 6 → kỳ 1 (cần PE016IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,move-before-prereq,IT069IU: kỳ 2 → kỳ 1 (cần IT116IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,move-before-prereq,IT093IU: kỳ 4 → kỳ 3 (cần IT079IU),prerequisite-order,"prerequisite-order,term-credits","prerequisite-order,term-credits",,True,True,False,,,True
+ne,move-before-prereq,EN011IU: kỳ 2 → kỳ 1 (cần EN007IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,move-before-prereq,IT013IU: kỳ 3 → kỳ 2 (cần IT069IU),prerequisite-order,prerequisite-order,prerequisite-order,,True,True,False,,,True
+ne,drop-prereq,bỏ PH013IU (môn trước của PH015IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ne,drop-prereq,bỏ IT089IU (môn trước của IT017IU),missing-prerequisite,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+ne,drop-prereq,bỏ PE015IU (môn trước của PE017IU),missing-prerequisite,"corequisite,missing-prerequisite,total-credits","corequisite,missing-prerequisite,total-credits",,True,True,False,,,True
+ne,drop-prereq,bỏ IT116IU (môn trước của IT069IU),missing-prerequisite,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+ne,drop-prereq,bỏ IT091IU (môn trước của IT096IU),missing-prerequisite,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+ne,drop-prereq,bỏ IT069IU (môn trước của IT013IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ne,drop-prereq,bỏ MA001IU (môn trước của MA003IU),missing-prerequisite,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+ne,drop-prereq,bỏ EN007IU (môn trước của EN011IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ne,drop-prereq,bỏ PE017IU (môn trước của PE019IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ne,drop-prereq,bỏ EN008IU (môn trước của EN012IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ne,drop-prereq,bỏ IT013IU (môn trước của IT017IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ne,drop-prereq,bỏ IT079IU (môn trước của IT093IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ne,drop-prereq,bỏ IT083IU (môn trước của IT058IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ne,drop-prereq,bỏ PE016IU (môn trước của PE017IU),missing-prerequisite,"missing-prerequisite,total-credits","missing-prerequisite,total-credits",,True,True,False,,,True
+ne,drop-coreq,bỏ PE015IU (song hành với PE016IU),corequisite,"corequisite,missing-prerequisite,total-credits","corequisite,missing-prerequisite,total-credits",,True,True,False,,,True
+ne,drop-coreq,bỏ IT067IU (song hành với IT099IU),corequisite,"corequisite,total-credits","corequisite,total-credits",,True,True,False,,,True
+ne,drop-coreq,bỏ PH016IU (song hành với PH015IU),corequisite,"corequisite,total-credits","corequisite,total-credits",,True,True,False,,,True
+ne,drop-coreq,bỏ IT099IU (song hành với IT067IU),corequisite,"corequisite,total-credits","corequisite,total-credits",,True,True,False,,,True
+ne,drop-coreq,bỏ PH015IU (song hành với PH016IU),corequisite,"corequisite,total-credits","corequisite,total-credits",,True,True,False,,,True
+ne,drop-coreq,bỏ IT067IU (song hành với IT099IU),corequisite,"corequisite,total-credits","corequisite,total-credits",,True,True,False,,,True
+ne,overload-term,"kỳ 5: thêm PE008IU, IT149IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ne,overload-term,"kỳ 7: thêm PE008IU, IT149IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ne,overload-term,"kỳ 3: thêm PE008IU, IT149IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ne,overload-term,"kỳ 6: thêm PE008IU, IT149IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ne,overload-term,"kỳ 4: thêm PE008IU, IT149IU, IT090IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ne,overload-term,"kỳ 1: thêm PE008IU, IT149IU, IT090IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ne,overload-term,"kỳ 8: thêm PE008IU, IT149IU, IT090IU, IT076IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ne,overload-term,"kỳ 2: thêm PE008IU, IT149IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ne,overload-term,"kỳ 9: thêm PE008IU, IT149IU, IT090IU, IT076IU",term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ne,underload-term,kỳ 1: rút 3 mục,term-credits,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+ne,underload-term,kỳ 2: rút 4 mục,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ne,underload-term,kỳ 7: rút 2 mục,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ne,underload-term,kỳ 3: rút 3 mục,term-credits,"missing-prerequisite,term-credits,total-credits","missing-prerequisite,term-credits,total-credits",,True,True,False,,,True
+ne,underload-term,kỳ 5: rút 3 mục,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ne,underload-term,kỳ 4: rút 1 mục,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ne,underload-term,kỳ 6: rút 3 mục,term-credits,"term-credits,total-credits","term-credits,total-credits",,True,True,False,,,True
+ne,credit-typo,IT079IU: 4 → 5 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,PE019IU: 2 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,PH015IU: 3 → 2 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,PT001IU: 3 → 2 tín chỉ,credit-split,credit-split,credit-split,,True,True,False,,,True
+ne,credit-typo,IT139IU: 4 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,IT069IU: 4 → 5 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,PE015IU: 3 → 4 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,PT001IU: 3 → 4 tín chỉ,credit-split,credit-split,credit-split,,True,True,False,,,True
+ne,credit-typo,IT083IU: 3 → 4 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,IT153IU: 3 → 4 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,IT067IU: 3 → 2 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,IT017IU: 4 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,IT174IU: 7 → 6 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,EN011IU: 2 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,IT064IU: 3 → 2 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,MA033IU: 3 → 2 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,IT159IU: 4 → 5 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,IT153IU: 3 → 2 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,EN008IU: 2 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,EN007IU: 2 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,IT159IU: 4 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,PE017IU: 2 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,IT093IU: 4 → 5 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,IT116IU: 4 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,credit-typo,PE016IU: 2 → 3 tín chỉ,credit-split,"credit-split,total-credits","credit-split,total-credits",,True,True,False,,,True
+ne,cycle,thêm IT093IU → IT069IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm IT125IU → IT091IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm IT096IU → IT091IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm EN011IU → EN007IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm IT091IU → IT116IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm IT013IU → IT069IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm MA003IU → MA001IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm IT153IU → IT116IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm PE019IU → PE017IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm EN012IU → EN008IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm PH015IU → PH013IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm PE019IU → PE016IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm PE017IU → PE015IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm IT134IU → IT091IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm IT069IU → IT116IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm IT159IU → IT069IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm PE018IU → PE017IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm PE017IU → PE016IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm IT058IU → IT083IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm IT093IU → IT079IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm IT017IU → IT089IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm PE019IU → PE015IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm IT017IU → IT013IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm IT058IU → IT083IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,cycle,thêm IT079IU → IT116IU,prerequisite-cycle,"prerequisite-cycle,prerequisite-order","prerequisite-cycle,prerequisite-order",,True,True,False,,,True
+ne,code-typo-term,kỳ 1: MA001IU → MA101IU,unknown-course,"missing-prerequisite,term-credits,total-credits,unknown-course","missing-prerequisite,term-credits,total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 2: PT002IU → PT102IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-term,kỳ 4: MA036IU → MA136IU,unknown-course,"term-credits,total-credits,unknown-course","term-credits,total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 6: PE019IU → PE119IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 3: IT064IU → IT264IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 2: PE017IU → PE117IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 1: EN007IU → EN107IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 7: IT159IU → IT059IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 1: EN008IU → EN108IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 4: IT091IU → IT191IU,unknown-course,"missing-prerequisite,term-credits,total-credits,unknown-course","missing-prerequisite,term-credits,total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 3: IT099IU → IT199IU,unknown-course,"corequisite,total-credits,unknown-course","corequisite,total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 5: PH015IU → PH115IU,unknown-course,"corequisite,total-credits,unknown-course","corequisite,total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 8: IT083IU → IT183IU,unknown-course,"missing-prerequisite,total-credits,unknown-course","missing-prerequisite,total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 1: PT001IU → PT101IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-term,kỳ 1: IT116IU → IT016IU,unknown-course,"missing-prerequisite,term-credits,total-credits,unknown-course","missing-prerequisite,term-credits,total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 7: PE020IU → PE120IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 5: PH016IU → PH116IU,unknown-course,"corequisite,total-credits,unknown-course","corequisite,total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 2: EN012IU → EN112IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 9: IT058IU → IT258IU,unknown-course,"thesis,total-credits,unknown-course","thesis,total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 2: EN011IU → EN111IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 7: IT120IU → IT020IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 8: IT174IU → IT274IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 6: PE018IU → PE118IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 2: MA003IU → MA103IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-term,kỳ 3: IT153IU → IT053IU,unknown-course,"total-credits,unknown-course","total-credits,unknown-course",,True,True,False,,,True
+ne,code-typo-relation,quan hệ PE017IU → PE019IU: to PE019IU → PE119IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ PE015IU → PE016IU: from PE015IU → PE115IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ IT083IU → IT058IU: from IT083IU → IT183IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ IT089IU → IT017IU: from IT089IU → IT189IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ IT091IU → IT134IU: to IT134IU → IT034IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ IT079IU → IT093IU: to IT093IU → IT193IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ PE015IU → PE019IU: to PE019IU → PE119IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ PE017IU → PE018IU: to PE018IU → PE118IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ IT069IU → IT159IU: from IT069IU → IT269IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ IT116IU → IT079IU: from IT116IU → IT016IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ IT083IU → IT058IU: from IT083IU → IT183IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ IT091IU → IT096IU: from IT091IU → IT191IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ IT089IU → IT017IU: to IT017IU → IT217IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ PE017IU → PE018IU: from PE017IU → PE117IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ IT013IU → IT017IU: from IT013IU → IT113IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ IT091IU → IT134IU: from IT091IU → IT191IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ PE016IU → PE019IU: from PE016IU → PE116IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ EN008IU → EN012IU: from EN008IU → EN108IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ IT013IU → IT017IU: to IT017IU → IT217IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ EN007IU → EN011IU: from EN007IU → EN107IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ IT116IU → IT153IU: from IT116IU → IT016IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ MA001IU → MA003IU: from MA001IU → MA101IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ IT083IU → IT058IU: to IT058IU → IT258IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ IT091IU → IT096IU: to IT096IU → IT196IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,code-typo-relation,quan hệ IT069IU → IT013IU: to IT013IU → IT113IU,unknown-course,unknown-course,unknown-course,,True,True,False,,,True
+ne,type-typo,quan hệ PE015IU → PE019IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ IT091IU → IT096IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ PE017IU → PE019IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ IT116IU → IT079IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ PE017IU → PE018IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ IT116IU → IT069IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ PE015IU → PE016IU: 'corequisites',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ IT091IU → IT134IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ PE016IU → PE017IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ IT069IU → IT013IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ EN007IU → EN011IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ PE015IU → PE017IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ IT079IU → IT093IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ PE016IU → PE019IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ IT013IU → IT017IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ IT067IU → IT099IU: 'corequisites',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ IT069IU → IT159IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ IT089IU → IT017IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ IT091IU → IT125IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ IT083IU → IT058IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ MA001IU → MA003IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ EN008IU → EN012IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ IT083IU → IT058IU: 'prerequisites',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ IT116IU → IT153IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ne,type-typo,quan hệ IT069IU → IT093IU: 'previouss',schema,schema,schema,schema,True,True,True,,,True
+ne,duplicate,EN011IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ne,duplicate,IT064IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ne,duplicate,PH013IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ne,duplicate,MA001IU: thêm vào kỳ 2,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ne,duplicate,IT017IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ne,duplicate,PE016IU: thêm vào kỳ 2,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ne,duplicate,MA036IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,term-credits","duplicate-in-program,term-credits",,True,True,False,,,True
+ne,duplicate,IT134IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ne,duplicate,EN012IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ne,duplicate,IT067IU: thêm vào kỳ 1,duplicate-in-program,"corequisite,duplicate-in-program","corequisite,duplicate-in-program",,True,True,False,,,True
+ne,duplicate,IT117IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ne,duplicate,IT120IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ne,duplicate,EN007IU: thêm vào kỳ 2,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ne,duplicate,PE018IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ne,duplicate,IT083IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ne,duplicate,EN008IU: thêm vào kỳ 2,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ne,duplicate,IT069IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ne,duplicate,IT139IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ne,duplicate,PH016IU: thêm vào kỳ 1,duplicate-in-program,"corequisite,duplicate-in-program","corequisite,duplicate-in-program",,True,True,False,,,True
+ne,duplicate,IT094IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ne,duplicate,PE019IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ne,duplicate,PE020IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ne,duplicate,MA033IU: thêm vào kỳ 1,duplicate-in-program,duplicate-in-program,duplicate-in-program,,True,True,False,,,True
+ne,duplicate,IT159IU: thêm vào kỳ 1,duplicate-in-program,"duplicate-in-program,prerequisite-order","duplicate-in-program,prerequisite-order",,True,True,False,,,True
+ne,duplicate,IT099IU: thêm vào kỳ 1,duplicate-in-program,"corequisite,duplicate-in-program","corequisite,duplicate-in-program",,True,True,False,,,True
+ne,thesis-early,luận văn sang kỳ 1 (mới 0 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ne,thesis-early,luận văn sang kỳ 4 (mới 57 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ne,thesis-early,luận văn sang kỳ 7 (mới 112 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ne,thesis-early,luận văn sang kỳ 6 (mới 92 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ne,thesis-early,luận văn sang kỳ 5 (mới 72 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ne,thesis-early,luận văn sang kỳ 3 (mới 37 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ne,thesis-early,luận văn sang kỳ 2 (mới 17 tín chỉ),thesis,"prerequisite-order,term-credits,thesis","prerequisite-order,term-credits,thesis",,True,True,False,,,True
+ne,valid-swap,đổi PE021IU (kỳ 2) ↔ IT064IU (kỳ 3),(hợp lệ),,,,,,,False,False,True
+ne,valid-swap,đổi MA036IU (kỳ 4) ↔ PE020IU (kỳ 7),(hợp lệ),,,,,,,False,False,True
+ne,valid-swap,đổi IT117IU (kỳ 6) ↔ IT139IU (kỳ 7),(hợp lệ),,,,,,,False,False,True
+ne,valid-swap,đổi MA033IU (kỳ 2) ↔ IT120IU (kỳ 7),(hợp lệ),,,,,,,False,False,True
+ne,valid-swap,đổi IT064IU (kỳ 3) ↔ PE020IU (kỳ 7),(hợp lệ),,,,,,,False,False,True
+ne,valid-swap,đổi PE021IU (kỳ 2) ↔ IT120IU (kỳ 7),(hợp lệ),,,,,,,False,False,True
+ne,valid-swap,đổi PE021IU (kỳ 2) ↔ PE020IU (kỳ 7),(hợp lệ),,,,,,,False,False,True
+ne,valid-swap,đổi IT064IU (kỳ 3) ↔ MA036IU (kỳ 4),(hợp lệ),,,,,,,False,False,True
+ne,valid-swap,đổi PE021IU (kỳ 2) ↔ MA036IU (kỳ 4),(hợp lệ),,,,,,,False,False,True
+ne,valid-swap,đổi MA036IU (kỳ 4) ↔ IT120IU (kỳ 7),(hợp lệ),,,,,,,False,False,True
+ne,valid-swap,đổi MA033IU (kỳ 2) ↔ IT064IU (kỳ 3),(hợp lệ),,,,,,,False,False,True
+ne,valid-swap,đổi MA033IU (kỳ 2) ↔ PE020IU (kỳ 7),(hợp lệ),,,,,,,False,False,True
+ne,valid-swap,đổi IT064IU (kỳ 3) ↔ IT120IU (kỳ 7),(hợp lệ),,,,,,,False,False,True
+ne,valid-swap,đổi IT094IU (kỳ 6) ↔ IT139IU (kỳ 7),(hợp lệ),,,,,,,False,False,True
+ne,valid-swap,đổi MA033IU (kỳ 2) ↔ MA036IU (kỳ 4),(hợp lệ),,,,,,,False,False,True
+ne,valid-reorder,kỳ 7: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ne,valid-reorder,kỳ 6: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ne,valid-reorder,kỳ 2: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ne,valid-reorder,kỳ 3: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ne,valid-reorder,kỳ 1: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ne,valid-reorder,kỳ 4: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ne,valid-reorder,kỳ 5: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ne,valid-reorder,kỳ 8: đảo thứ tự,(hợp lệ),,,,,,,False,False,True
+ne,valid-metadata,kỳ 8: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ne,valid-metadata,kỳ 1: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ne,valid-metadata,kỳ 4: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ne,valid-metadata,kỳ 3: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ne,valid-metadata,kỳ 7: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ne,valid-metadata,đổi version,(hợp lệ),,,,,,,False,False,True
+ne,valid-metadata,kỳ 2: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ne,valid-metadata,kỳ 6: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ne,valid-metadata,kỳ 5: đổi nhãn,(hợp lệ),,,,,,,False,False,True
+ne,valid-metadata,kỳ 9: đổi nhãn,(hợp lệ),,,,,,,False,False,True
