@@ -20,6 +20,7 @@ tools/diff.py                 so sánh 2 phiên bản để ra changelog và dan
 tools/impact.py               đánh giá tác động của thay đổi: môn bị kéo theo, tín chỉ, lỗi mới, sinh viên, mức rủi ro
 policy/curriculum.rego        cùng bộ luật với validate.py, viết bằng Rego (Open Policy Agent) để dùng chung cho CI, backend, trình duyệt
 tools/policy_check.py         chạy bộ luật Rego, cùng đầu vào và định dạng với validate.py; --compare để so hai bản
+tools/report.py               báo cáo thay đổi mỗi lần phát hành: trang web, JSON, GitHub Release notes
 tools/fault_injection.py      thí nghiệm tiêm lỗi: đo tỉ lệ bắt lỗi, báo nhầm, độ khớp Python ↔ Rego
 tools/export.py               build trang web + JSON để deploy lên GitHub Pages
 tools/notify.py               gửi thông báo Teams, Telegram, email cho sinh viên bị ảnh hưởng
@@ -125,6 +126,21 @@ Báo cáo gồm:
 - **Mức rủi ro:** *cao* khi có lỗi mới, bỏ môn hoặc đổi quy định tín chỉ; *trung bình* khi đổi quan hệ tiên quyết, có môn bị kéo theo hoặc có sinh viên bị ảnh hưởng gián tiếp; *thấp* khi chỉ đổi những môn không môn nào phụ thuộc.
 
 Trên mỗi PR sửa curriculum, CI so với nhánh gốc và đăng báo cáo thành một comment (sửa lại comment cũ ở mỗi lần push). Khi publish, báo cáo nằm trong trang tóm tắt của lần chạy và trong `impact.json`.
+
+### Báo cáo thay đổi
+
+Mỗi lần gắn tag, `tools/report.py` viết một **báo cáo phát hành** so với tag trước của cùng ngành: mức rủi ro và lý do, các chỉ số (số thay đổi, môn bị đổi, môn bị kéo theo, số sinh viên trực tiếp/gián tiếp, lỗi khi kiểm tra), bảng thay đổi trước/sau, môn bị kéo theo và tín chỉ từng kỳ. Báo cáo được đăng ở ba nơi:
+
+- **Trang Pages:** `reports/<tag>.html` và `reports/index.html` (lịch sử mọi lần phát hành, có link từ trang chủ). Trang công khai chỉ ghi số sinh viên, không ghi tên.
+- **JSON:** `reports/<tag>.json` cho app hoặc hệ thống khác đọc.
+- **GitHub Release** của tag: nội dung báo cáo dạng Markdown. Nếu Release đã có sẵn nội dung do người viết thì phần đó được giữ ở đầu, báo cáo nằm dưới dấu `<!-- curriculum-report -->`.
+
+Mỗi lần build đều dựng lại báo cáo của mọi tag từ git, nên báo cáo cũ không mất khi Pages deploy lại. Tag có tên không khớp `version` trong file (ví dụ gõ nhầm năm) bị bỏ qua.
+
+```bash
+python tools/report.py --out site                                         # mọi tag
+python tools/report.py --out site --tag cs-2026.3 --release-notes notes.md  # thêm release notes của một tag
+```
 
 ## Luồng publish trong CI
 
