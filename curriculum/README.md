@@ -18,6 +18,9 @@ examples/broken/              ví dụ cố tình sai để demo CI chặn publi
 tools/validate.py             kiểm tra toàn bộ dữ liệu
 tools/diff.py                 so sánh 2 phiên bản để ra changelog và danh sách môn bị ảnh hưởng
 tools/impact.py               đánh giá tác động của thay đổi: môn bị kéo theo, tín chỉ, lỗi mới, sinh viên, mức rủi ro
+policy/curriculum.rego        cùng bộ luật với validate.py, viết bằng Rego (Open Policy Agent) để dùng chung cho CI, backend, trình duyệt
+tools/policy_check.py         chạy bộ luật Rego, cùng đầu vào và định dạng với validate.py; --compare để so hai bản
+tools/fault_injection.py      thí nghiệm tiêm lỗi: đo tỉ lệ bắt lỗi, báo nhầm, độ khớp Python ↔ Rego
 tools/export.py               build trang web + JSON để deploy lên GitHub Pages
 tools/notify.py               gửi thông báo Teams, Telegram, email cho sinh viên bị ảnh hưởng
 subscribers.yaml              người nhận thông báo (giả lập)
@@ -71,6 +74,20 @@ Có 3 định dạng đầu ra: `--format text` (mặc định), `--format githu
 | `relation-unverified` | cảnh báo | Còn quan hệ đọc từ sơ đồ ảnh chưa được người đối chiếu |
 
 Nên dùng **chung** các quy tắc này cho app, để app kiểm tra ngay khi sinh viên kéo thả kế hoạch cá nhân. Nếu backend viết bằng TypeScript, hãy port sang TypeScript và cho CI gọi cùng thư viện đó, để chỉ có một nguồn sự thật.
+
+## Policy-as-Code (Rego)
+
+`policy/curriculum.rego` chứa cùng các luật với `validate.py`, viết bằng Rego, ngôn ngữ của [Open Policy Agent](https://www.openpolicyagent.org/). Bộ luật tách khỏi code ứng dụng nên một bản chạy được ở cả ba nơi: CI (`opa eval`), backend (OPA server) và trình duyệt (biên dịch sang WebAssembly bằng `opa build -t wasm`). Kiểm tra cấu trúc vẫn do JSON Schema làm trước.
+
+```bash
+opa test policy/ -v                                   # 21 test, mỗi luật ít nhất một test
+python tools/policy_check.py --data data              # như validate.py, nhưng chạy bằng Rego
+python tools/policy_check.py --data data --compare    # so hai bản luật, lệch thì mã thoát 2
+```
+
+CI chạy cả ba lệnh trên. Khi sửa một luật, cần sửa ở cả `validate.py` lẫn `curriculum.rego`, nếu không bước so sánh sẽ đỏ. Sau khi web và backend chuyển sang dùng bản Rego thì có thể bỏ `validate.py`.
+
+Thí nghiệm tiêm lỗi nằm ở [experiments/fault-injection](experiments/fault-injection/README.md).
 
 ## So sánh phiên bản
 

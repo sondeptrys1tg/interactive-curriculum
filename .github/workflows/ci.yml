@@ -163,6 +163,19 @@ jobs:
           if python tools/validate.py --data examples/broken > /dev/null; then
             echo "::error::validate.py không bắt được lỗi trong examples/broken"; exit 1
           fi
+      - uses: open-policy-agent/setup-opa@v2
+        with:
+          version: 1.4.2
+      - name: Policy-as-Code (Rego)
+        run: |
+          opa fmt --fail -l policy/
+          opa check --strict policy/
+          opa test policy/ -v
+          python tools/policy_check.py --data data --format github
+      - name: Rego và validate.py phải cho cùng kết quả
+        run: |
+          python tools/policy_check.py --data data --compare
+          python tools/policy_check.py --data examples/broken --compare
 
   ci-ok:
     if: always()
