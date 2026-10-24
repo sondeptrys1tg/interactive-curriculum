@@ -132,6 +132,7 @@ jobs:
       - name: Build trang curriculum và thử thông báo (không gửi thật)
         run: |
           python tools/export.py --data data --out "$RUNNER_TEMP/site"
+          python tools/report.py --data data --out "$RUNNER_TEMP/site"
           python tools/notify.py --program cs --version ci --subscribers subscribers.yaml --dry-run
       - name: Đánh giá tác động so với nhánh gốc
         if: github.event_name == 'pull_request'

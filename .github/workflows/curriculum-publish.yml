@@ -1,5 +1,5 @@
 # Publish curriculum: chạy khi gắn tag <ngành>-<phiên bản>, ví dụ cs-2026.2.
-# validate → changelog + đánh giá tác động so với tag trước của cùng ngành → build trang web + JSON
+# validate → changelog + đánh giá tác động so với tag trước của cùng ngành → báo cáo thay đổi → build trang web + JSON
 # → deploy lên GitHub Pages → gửi thông báo (Teams, Telegram, email sinh viên bị ảnh hưởng).
 name: Curriculum publish
 
@@ -62,12 +62,19 @@ jobs:
           python tools/impact.py --base "$PREV" --program "$PROG" --format json > impact.json
           python tools/impact.py --base "$PREV" --program "$PROG" --format markdown >> "$GITHUB_STEP_SUMMARY"
       - run: python tools/export.py --data data --out site
+      - name: Báo cáo thay đổi (trang web + release notes)
+        env:
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: |
+          python tools/report.py --data data --out site --tag "$GITHUB_REF_NAME" \
+            --release-notes release-notes.md --site-url "$SITE_URL"
       - uses: actions/upload-artifact@v4
         with:
           name: curriculum-changes
           path: |
             curriculum/changes.json
             curriculum/impact.json
+            curriculum/release-notes.md
           if-no-files-found: ignore
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -87,6 +94,33 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  release:
+    # Ghi báo cáo vào GitHub Release của tag. Nội dung người viết sẵn trên Release được giữ ở đầu.
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: curriculum-changes
+          path: .
+      - name: Tạo hoặc cập nhật GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          MARK="<!-- curriculum-report -->"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release view "$TAG" --json body --jq .body | awk -v m="$MARK" '$0 == m {exit} {print}' > notes.md
+            { echo "$MARK"; cat release-notes.md; } >> notes.md
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            { echo "$MARK"; cat release-notes.md; } > notes.md
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md
+          fi
 
   notify:
     needs: [build, deploy]

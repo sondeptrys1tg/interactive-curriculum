@@ -149,7 +149,8 @@ def render_index(programs, built_at):
     rows = "".join(f"<li><a href=\"{escape(p['program'].lower())}.html\">{escape(p['name'])}</a>"
                    f"<span class=\"cr\">{escape(p['version'])} · {p['rules']['total_credits']} TC</span></li>"
                    for p in programs)
-    body = (f"<h1>Chương trình đào tạo</h1><p class=\"meta\">Cập nhật {built_at}</p>"
+    body = (f"<h1>Chương trình đào tạo</h1><p class=\"meta\">Cập nhật {built_at} · "
+            f"<a href=\"reports/index.html\">Lịch sử phát hành và báo cáo thay đổi</a></p>"
             f"<div class=\"term\"><ul>{rows}</ul></div>")
     return page("Chương trình đào tạo", body)
 
