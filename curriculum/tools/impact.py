@@ -29,7 +29,9 @@ RISK_ORDER = ["không đổi", "thấp", "trung bình", "cao"]
 
 def git_yaml(ref, path):
     """Đọc file YAML ở một ref của git; None nếu file chưa tồn tại ở ref đó."""
-    out = subprocess.run(["git", "show", f"{ref}:./{path}"], capture_output=True, text=True)
+    # encoding và as_posix để chạy đúng trên Windows (mặc định đọc bằng cp1252, đường dẫn dùng dấu gạch ngược)
+    out = subprocess.run(["git", "show", f"{ref}:./{Path(path).as_posix()}"],
+                         capture_output=True, encoding="utf-8")
     return yaml.safe_load(out.stdout) if out.returncode == 0 else None
 
 

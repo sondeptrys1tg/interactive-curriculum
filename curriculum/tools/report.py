@@ -30,7 +30,7 @@ TYPE_LABEL = {"added": "Thêm môn", "removed": "Bỏ môn", "moved": "Đổi k�
 
 
 def git(*args):
-    return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout.strip()
+    return subprocess.run(["git", *args], capture_output=True, encoding="utf-8", check=True).stdout.strip()
 
 
 def releases(data):

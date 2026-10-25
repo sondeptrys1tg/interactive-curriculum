@@ -28,7 +28,7 @@ def opa_batch(cases):
     out = subprocess.run(
         [os.environ.get("OPA", "opa"), "eval", "--format", "json", "--stdin-input",
          "--data", str(POLICY_DIR), "data.curriculum.batch"],
-        input=json.dumps({"cases": cases}), capture_output=True, text=True, check=True,
+        input=json.dumps({"cases": cases}), capture_output=True, encoding="utf-8", check=True,
     )
     return json.loads(out.stdout)["result"][0]["expressions"][0]["value"]
 
