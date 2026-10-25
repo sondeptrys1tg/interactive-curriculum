@@ -24,10 +24,10 @@ jobs:
       program: ${{ steps.tag.outputs.program }}
       version: ${{ steps.tag.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
@@ -68,7 +68,7 @@ jobs:
         run: |
           python tools/report.py --data data --out site --tag "$GITHUB_REF_NAME" \
             --release-notes release-notes.md --site-url "$SITE_URL"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: curriculum-changes
           path: |
@@ -76,7 +76,7 @@ jobs:
             curriculum/impact.json
             curriculum/release-notes.md
           if-no-files-found: ignore
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: curriculum/site
 
@@ -93,7 +93,7 @@ jobs:
       page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   release:
     # Ghi báo cáo vào GitHub Release của tag. Nội dung người viết sẵn trên Release được giữ ở đầu.
@@ -102,7 +102,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: curriculum-changes
           path: .
@@ -129,12 +129,12 @@ jobs:
       run:
         working-directory: curriculum
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         continue-on-error: true  # phiên bản đầu tiên không có changes.json
         with:
           name: curriculum-changes
