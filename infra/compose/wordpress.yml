@@ -1,0 +1,61 @@
+# WordPress chạy ở máy để demo đăng bài tự động, thay cho website thật của khoa (ví dụ it.hcmiu.edu.vn).
+# Chạy từ thư mục gốc repo:
+#   docker compose -f infra/compose/wordpress.yml up -d --wait db wordpress
+#   docker compose -f infra/compose/wordpress.yml run --rm -T setup     # dòng cuối là Application Password
+# Website: http://localhost:8080 (quản trị /wp-admin, admin / admin).
+# Đăng thử:  WP_URL=http://localhost:8080 WP_USER=publisher WP_APP_PASSWORD=<mật khẩu trên> \
+#            python curriculum/tools/wordpress.py --data curriculum/data --site <thư mục site> --tag cs-2026.3
+# Xóa sạch:  docker compose -f infra/compose/wordpress.yml down -v
+name: wordpress-demo
+
+x-db-env: &db-env
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_USER: wp
+  WORDPRESS_DB_PASSWORD: wp
+  WORDPRESS_DB_NAME: wordpress
+  # Application Password chỉ bật trên https, trừ khi website khai báo là môi trường local.
+  WORDPRESS_CONFIG_EXTRA: define('WP_ENVIRONMENT_TYPE', 'local');
+
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wp
+      MARIADB_PASSWORD: wp
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 40
+    volumes: [db:/var/lib/mysql]
+
+  wordpress:
+    image: wordpress:6.8-php8.3-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: *db-env
+    ports: ["8080:80"]
+    volumes: [wp:/var/www/html]
+
+  # Cài WordPress, tạo tài khoản Editor "publisher" cho hệ thống và in Application Password của nó.
+  setup:
+    image: wordpress:cli-php8.3
+    profiles: [setup]
+    user: "33:33"   # www-data, cùng chủ sở hữu file với container wordpress
+    environment: *db-env
+    volumes: [wp:/var/www/html]
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        until [ -f wp-config.php ] && wp db query 'SELECT 1' > /dev/null 2>&1; do sleep 2; done
+        wp core is-installed 2>/dev/null || wp core install --url=http://localhost:8080 --title='Khoa CNTT (demo)' \
+          --admin_user=admin --admin_password=admin --admin_email=admin@example.com --skip-email >&2
+        wp user get publisher > /dev/null 2>&1 || wp user create publisher publisher@example.com --role=editor >&2
+        wp user application-password create publisher curriculum-publish --porcelain
+
+volumes:
+  db:
+  wp:

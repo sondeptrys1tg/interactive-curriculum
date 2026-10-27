@@ -1,6 +1,7 @@
 # Publish curriculum: chạy khi gắn tag <ngành>-<phiên bản>, ví dụ cs-2026.2.
 # validate → changelog + đánh giá tác động so với tag trước của cùng ngành → báo cáo thay đổi → build trang web + JSON
-# → deploy lên GitHub Pages → gửi thông báo (Teams, Telegram, email sinh viên bị ảnh hưởng).
+# + PDF diễn giải từng môn → deploy lên GitHub Pages → GitHub Release (kèm PDF) → đăng bài lên WordPress
+# → gửi thông báo (Teams, Telegram, Zalo, email sinh viên bị ảnh hưởng) có link bài viết và PDF.
 name: Curriculum publish
 
 on:
@@ -68,6 +69,10 @@ jobs:
         run: |
           python tools/report.py --data data --out site --tag "$GITHUB_REF_NAME" \
             --release-notes release-notes.md --site-url "$SITE_URL"
+      - name: PDF diễn giải từng môn
+        run: |
+          python tools/handbook.py --data data --out site
+          python tools/pdf.py --data data --site site --tag "$GITHUB_REF_NAME"
       - uses: actions/upload-artifact@v7
         with:
           name: curriculum-changes
@@ -75,6 +80,8 @@ jobs:
             curriculum/changes.json
             curriculum/impact.json
             curriculum/release-notes.md
+            curriculum/site/pdf/
+            curriculum/site/reports/${{ github.ref_name }}.json
           if-no-files-found: ignore
       - uses: actions/upload-pages-artifact@v5
         with:
@@ -96,7 +103,7 @@ jobs:
         uses: actions/deploy-pages@v5
 
   release:
-    # Ghi báo cáo vào GitHub Release của tag. Nội dung người viết sẵn trên Release được giữ ở đầu.
+    # Ghi báo cáo vào GitHub Release của tag, kèm PDF. Nội dung người viết sẵn trên Release được giữ ở đầu.
     needs: [build, deploy]
     runs-on: ubuntu-latest
     permissions:
@@ -111,6 +118,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
+          PROG: ${{ needs.build.outputs.program }}
         run: |
           MARK="<!-- curriculum-report -->"
           if gh release view "$TAG" > /dev/null 2>&1; then
@@ -121,9 +129,47 @@ jobs:
             { echo "$MARK"; cat release-notes.md; } > notes.md
             gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md
           fi
+          cp "site/pdf/$PROG.pdf" "$TAG.pdf"
+          gh release upload "$TAG" "$TAG.pdf" site/pdf/"$TAG"-thay-doi.pdf --clobber
+
+  wordpress:
+    # Đăng bài viết + PDF lên website WordPress. Chưa có secret WP_* thì bỏ qua.
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: curriculum
+    outputs:
+      post_url: ${{ steps.wp.outputs.post_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          name: curriculum-changes
+          path: curriculum
+      - name: Đăng lên WordPress
+        id: wp
+        env:
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          WP_STATUS: ${{ vars.WP_STATUS }}
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          python tools/wordpress.py --data data --site site --tag "$GITHUB_REF_NAME" --site-url "$PAGE_URL" \
+            --out wordpress.json | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -f wordpress.json ]; then
+            echo "post_url=$(python -c "import json; print(json.load(open('wordpress.json'))['post_url'])")" >> "$GITHUB_OUTPUT"
+          fi
 
   notify:
-    needs: [build, deploy]
+    needs: [build, deploy, wordpress]
+    # Vẫn gửi thông báo khi đăng WordPress lỗi, chỉ thiếu link bài viết.
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -149,11 +195,33 @@ jobs:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          ZALO_ACCESS_TOKEN: ${{ secrets.ZALO_ACCESS_TOKEN }}
+          ZALO_APP_ID: ${{ secrets.ZALO_APP_ID }}
+          ZALO_APP_SECRET: ${{ secrets.ZALO_APP_SECRET }}
+          ZALO_REFRESH_TOKEN: ${{ secrets.ZALO_REFRESH_TOKEN }}
+          ZALO_REFRESH_TOKEN_OUT: ${{ runner.temp }}/zalo-refresh-token
+          ZALO_USER_IDS: ${{ vars.ZALO_USER_IDS }}
+          ARTICLE_URL: ${{ needs.wordpress.outputs.post_url }}
           PROG: ${{ needs.build.outputs.program }}
           VERSION: ${{ needs.build.outputs.version }}
           PAGE_URL: ${{ needs.deploy.outputs.page_url }}
         run: |
           python tools/notify.py --program "$PROG" --version "$VERSION" \
             --changes changes.json --subscribers subscribers.yaml \
-            --site-url "${PAGE_URL}${PROG}.html" | tee -a "$GITHUB_STEP_SUMMARY"
+            --site-url "${PAGE_URL}${PROG}.html" --pdf-url "${PAGE_URL}pdf/${PROG}.pdf" \
+            --article-url "$ARTICLE_URL" | tee -a "$GITHUB_STEP_SUMMARY"
           exit "${PIPESTATUS[0]}"
+      - name: Lưu refresh token Zalo mới
+        # Refresh token Zalo chỉ dùng một lần. Cần secret GH_SECRETS_TOKEN (fine-grained PAT, quyền Secrets: write).
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GH_SECRETS_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          F="$RUNNER_TEMP/zalo-refresh-token"
+          if [ ! -s "$F" ]; then echo "Không có refresh token mới."; exit 0; fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::Zalo cấp refresh token mới nhưng thiếu GH_SECRETS_TOKEN để lưu; lần sau phải cập nhật ZALO_REFRESH_TOKEN bằng tay."
+            exit 0
+          fi
+          gh secret set ZALO_REFRESH_TOKEN < "$F"
