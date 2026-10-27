@@ -14,6 +14,7 @@ data/programs/cs.yaml         Computer Science (130 tín chỉ)
 data/programs/ce.yaml         IT - Computer Engineering (150 tín chỉ)
 data/programs/ne.yaml         IT - Networking Engineering (150 tín chỉ)
 data/programs/ds.yaml         Data Science (128 tín chỉ)
+data/course-details.yaml      DIỄN GIẢI TỪNG MÔN (mô tả, nội dung chính) để in vào PDF; tự sửa ở đây
 examples/broken/              ví dụ cố tình sai để demo CI chặn publish
 tools/validate.py             kiểm tra toàn bộ dữ liệu
 tools/diff.py                 so sánh 2 phiên bản để ra changelog và danh sách môn bị ảnh hưởng
@@ -23,7 +24,10 @@ tools/policy_check.py         chạy bộ luật Rego, cùng đầu vào và đ�
 tools/report.py               báo cáo thay đổi mỗi lần phát hành: trang web, JSON, GitHub Release notes
 tools/fault_injection.py      thí nghiệm tiêm lỗi: đo tỉ lệ bắt lỗi, báo nhầm, độ khớp Python ↔ Rego
 tools/export.py               build trang web + JSON để deploy lên GitHub Pages
-tools/notify.py               gửi thông báo Teams, Telegram, email cho sinh viên bị ảnh hưởng
+tools/handbook.py             tài liệu chương trình có diễn giải từng môn (HTML để in)
+tools/pdf.py                  in tài liệu và báo cáo thay đổi ra PDF bằng Chrome headless
+tools/wordpress.py            đăng bài viết + PDF + trang chương trình lên website WordPress (REST API)
+tools/notify.py               gửi thông báo Teams, Telegram, Zalo, email cho sinh viên bị ảnh hưởng
 subscribers.yaml              người nhận thông báo (giả lập)
 ```
 
@@ -149,7 +153,9 @@ python tools/report.py --out site --tag cs-2026.3 --release-notes notes.md  # th
    - kiểm tra tag khớp `version` trong `data/programs/<ngành>.yaml`, validate lại;
    - so sánh với tag trước của cùng ngành, ghi changelog và đánh giá tác động vào trang tóm tắt của lần chạy, lưu `changes.json` và `impact.json`;
    - `tools/export.py` build trang web và JSON cho cả 4 ngành, deploy lên **GitHub Pages**;
-   - `tools/notify.py` gửi tin tóm tắt vào **MS Teams** và **Telegram**, và **email riêng** cho sinh viên có môn bị thay đổi trong kế hoạch học (`affected_courses`).
+   - `tools/handbook.py` + `tools/pdf.py` xuất **PDF diễn giải từng môn** (`pdf/<ngành>.pdf` trên Pages) và PDF báo cáo thay đổi, cả hai được đính kèm vào **GitHub Release** của tag;
+   - `tools/wordpress.py` đăng **bài viết** của phiên bản (tóm tắt thay đổi, lộ trình, nút tải PDF) lên **WordPress**, tải PDF vào Media và cập nhật trang cố định `chuong-trinh-<ngành>`;
+   - `tools/notify.py` gửi tin tóm tắt (kèm link bài viết, PDF) vào **MS Teams**, **Telegram**, **Zalo**, và **email riêng** cho sinh viên có môn bị thay đổi trong kế hoạch học (`affected_courses`).
 
 ```bash
 git tag cs-2026.1 && git push origin cs-2026.1
@@ -165,16 +171,43 @@ git tag cs-2026.1 && git push origin cs-2026.1
 | MS Teams | `TEAMS_WEBHOOK_URL` | Trong kênh Teams: … → Workflows → "Post to a channel when a webhook request is received" |
 | Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Tạo bot với @BotFather, thêm bot vào nhóm, lấy chat id của nhóm |
 | Email | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | Ví dụ Gmail: `smtp.gmail.com`, `587`, địa chỉ Gmail, App Password. Cổng phải là 587 (STARTTLS): runner GitHub chặn cổng 25, còn 465 dùng giao thức khác. |
+| WordPress | `WP_URL`, `WP_USER`, `WP_APP_PASSWORD` (biến `WP_STATUS=draft` nếu muốn khoa duyệt trước) | Tạo tài khoản quyền Editor cho hệ thống, vào Users → Profile → Application Passwords. Website phải chạy https (hoặc khai báo môi trường `local` như bản demo). |
+| Zalo | `ZALO_ACCESS_TOKEN`, hoặc `ZALO_APP_ID` + `ZALO_APP_SECRET` + `ZALO_REFRESH_TOKEN` (kèm `GH_SECRETS_TOKEN` để lưu refresh token mới); biến `ZALO_USER_IDS` | Zalo Official Account + ứng dụng trên developers.zalo.me. Chỉ nhắn được cho người đã quan tâm OA và có tương tác gần đây; sinh viên nhận tin riêng khi có `zalo_id` trong `subscribers.yaml`. |
 
 - **Người nhận:** `subscribers.yaml` là dữ liệu giả lập (email `example.com`) cho tới khi app có kế hoạch học thật. Khi demo, đổi email thành của nhóm.
-- **Zalo** chưa làm: API gửi tin cần Zalo Official Account đã xác thực.
+- **Zalo:** code đã có nhưng mới thử với máy chủ giả lập, chưa thử với Official Account thật.
+
+### Diễn giải từng môn (tự sửa)
+
+Nội dung in vào PDF nằm trong `data/course-details.yaml`, mỗi môn một mục theo mã môn:
+
+```yaml
+courses:
+  IT013IU:
+    description: Các cấu trúc dữ liệu và thuật toán cơ bản cùng phân tích độ phức tạp.
+    topics: [Độ phức tạp, Danh sách và cây, Sắp xếp và tìm kiếm, Đồ thị]
+    status: official                       # bỏ dòng này thì là bản nháp
+    source: Đề cương môn học IT013IU, 2026
+```
+
+Hiện mọi mục là **bản nháp** viết từ tên môn (handbook không có mô tả môn); PDF đánh dấu "Bản nháp" cho tới khi đổi `status: official`. Các phần khác của mỗi mục trong PDF (tín chỉ, kỳ học, môn điều kiện, môn được mở khóa) lấy tự động từ `catalog.yaml` và file ngành, không cần viết tay.
+
+### WordPress chạy ở máy để demo
+
+`infra/compose/wordpress.yml` dựng một website WordPress tại http://localhost:8080 và in ra Application Password cho tài khoản `publisher` (cách dùng ghi ở đầu file). CI job `publish-e2e` dựng đúng website này, đăng bài hai lần và kiểm tra: bài thứ hai cập nhật chứ không tạo trùng, bài có link PDF, file trên Media đúng là PDF. Đổi sang website thật của khoa chỉ cần đổi 3 secret `WP_*`.
 
 Chạy thử ở máy, không gửi thật:
 
 ```bash
 python tools/export.py --data data --out site          # mở site/index.html
+python tools/report.py --data data --out site
+python tools/handbook.py --data data --out site        # mở site/handbook/cs.html
+python tools/pdf.py --data data --site site            # site/pdf/cs.pdf, cần Chrome hoặc Chromium
+python tools/wordpress.py --data data --site site --tag cs-2026.3 --dry-run
 python tools/notify.py --program cs --version 2026.1 --subscribers subscribers.yaml --dry-run
 ```
+
+Trên Windows, nếu `pdf.py` không tự tìm thấy Chrome thì đặt `$env:CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"`.
 
 ## Còn thiếu
 

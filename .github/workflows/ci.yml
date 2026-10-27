@@ -49,6 +49,7 @@ jobs:
             curriculum:
               - *shared
               - curriculum/**
+              - infra/compose/wordpress.yml
 
   web:
     needs: changes
@@ -134,6 +135,7 @@ jobs:
           python tools/export.py --data data --out "$RUNNER_TEMP/site"
           python tools/report.py --data data --out "$RUNNER_TEMP/site"
           python tools/notify.py --program cs --version ci --subscribers subscribers.yaml --dry-run
+          python tools/wordpress.py --data data --site "$RUNNER_TEMP/site" --tag cs-ci --dry-run > /dev/null
       - name: Đánh giá tác động so với nhánh gốc
         if: github.event_name == 'pull_request'
         env:
@@ -178,9 +180,70 @@ jobs:
           python tools/policy_check.py --data data --compare
           python tools/policy_check.py --data examples/broken --compare
 
+  publish-e2e:
+    # Chạy thử đầu ra của publish: PDF diễn giải từng môn và đăng bài lên một WordPress thật (Docker).
+    needs: changes
+    if: needs.changes.outputs.curriculum == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: curriculum
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # cần các tag để dựng báo cáo thay đổi
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: curriculum/requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Build trang, báo cáo, PDF
+        run: |
+          TAG=$(git tag --list 'cs-*' --sort=-v:refname | head -1)
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          python tools/export.py --data data --out site
+          python tools/report.py --data data --out site
+          python tools/handbook.py --data data --out site
+          python tools/pdf.py --data data --site site --tag "$TAG"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: curriculum-pdf
+          path: curriculum/site/pdf/
+      - name: Dựng WordPress
+        working-directory: infra/compose
+        run: |
+          docker compose -f wordpress.yml up -d --wait db wordpress
+          echo "WP_APP_PASSWORD=$(docker compose -f wordpress.yml run --rm -T setup | tail -1)" >> "$GITHUB_ENV"
+          for i in $(seq 1 30); do curl -sf -o /dev/null "http://localhost:8080/?rest_route=/" && break; sleep 2; done
+      - name: Đăng lên WordPress hai lần (lần hai phải cập nhật, không tạo bài trùng)
+        env:
+          WP_URL: http://localhost:8080
+          WP_USER: publisher
+        run: |
+          python tools/wordpress.py --data data --site site --tag "$TAG" --out wp1.json
+          python tools/wordpress.py --data data --site site --tag "$TAG" --out wp2.json | tee wp2.log
+          grep -q "bài viết cập nhật" wp2.log
+          python - <<'PY'
+          import json, urllib.request
+          a, b = json.load(open("wp1.json")), json.load(open("wp2.json"))
+          assert a["post_url"] == b["post_url"], (a, b)
+          html = urllib.request.urlopen(b["post_url"]).read().decode()
+          assert "Tải PDF diễn giải từng môn" in html and b["pdf_url"] in html, "bài viết thiếu link PDF"
+          with urllib.request.urlopen(b["pdf_url"]) as r:
+              assert r.read(5) == b"%PDF-", "file trên Media không phải PDF"
+          posts = json.load(urllib.request.urlopen("http://localhost:8080/?rest_route=/wp/v2/posts&per_page=100"))
+          assert len(posts) == 2, f"có {len(posts)} bài (1 bài mẫu Hello world + 1 bài phiên bản)"
+          print("WordPress OK:", b)
+          PY
+      - name: Nhật ký WordPress khi lỗi
+        if: failure()
+        working-directory: infra/compose
+        run: docker compose -f wordpress.yml logs --tail 100
+
   ci-ok:
     if: always()
-    needs: [changes, web, ai, contract, curriculum]
+    needs: [changes, web, ai, contract, curriculum, publish-e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Tổng hợp kết quả

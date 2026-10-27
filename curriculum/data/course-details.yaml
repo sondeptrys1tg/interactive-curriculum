@@ -1,0 +1,316 @@
+# Diễn giải từng môn, dùng để build tài liệu PDF của chương trình (tools/handbook.py).
+# Tách khỏi catalog.yaml: catalog giữ dữ liệu cấu trúc (mã, tín chỉ, quan hệ), file này giữ nội dung mô tả.
+#
+# BẢN NHÁP: handbook 2026-2027 không có mô tả môn, nên mọi mục dưới đây là bản nháp viết từ tên môn
+# (status: draft). Khi có đề cương môn học (syllabus) của khoa thì thay nội dung, ghi nguồn vào
+# source và đổi status thành official. PDF ghi rõ môn nào còn là bản nháp.
+#
+# Mỗi môn:
+#   description  mô tả ngắn
+#   topics       các nội dung chính
+#   status       draft | official
+#   source       nguồn (đề cương, trang handbook...), bắt buộc khi official
+defaults:
+  status: draft
+  source: Bản nháp viết từ tên môn, chờ đề cương chính thức của khoa
+courses:
+  # Toán, Lý
+  MA001IU:
+    description: Giới hạn, đạo hàm và tích phân của hàm một biến cùng các ứng dụng trong khoa học và kỹ thuật.
+    topics: [Giới hạn và liên tục, Đạo hàm và ứng dụng, Tích phân xác định và bất định, Chuỗi số]
+  MA003IU:
+    description: Mở rộng giải tích sang hàm nhiều biến, tích phân bội và phương trình vi phân cơ bản.
+    topics: [Hàm nhiều biến, Đạo hàm riêng, Tích phân bội, Phương trình vi phân]
+  MA033IU:
+    description: Ma trận, không gian vectơ và ánh xạ tuyến tính, nền tảng cho đồ họa, học máy và tối ưu.
+    topics: [Hệ phương trình tuyến tính, Không gian vectơ, Trị riêng và vectơ riêng, Chéo hóa]
+  MA036IU:
+    description: Xác suất, biến ngẫu nhiên và các phương pháp thống kê cơ bản để phân tích dữ liệu.
+    topics: [Xác suất và biến ngẫu nhiên, Phân phối thường gặp, Ước lượng, Kiểm định giả thuyết]
+  PH013IU:
+    description: Cơ học chất điểm và vật rắn, năng lượng và động lượng.
+    topics: [Động học, Định luật Newton, Công và năng lượng, Động lượng]
+  PH015IU:
+    description: Điện học và từ học cho kỹ sư, làm nền cho các môn mạch và thiết bị điện tử.
+    topics: [Điện trường, Mạch điện một chiều, Từ trường, Cảm ứng điện từ]
+  PH016IU:
+    description: Thí nghiệm đi kèm Physics 3, đo đạc và kiểm chứng các hiện tượng điện từ.
+    topics: [Đo đạc và sai số, Mạch điện, Từ trường]
+
+  # Tiếng Anh học thuật
+  EN007IU:
+    description: Kỹ năng viết đoạn văn và bài luận học thuật ngắn bằng tiếng Anh.
+    topics: [Cấu trúc đoạn văn, Bài luận ngắn, Ngữ pháp học thuật]
+  EN008IU:
+    description: Kỹ năng nghe hiểu bài giảng và ghi chú bằng tiếng Anh.
+    topics: [Nghe bài giảng, Ghi chú, Từ vựng học thuật]
+  EN011IU:
+    description: Viết bài luận học thuật dài hơn, trích dẫn và lập luận.
+    topics: [Bài luận lập luận, Trích dẫn nguồn, Biên tập bài viết]
+  EN012IU:
+    description: Thuyết trình và thảo luận học thuật bằng tiếng Anh.
+    topics: [Thuyết trình, Thảo luận nhóm, Phát âm]
+
+  # Chính trị, pháp luật, kỹ năng
+  PE015IU:
+    description: Những nội dung cơ bản của triết học Mác-Lênin.
+    topics: [Chủ nghĩa duy vật biện chứng, Chủ nghĩa duy vật lịch sử]
+  PE016IU:
+    description: Các phạm trù và quy luật kinh tế cơ bản theo kinh tế chính trị Mác-Lênin.
+    topics: [Hàng hóa và thị trường, Giá trị thặng dư, Kinh tế thị trường định hướng xã hội chủ nghĩa]
+  PE017IU:
+    description: Những nội dung cơ bản của chủ nghĩa xã hội khoa học.
+    topics: [Sứ mệnh lịch sử của giai cấp công nhân, Thời kỳ quá độ]
+  PE018IU:
+    description: Quá trình ra đời và lãnh đạo cách mạng của Đảng Cộng sản Việt Nam.
+    topics: [Thành lập Đảng, Các giai đoạn cách mạng, Công cuộc đổi mới]
+  PE019IU:
+    description: Hệ thống quan điểm cơ bản trong tư tưởng Hồ Chí Minh.
+    topics: [Độc lập dân tộc, Xây dựng Đảng và Nhà nước, Đạo đức]
+  PE020IU:
+    description: Đạo đức nghề nghiệp của kỹ sư và các kỹ năng làm việc chuyên nghiệp.
+    topics: [Đạo đức nghề nghiệp, Làm việc nhóm, Giao tiếp kỹ thuật]
+  PE021IU:
+    description: Kiến thức cơ bản về nhà nước và pháp luật Việt Nam.
+    topics: [Nhà nước và pháp luật, Luật dân sự, Luật lao động]
+  PE008IU:
+    description: Kỹ năng phân tích lập luận, đánh giá thông tin và ra quyết định có cơ sở.
+    topics: [Cấu trúc lập luận, Ngụy biện, Đánh giá bằng chứng]
+  PT001IU:
+    description: Giáo dục thể chất phần 1, không tính vào tổng tín chỉ tốt nghiệp.
+    topics: [Thể lực chung]
+  PT002IU:
+    description: Giáo dục thể chất phần 2, không tính vào tổng tín chỉ tốt nghiệp.
+    topics: [Môn thể thao tự chọn]
+
+  # Lập trình và nền tảng
+  IT116IU:
+    description: Lập trình cấu trúc bằng C/C++, môn lập trình đầu tiên của các ngành CNTT.
+    topics: [Biến và kiểu dữ liệu, Điều khiển luồng, Hàm, Mảng và con trỏ]
+  IT149IU:
+    description: Nhập môn lập trình, rèn tư duy giải quyết vấn đề bằng chương trình.
+    topics: [Biến và biểu thức, Điều kiện và vòng lặp, Hàm, Cấu trúc dữ liệu cơ bản]
+  IT069IU:
+    description: Lập trình hướng đối tượng với lớp, kế thừa, đa hình và thiết kế chương trình theo đối tượng.
+    topics: [Lớp và đối tượng, Kế thừa, Đa hình, Xử lý ngoại lệ]
+  IT064IU:
+    description: Tổng quan về máy tính, hệ thống thông tin và các lĩnh vực của ngành.
+    topics: [Phần cứng và phần mềm, Biểu diễn dữ liệu, Mạng và Internet, Nghề nghiệp CNTT]
+  IT153IU:
+    description: Toán rời rạc cho tin học, nền tảng cho thuật toán và lý thuyết tính toán.
+    topics: [Logic và chứng minh, Tập hợp và quan hệ, Tổ hợp, Đồ thị]
+  IT013IU:
+    description: Các cấu trúc dữ liệu và thuật toán cơ bản cùng phân tích độ phức tạp.
+    topics: [Độ phức tạp, Danh sách và cây, Sắp xếp và tìm kiếm, Đồ thị]
+  IT079IU:
+    description: Thiết kế và sử dụng cơ sở dữ liệu quan hệ.
+    topics: [Mô hình thực thể liên kết, Mô hình quan hệ, SQL, Chuẩn hóa]
+  IT089IU:
+    description: Tổ chức và hoạt động bên trong của máy tính.
+    topics: [Tập lệnh, Bộ xử lý, Bộ nhớ và cache, Vào ra]
+  IT091IU:
+    description: Nguyên lý và giao thức của mạng máy tính theo mô hình phân lớp.
+    topics: [Mô hình phân lớp, TCP/IP, Định tuyến, Ứng dụng mạng]
+  IT017IU:
+    description: Nguyên lý hệ điều hành và cách quản lý tài nguyên máy tính.
+    topics: [Tiến trình và luồng, Lập lịch, Quản lý bộ nhớ, Hệ thống tệp]
+  IT090IU:
+    description: Phân tích và thiết kế phần mềm hướng đối tượng bằng UML.
+    topics: [Yêu cầu và ca sử dụng, Biểu đồ UML, Mẫu thiết kế]
+  IT093IU:
+    description: Xây dựng ứng dụng web phía client và server.
+    topics: [HTML, CSS và JavaScript, Lập trình phía server, Cơ sở dữ liệu cho web, Bảo mật web]
+  IT076IU:
+    description: Quy trình và phương pháp phát triển phần mềm theo nhóm.
+    topics: [Quy trình phát triển, Yêu cầu, Kiểm thử, Quản lý dự án phần mềm]
+  IT092IU:
+    description: Các khái niệm và mô hình của ngôn ngữ lập trình.
+    topics: [Cú pháp và ngữ nghĩa, Kiểu dữ liệu, Lập trình hàm, Lập trình logic]
+  IT159IU:
+    description: Các kỹ thuật cơ bản của trí tuệ nhân tạo.
+    topics: [Tìm kiếm, Biểu diễn tri thức, Suy luận, Học máy nhập môn]
+  IT120IU:
+    description: Khởi nghiệp trong lĩnh vực công nghệ, từ ý tưởng đến mô hình kinh doanh.
+    topics: [Ý tưởng và thị trường, Mô hình kinh doanh, Gọi vốn]
+  IT083IU:
+    description: Chuyên đề nghiên cứu một vấn đề của ngành, chuẩn bị cho luận văn.
+    topics: [Tìm hiểu tài liệu, Đề xuất nghiên cứu, Báo cáo]
+  IT177IU:
+    description: Thực tập tại doanh nghiệp, áp dụng kiến thức vào công việc thực tế.
+    topics: [Thực tập doanh nghiệp, Báo cáo thực tập]
+  IT174IU:
+    description: Thực tập kỹ sư tại doanh nghiệp cho các ngành kỹ thuật.
+    topics: [Thực tập doanh nghiệp, Báo cáo thực tập]
+  IT058IU:
+    description: Luận văn tốt nghiệp, giải quyết một vấn đề thực tế hoặc nghiên cứu dưới sự hướng dẫn của giảng viên.
+    topics: [Đề cương, Thực hiện, Bảo vệ luận văn]
+
+  # Kỹ thuật máy tính
+  IT068IU:
+    description: Nguyên lý mạch điện, phân tích mạch một chiều và xoay chiều.
+    topics: [Định luật mạch, Phân tích mạch, Mạch xoay chiều]
+  IT098IU:
+    description: Thí nghiệm đi kèm Principles of Electrical Engineering I.
+    topics: [Đo đạc mạch, Lắp mạch]
+  IT067IU:
+    description: Thiết kế mạch số tổ hợp và tuần tự.
+    topics: [Đại số Boole, Mạch tổ hợp, Flip-flop, Máy trạng thái]
+  IT099IU:
+    description: Thí nghiệm đi kèm Digital Logic Design.
+    topics: [Lắp mạch số, Mô phỏng]
+  IT128IU:
+    description: Kiến trúc và lập trình hệ vi xử lý.
+    topics: [Vi xử lý, Lập trình hợp ngữ, Ngắt, Giao tiếp ngoại vi]
+  IT129IU:
+    description: Thí nghiệm đi kèm Micro-processing Systems.
+    topics: [Lập trình vi xử lý, Giao tiếp ngoại vi]
+  IT105IU:
+    description: Thiết kế hệ thống số bằng ngôn ngữ mô tả phần cứng.
+    topics: [HDL, Thiết kế RTL, FPGA]
+  IT106IU:
+    description: Thí nghiệm đi kèm Digital System Design trên FPGA.
+    topics: [HDL, FPGA]
+  IT115IU:
+    description: Thiết kế hệ thống nhúng kết hợp phần cứng và phần mềm.
+    topics: [Vi điều khiển, Hệ điều hành thời gian thực, Cảm biến]
+  IT127IU:
+    description: Thí nghiệm đi kèm Embedded Systems.
+    topics: [Lập trình vi điều khiển, Cảm biến]
+  IT110IU:
+    description: Khái niệm thiết kế vi mạch tích hợp cỡ lớn.
+    topics: [CMOS, Thiết kế layout, Quy trình thiết kế]
+  IT126IU:
+    description: Thí nghiệm đi kèm Concepts in VLSI Design.
+    topics: [Công cụ thiết kế vi mạch]
+  IT103IU:
+    description: Xử lý tín hiệu số và các bộ lọc.
+    topics: [Lấy mẫu, Biến đổi Fourier, Bộ lọc số]
+  IT074IU:
+    description: Linh kiện điện tử bán dẫn và mạch ứng dụng.
+    topics: [Diode, Transistor, Khuếch đại]
+  IT101IU:
+    description: Thí nghiệm đi kèm Electronics Devices.
+    topics: [Đo đặc tính linh kiện]
+
+  # Mạng, hệ thống, bảo mật
+  IT134IU:
+    description: Thiết kế hệ thống Internet vạn vật từ thiết bị đến nền tảng đám mây.
+    topics: [Thiết bị và cảm biến, Giao thức IoT, Nền tảng IoT]
+  IT096IU:
+    description: Lập trình ứng dụng mạng và phân tán.
+    topics: [Socket, Giao thức ứng dụng, Lập trình đồng thời]
+  IT125IU:
+    description: Quản trị hệ thống và mạng trong doanh nghiệp.
+    topics: [Quản trị Linux/Windows, Dịch vụ mạng, Giám sát hệ thống]
+  IT117IU:
+    description: Các mối đe dọa và biện pháp bảo mật cho hệ thống và mạng.
+    topics: [Mật mã, Tường lửa, Phát hiện xâm nhập]
+  IT139IU:
+    description: Hệ thống tính toán phân tán và khả năng mở rộng.
+    topics: [Hệ phân tán, Đồng bộ, Mở rộng hệ thống]
+  IT164IU:
+    description: Các mô hình và dịch vụ điện toán đám mây.
+    topics: [IaaS, PaaS, SaaS, Ảo hóa, Container]
+  IT147IU:
+    description: Kết hợp ứng dụng di động với dịch vụ đám mây.
+    topics: [Ứng dụng di động, Dịch vụ đám mây, Đồng bộ dữ liệu]
+  IT146IU:
+    description: Mô hình toán học và lý thuyết của mạng máy tính.
+    topics: [Lý thuyết hàng đợi, Mô hình mạng, Hiệu năng]
+  IT165IU:
+    description: Triển khai công nghệ bảo mật trong hệ thống thực tế.
+    topics: [Hạ tầng khóa công khai, Xác thực, Bảo mật ứng dụng]
+  IT140IU:
+    description: Các khái niệm nền tảng về bảo mật dữ liệu.
+    topics: [Bảo mật, toàn vẹn và sẵn sàng, Mật mã cơ bản, Kiểm soát truy cập]
+  IT150IU:
+    description: Công nghệ blockchain và ứng dụng.
+    topics: [Sổ cái phân tán, Cơ chế đồng thuận, Hợp đồng thông minh]
+  IT156IU:
+    description: Phát triển và vận hành phần mềm theo DevOps.
+    topics: [CI/CD, Container, Hạ tầng dưới dạng mã, Giám sát]
+
+  # Khoa học dữ liệu
+  IT135IU:
+    description: Tổng quan quy trình khoa học dữ liệu.
+    topics: [Thu thập dữ liệu, Làm sạch dữ liệu, Phân tích khám phá]
+  IT151IU:
+    description: Các phương pháp thống kê ứng dụng trong phân tích dữ liệu.
+    topics: [Thống kê mô tả, Suy diễn thống kê, Phân tích phương sai]
+  IT138IU:
+    description: Phân tích và trực quan hóa dữ liệu.
+    topics: [Biểu đồ, Dashboard, Kể chuyện bằng dữ liệu]
+  IT176IU:
+    description: Thống kê dưới góc nhìn thuật toán và tính toán.
+    topics: [Mô phỏng, Bootstrap, Phương pháp Monte Carlo]
+  IT136IU:
+    description: Mô hình hồi quy và ứng dụng.
+    topics: [Hồi quy tuyến tính, Hồi quy logistic, Chọn mô hình]
+  IT137IU:
+    description: Kỹ thuật phân tích dữ liệu thực tế.
+    topics: [Xử lý dữ liệu, Phân tích khám phá, Báo cáo]
+  IT172IU:
+    description: Các thuật toán học máy có giám sát và không giám sát.
+    topics: [Hồi quy và phân loại, Phân cụm, Đánh giá mô hình]
+  IT160IU:
+    description: Khai phá tri thức từ dữ liệu lớn.
+    topics: [Luật kết hợp, Phân lớp, Phân cụm]
+  IT173IU:
+    description: Phân tích dữ liệu lớn với các nền tảng phân tán.
+    topics: [Hadoop, Spark, Xử lý luồng]
+  IT157IU:
+    description: Mạng nơ-ron sâu và ứng dụng.
+    topics: [Mạng nơ-ron, CNN, RNN, Huấn luyện mô hình]
+  IT169IU:
+    description: Phân tích và dự báo chuỗi thời gian.
+    topics: [Xu hướng và mùa vụ, ARIMA, Dự báo]
+  IT170IU:
+    description: Xử lý ngôn ngữ tự nhiên.
+    topics: [Biểu diễn văn bản, Mô hình ngôn ngữ, Phân loại văn bản]
+  IT163IU:
+    description: Bài toán tối ưu và ứng dụng.
+    topics: [Quy hoạch tuyến tính, Tối ưu phi tuyến, Thuật toán tối ưu]
+  IT130IU:
+    description: Xử lý và phân tích ảnh số.
+    topics: [Lọc ảnh, Phân đoạn, Trích chọn đặc trưng]
+
+  # Công nghệ phần mềm, hệ thống thông tin
+  IT114IU:
+    description: Kiến trúc phần mềm và các mẫu kiến trúc.
+    topics: [Mẫu kiến trúc, Microservices, Đánh giá kiến trúc]
+  IT166IU:
+    description: Đảm bảo chất lượng, kiểm chứng và thẩm định phần mềm.
+    topics: [Kiểm thử, Kiểm chứng, Đo lường chất lượng]
+  IT056IU:
+    description: Quản lý dự án công nghệ thông tin.
+    topics: [Lập kế hoạch, Ước lượng, Quản lý rủi ro]
+  IT094IU:
+    description: Quản lý hệ thống thông tin trong tổ chức.
+    topics: [Hệ thống thông tin doanh nghiệp, Chiến lược CNTT, Quản trị dữ liệu]
+  IT144IU:
+    description: Phân tích và mô hình hóa quy trình nghiệp vụ.
+    topics: [BPMN, Phân tích quy trình, Cải tiến quy trình]
+  IT145IU:
+    description: Hệ hỗ trợ ra quyết định.
+    topics: [Mô hình ra quyết định, Kho dữ liệu, Phân tích đa tiêu chí]
+  IT133IU:
+    description: Phát triển ứng dụng trên thiết bị di động.
+    topics: [Giao diện di động, Vòng đời ứng dụng, Lưu trữ và mạng]
+  IT167IU:
+    description: Phát triển trò chơi.
+    topics: [Game engine, Đồ họa và vật lý, Thiết kế game]
+  IT175IU:
+    description: Thiết kế trải nghiệm người dùng.
+    topics: [Nghiên cứu người dùng, Thiết kế tương tác, Đánh giá khả dụng]
+  IT158IU:
+    description: Thiết kế và đánh giá giao diện người dùng.
+    topics: [Nguyên tắc thiết kế, Prototype, Đánh giá giao diện]
+  IT044IU:
+    description: Tương tác người và máy.
+    topics: [Yếu tố con người, Thiết kế tương tác, Đánh giá]
+  IT024IU:
+    description: Đồ họa máy tính.
+    topics: [Phép biến đổi, Dựng hình, Chiếu sáng, OpenGL]
+  IT131IU:
+    description: Các mô hình lý thuyết của tính toán.
+    topics: [Ôtômat hữu hạn, Văn phạm, Máy Turing, Tính khả quyết]
