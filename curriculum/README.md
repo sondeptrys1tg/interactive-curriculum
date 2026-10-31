@@ -14,7 +14,7 @@ data/programs/cs.yaml         Computer Science (130 tín chỉ)
 data/programs/ce.yaml         IT - Computer Engineering (150 tín chỉ)
 data/programs/ne.yaml         IT - Networking Engineering (150 tín chỉ)
 data/programs/ds.yaml         Data Science (128 tín chỉ)
-data/course-details.yaml      DIỄN GIẢI TỪNG MÔN (mô tả, nội dung chính) để in vào PDF; tự sửa ở đây
+data/course-details.yaml      ĐỀ CƯƠNG TỪNG MÔN (mô tả, mục tiêu, CLO, nội dung, đánh giá, tài liệu) để in vào PDF; tự sửa ở đây
 examples/broken/              ví dụ cố tình sai để demo CI chặn publish
 tools/validate.py             kiểm tra toàn bộ dữ liệu
 tools/diff.py                 so sánh 2 phiên bản để ra changelog và danh sách môn bị ảnh hưởng
@@ -24,7 +24,8 @@ tools/policy_check.py         chạy bộ luật Rego, cùng đầu vào và đ�
 tools/report.py               báo cáo thay đổi mỗi lần phát hành: trang web, JSON, GitHub Release notes
 tools/fault_injection.py      thí nghiệm tiêm lỗi: đo tỉ lệ bắt lỗi, báo nhầm, độ khớp Python ↔ Rego
 tools/export.py               build trang web + JSON để deploy lên GitHub Pages
-tools/handbook.py             tài liệu chương trình có diễn giải từng môn (HTML để in)
+tools/import_syllabus.py      nạp đề cương môn từ Program Specification của khoa (bản văn bản của PDF)
+tools/handbook.py             tài liệu chương trình theo mẫu Program Specification, mỗi môn một trang COURSE SYLLABUS
 tools/pdf.py                  in tài liệu và báo cáo thay đổi ra PDF bằng Chrome headless
 tools/wordpress.py            đăng bài viết + PDF + trang chương trình lên website WordPress (REST API)
 tools/notify.py               gửi thông báo Teams, Telegram, Zalo, email cho sinh viên bị ảnh hưởng
@@ -177,20 +178,31 @@ git tag cs-2026.1 && git push origin cs-2026.1
 - **Người nhận:** `subscribers.yaml` là dữ liệu giả lập (email `example.com`) cho tới khi app có kế hoạch học thật. Khi demo, đổi email thành của nhóm.
 - **Zalo:** code đã có nhưng mới thử với máy chủ giả lập, chưa thử với Official Account thật.
 
-### Diễn giải từng môn (tự sửa)
+### Đề cương từng môn (tự sửa)
 
 Nội dung in vào PDF nằm trong `data/course-details.yaml`, mỗi môn một mục theo mã môn:
 
 ```yaml
 courses:
   IT013IU:
-    description: Các cấu trúc dữ liệu và thuật toán cơ bản cùng phân tích độ phức tạp.
-    topics: [Độ phức tạp, Danh sách và cây, Sắp xếp và tìm kiếm, Đồ thị]
-    status: official                       # bỏ dòng này thì là bản nháp
-    source: Đề cương môn học IT013IU, 2026
+    description: This subject introduces students to basic data structures and algorithms   # Course designation
+    objectives: Introduction to data structures and algorithms, ...                          # Course objectives
+    outcomes: [Understand basic data structures and algorithms, ...]                         # CLO
+    topics: [Arrays, Complexity, Sorting, ...]                                               # Content
+    prerequisites_text: Object-Oriented Programming     # ghi nguyên văn từ đề cương, chỉ để hiển thị
+    assessment: Short-answer questions                  # Examination forms
+    reading: [Goodrich & Tamassia, Data Structures and Algorithms in Java, ...]
+    status: official                                    # bỏ dòng này thì PDF ghi "Bản nháp"
+    source: Đề cương IT013 (Algorithms and Data Structure), CS Program Specification CS - Full
 ```
 
-Hiện mọi mục là **bản nháp** viết từ tên môn (handbook không có mô tả môn); PDF đánh dấu "Bản nháp" cho tới khi đổi `status: official`. Các phần khác của mỗi mục trong PDF (tín chỉ, kỳ học, môn điều kiện, môn được mở khóa) lấy tự động từ `catalog.yaml` và file ngành, không cần viết tay.
+59 môn được nạp từ đề cương trong Program Specification CS (09/2022) và IT (07/2022) bằng:
+
+```bash
+python tools/import_syllabus.py "CS Program Specification.txt" "IT Program Specification.txt"
+```
+
+36 môn còn lại (phần lớn là môn của DS, môn chính trị, thể chất) chưa có đề cương nên vẫn là bản nháp. Chạy lại công cụ với file đề cương mới thì các mục `status: official` có `source` khác "Đề cương" (do người sửa tay) được giữ nguyên. Quan hệ môn chính thức vẫn lấy từ file ngành (handbook 2026); điều kiện ghi trong đề cương chỉ được in kèm để đối chiếu.
 
 ### WordPress chạy ở máy để demo
 
