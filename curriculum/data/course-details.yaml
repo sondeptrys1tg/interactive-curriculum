@@ -1,316 +1,2146 @@
 # Diễn giải từng môn, dùng để build tài liệu PDF của chương trình (tools/handbook.py).
 # Tách khỏi catalog.yaml: catalog giữ dữ liệu cấu trúc (mã, tín chỉ, quan hệ), file này giữ nội dung mô tả.
 #
-# BẢN NHÁP: handbook 2026-2027 không có mô tả môn, nên mọi mục dưới đây là bản nháp viết từ tên môn
-# (status: draft). Khi có đề cương môn học (syllabus) của khoa thì thay nội dung, ghi nguồn vào
-# source và đổi status thành official. PDF ghi rõ môn nào còn là bản nháp.
+# Nguồn: 59 môn nạp từ đề cương (COURSE SYLLABUS) trong CS Program Specification 09/2022 và IT Program
+# Specification 07/2022 bằng tools/import_syllabus.py (status: official). Các môn còn lại chưa có đề cương
+# nên là bản nháp viết từ tên môn (status: draft); PDF ghi rõ môn nào còn là bản nháp. Có thể sửa tay
+# bất kỳ mục nào; sửa xong nên đổi source để lần nạp lại không ghi đè.
 #
 # Mỗi môn:
-#   description  mô tả ngắn
-#   topics       các nội dung chính
+#   description         mô tả ngắn (Course designation)
+#   objectives          mục tiêu môn học
+#   outcomes            chuẩn đầu ra (CLO)
+#   topics              các nội dung chính (Content)
+#   prerequisites_text  điều kiện ghi trong đề cương, chỉ để hiển thị (quan hệ thật nằm trong file ngành)
+#   assessment          hình thức đánh giá
+#   reading             tài liệu tham khảo
 #   status       draft | official
 #   source       nguồn (đề cương, trang handbook...), bắt buộc khi official
 defaults:
   status: draft
   source: Bản nháp viết từ tên môn, chờ đề cương chính thức của khoa
 courses:
-  # Toán, Lý
   MA001IU:
-    description: Giới hạn, đạo hàm và tích phân của hàm một biến cùng các ứng dụng trong khoa học và kỹ thuật.
-    topics: [Giới hạn và liên tục, Đạo hàm và ứng dụng, Tích phân xác định và bất định, Chuỗi số]
+    description: 'This course equip students with basic concepts of calculus: limits, continuity, differentiation,
+      and integration. Applications of these concepts are extensively discussed.'
+    objectives: 1. To provide students with the main ideas and techniques of calculus. These include limits, continuity,
+      differentiation, and integration. 2. To introduce practical applications of these ideas and techniques, through
+      practical examples taken from many areas of engineering, business, and life sciences. 3. To develop skills
+      in mathematical modelling and problem solving, ability to think logically, and adapt these skilss creatively
+      to new situations
+    outcomes:
+    - Have basic knowledge of limits and derivatives
+    - Have basic knowledge of definite/indefinite integrals
+    - Can compute often used limits, can define and compute derivatives
+    - Can compute standard types of integrals. Use integrals in practical situations
+    - Confident when dealing with derivatives and integrals. Comfortable with using derivatives and integrals in
+      practical situations.
+    topics:
+    - Functions and Graphs, Inverse Functions, Exponential and Logarithmic Functions
+    - Parametric Curves, Limit. One-sided Limits, Laws of Limits
+    - Evaluating Limits. The Squeeze Theorem. Continuity. The Intermediate Value Theorem
+    - Tangent Lines and Velocity Problems. Rates of Change, Derivative
+    - Higher-Order Derivatives, Rules of Differentiation. Rates of Change in the Natural and Social Sciences
+    - Implicit Differentiation, Differentiation of Inverse Functions,
+    - Logarithmic Differentiation, Linear Approximations. Differentials
+    - Related Rates, Maxima and Minima. Critical Point, The Mean Value Theorem
+    - The First and Second Derivative Test, Concavity. Shapes of Curves, Curve Sketching
+    - Indeterminate Forms and l’Hôpital’s Rules, Maxima and Minima Problems, Newton’s Method
+    - Anti-derivatives and Indefinite Integrals, The Definite Integral
+    - Properties of the Definite Integral. The Fundamental Theorem of Calculus, Integration by Substitution
+    - Integration by Parts, Partial Fractions, Numerical Integration,
+    - Improper Integrals, Areas between Curves Areas Enclosed by Parametric Curves
+    - Volumes, Arc Length, Applications to Engineering, Economics and Science
+    assessment: Written examination
+    reading:
+    - J. Stewart, Calculus, Thomson Learning, 7 th edition, 2012.
+    source: Đề cương MA001IU (Calculus 1), CS Program Specification CS - Full
+    status: official
   MA003IU:
-    description: Mở rộng giải tích sang hàm nhiều biến, tích phân bội và phương trình vi phân cơ bản.
-    topics: [Hàm nhiều biến, Đạo hàm riêng, Tích phân bội, Phương trình vi phân]
+    description: This course is a continuation of Calculus 1. Its aim to equip student with basis concepts of sequence,
+      series, vector functions, functions of several variables, multiple integrals and their applications
+    objectives: 1. To provide students with the main ideas and techniques of calculus. These include sequences,
+      series, functions of several variables, optimal problems, multiple integrals, vector calculus. 2. To introduce
+      practical applications of these ideas and techniques, through practical examples taken from many areas of
+      engineering, business, and life sciences. 3. To develop skills in mathematical modelling and problem solving,
+      ability to think logically, and adapt these skills creatively to new situations
+    outcomes:
+    - Have basic knowledge of series, functions of several variables, mupliple integrals
+    - Have basic knowledge of vector calculus
+    - Can compute partial derivatives, multiple integral
+    - Can show the convergence of a sequence and a series and u, se power series to simplify computation. Can show
+      the optimal problem using partial derivaties, can find the volume of an object in higher dimension by using
+      the multiple integrals
+    - Confident when dealing with partial derivaties, multiple integrals. Comfortable with using partial derivatives
+      and multiple integrals in practical situations.
+    topics:
+    - Sequences and Convergence
+    - Series
+    - Tests for Convergence
+    - Power series
+    - Representations of Functions as Power series
+    - Taylor and Maclaurin series
+    - Vector Functions and Space Curves, Limit and continuity of vector functions
+    - Derivatives and Integrals of vector functions, Length of space curves
+    - Functions of Several Variables, Limits and Continuity
+    - Partial Derivatives, Tangent Plane and Linear Approximations
+    - Chain Rules, Directional Derivatives and Gradient
+    - Maximum and Minimum Values of Functions of two variables
+    - Lagrange Multipliers and Applications
+    - Double Integrals in Rectangles, Iterated Integrals
+    - Double, Triple Integrals in General regions and Applications
+    prerequisites_text: Calculus 1
+    assessment: Written examination
+    reading:
+    - J. Stewart, Calculus, Thomson Learning, 7 th edition, 2012.
+    source: Đề cương MA003IU (Calculus 2), CS Program Specification CS - Full
+    status: official
   MA033IU:
     description: Ma trận, không gian vectơ và ánh xạ tuyến tính, nền tảng cho đồ họa, học máy và tối ưu.
-    topics: [Hệ phương trình tuyến tính, Không gian vectơ, Trị riêng và vectơ riêng, Chéo hóa]
+    topics:
+    - Hệ phương trình tuyến tính
+    - Không gian vectơ
+    - Trị riêng và vectơ riêng
+    - Chéo hóa
   MA036IU:
     description: Xác suất, biến ngẫu nhiên và các phương pháp thống kê cơ bản để phân tích dữ liệu.
-    topics: [Xác suất và biến ngẫu nhiên, Phân phối thường gặp, Ước lượng, Kiểm định giả thuyết]
+    topics:
+    - Xác suất và biến ngẫu nhiên
+    - Phân phối thường gặp
+    - Ước lượng
+    - Kiểm định giả thuyết
   PH013IU:
-    description: Cơ học chất điểm và vật rắn, năng lượng và động lượng.
-    topics: [Động học, Định luật Newton, Công và năng lượng, Động lượng]
+    description: 'This subject will provide an introduction to mechanics including: concepts and principles of kinetics,
+      dynamics, energetics of motion of a particle and a rigid body.'
+    objectives: 'This course will provide students with: 1. The basic knowledge of general Mechanics Physics 2.
+      Skills to solve problems in engineering environment by applying both theoretical and experimental techniques
+      3. Understanding and skills needed to use physical laws governing real process and to solve them in the engineering
+      environment 4. Confidence and fluency in discussing physics in English.'
+    outcomes:
+    - An ability to understand of basic knowledge of law of conservations and dynamics of rigid body.
+    - An ability to analysis and design a problem in science and engineering
+    - An ability in applying knowledge of physics
+    - An ability to communicate effectively in writing manner
+    topics:
+    - 'Chapter 1: Bases of Kinematics'
+    - 'Chapter 2: The Law of Motion'
+    - 'Chapter 3: Work and Mechanical Energy'
+    - 'Chapter 4: Linear Momentum and Collisions'
+    - 'Chapter 5: Rotation of a Rigid Object About a Fixed Axis'
+    - 'Chapter 6: Equilibrium and Elasticity'
+    - 'Chapter 7: Universal Gravitation'
+    assessment: Short-answer questions
+    reading:
+    - Halliday D., Resnick R. and Walker, J. (2011) Fundamentals of Physics, 9th edition, John Willey and Sons,
+      Inc.
+    - Alonso M. and Finn E.J. (1992) Physics, Addison-Wesley Publishing Company.
+    - 'Hecht, E. (2000) Physics: Calculus, 2 nd edition, Brooks/Cole.'
+    - Faughn/Serway (2006) Serway’s College Physics, Thomson Brooks/Cole.
+    source: Đề cương PH013IU (Physics 1 (General Mechanics)), CS Program Specification CS - Full
+    status: official
   PH015IU:
-    description: Điện học và từ học cho kỹ sư, làm nền cho các môn mạch và thiết bị điện tử.
-    topics: [Điện trường, Mạch điện một chiều, Từ trường, Cảm ứng điện từ]
+    description: This subject will provide a basic knowledge of electricity and magnetism.
+    objectives: 'This course will provide students with: 1. The basic knowledge of electricity and magnetism such
+      as electric charge, electric potential, magnetic fields, electromagnetic waves, etc. 2. Skills to solve problems
+      in engineering environment by applying both theoretical and experimental techniques. 3. Understanding and
+      skills needed to use physical laws governing real process and to solve them in the engineering environment.
+      4. Confidence and fluency in discussing physics in English.'
+    outcomes:
+    - An ability to understand basic knowledge of electricity and magnetism such as electric charge, electric potential,
+      magnetic fields, electromagnetic waves.
+    - Examine problem solving in engineering environment
+    - Understand and acquire skills needed to use physical laws governing real process and to solve them in the
+      engineering environment
+    - Develop confidence and fluency in discussing physics in English
+    topics:
+    - 'Chapter 1: Electric Fields'
+    - 'Chapter 2: Electric Potential and Capacitance'
+    - 'Chapter 3: Current and Resistance. Direct Current Circuits'
+    - 'Chapter 4: Magnetism'
+    - 'Chapter 5: Electromagnetic Induction'
+    - 'Chapter 6: Electromagnetic Oscillations and Alternating Current'
+    - 'Chapter 7: Maxwell’s Equation and Electromagnetic Waves'
+    prerequisites_text: Physics 1
+    assessment: Short-answer questions
+    reading:
+    - Halliday D., Resnick R. and Walker, J. (2011) Fundamentals of Physics, 9th edition, John Willey and Sons,
+      Inc.
+    - Alonso M. and Finn E.J. (1992) Physics, Addison-Wesley Publishing Company.
+    - 'Hecht, E. (2000) Physics: Calculus, 2 nd edition, Brooks/Cole.'
+    - Faughn/Serway (2006) Serway’s College Physics, Thomson Brooks/Cole.
+    source: Đề cương PH015IU (Physics 3 (Electricity and Magnetism)), CS Program Specification CS - Full
+    status: official
   PH016IU:
     description: Thí nghiệm đi kèm Physics 3, đo đạc và kiểm chứng các hiện tượng điện từ.
-    topics: [Đo đạc và sai số, Mạch điện, Từ trường]
-
-  # Tiếng Anh học thuật
+    topics:
+    - Đo đạc và sai số
+    - Mạch điện
+    - Từ trường
   EN007IU:
-    description: Kỹ năng viết đoạn văn và bài luận học thuật ngắn bằng tiếng Anh.
-    topics: [Cấu trúc đoạn văn, Bài luận ngắn, Ngữ pháp học thuật]
+    description: This course provides students with comprehensive instructions and practice in essay writing, including
+      transforming ideas into different functions of writing such as process, cause-effect, comparison-contrast,
+      and argumentative essays.
+    objectives: Throughout the whole course, students are required to read university-level texts to develop the
+      ability to read critically and to respond accurately, coherently and academically in writing. Through providing
+      them with crucial writing skills such as brainstorming, paraphrasing, idea developing, revising, and editing,
+      this course prepares the students for research paper writing in the next level of AE2 writing.
+    outcomes:
+    - Understand and follow different steps in the writing process to produce a complete essay
+    - Employ different methods to improve their writing such as peer feedback and teacher comments
+    - Read critically, analyze and annotate an academic text
+    - Use different functions of writing to successfully communicate their purposes to the audience (describe a
+      process, discuss the causes and effects, compare and contrast, make arguments, paraphrase and summarize)
+    - Reason around ethical issues in writing academic essays and avoid committing plagiarism
+    topics:
+    - The process of Academic Writing
+    - Using Outside Sources
+    - From Paragraph to Essay
+    - Process Essays
+    - Cause/Effect Essays
+    - Comparison/ Contrast Essays
+    - Argumentative Essays
+    - Summarizing
+    - Review & Correction
+    prerequisites_text: 'Students must fulfil ONE of the following requirements to attend this course: • hold TOEFL
+      iBT certificate with score ≥ 61 • hold IELTS certificate with score ≥ 5.5 • have completed IE2 course'
+    assessment: Essay writing
+    reading:
+    - 'Oshima, A., & Hogue, A. (2017). Longman Academic Writing Series, Level 4: Essays (5th ed.).New Jersey, NJ:
+      Pearson Longman.'
+    - 'Oshima, A., & Hogue, A. (2006). Longman Academic Writing Series, Level 4: Essays (4th ed.).New Jersey, NJ:
+      Pearson Longman.'
+    source: Đề cương EN007IU (Writing AE1 (Academic Writing)), CS Program Specification CS - Full
+    status: official
   EN008IU:
-    description: Kỹ năng nghe hiểu bài giảng và ghi chú bằng tiếng Anh.
-    topics: [Nghe bài giảng, Ghi chú, Từ vựng học thuật]
+    description: The course is designed to prepare students for effective listening and note-taking skills, so that
+      they can pursue the courses in their majors without considerable difficulty. The course is therefore lecture-based
+      in that the teaching and learning procedure is built up on lectures on a variety of topics such as business,
+      science, and humanities.
+    objectives: 'There are a number of objectives embedded in various teaching activities in Listening AE1 course:
+      Pre-listening activities: aim to activate students’ current knowledge of the topic, and to provide them with
+      lecture language and effective strategies in listening and note-taking to prepare themselves for the coming
+      lecture. These activities include reading (this can be done before class meetings), discussing and reviewing
+      what they have learned from the reading. While-listening and post-listening activities: aim to enable students
+      to put their newly activated knowledge and acquired strategies into work by taking notes on the lecture, using
+      the outline given by the teacher or prepared by themselves. They are later on asked to assess their understanding
+      based on their notes and discuss them with their classmates. Finally, as an optional activity, depending on
+      time and students’ needs, students are asked to summarize the lecture. Follow-up activities: students are
+      required to discuss the lecture topic and to prepare arguments for or against the topic in the debate. The
+      purpose is to enhance students’ comprehension of the lecture, and to allow them to put their acquired academic
+      language into practice, and to experience the atmosphere of a university lecture class.'
+    outcomes:
+    - Remember different strategies and techniques in listening to academic lectures and taking notes.
+    - Improve their specialized knowledge of academic lectures
+    - Respond to academic lectures with appropriate strategies
+    - Communicate effectively with their classmates and professors.
+    - Respond to academic lectures with confidence
+    topics:
+    - Orientation & Introduction of strategies and techniques in note-taking
+    - 'Chapter 1: New Trends in Marketing Research'
+    - 'Chapter 2: Business Ethics'
+    - 'Chapter 3: Trends in Children’s Media Use'
+    - 'Chapter 4: The Changing Music Industry'
+    - 'Chapter 5: The Placebo Effect'
+    - Midterm Sample Test & Review
+    - 'Chapter 6: Intelligent Machines'
+    - 'Chapter 7: Sibling Relationships'
+    - 'Chapter 8: Multiple Intelligences'
+    - 'Chapter 9: The Art of Graffiti'
+    - Final Sample Test & Review
+    prerequisites_text: 'Students must fulfil ONE of the following requirements to attend this course: • hold TOEFL
+      iBT certificate with score ≥ 61 • hold IELTS certificate with score ≥ 5.5 • complete IE2 course'
+    assessment: 'Paper and pen tests: Correct the mistakes, Fill in the blanks, Write short answers, Write a summary
+      paragraph.'
+    reading:
+    - Frazie, L., & Leeming, S. (2013). Lecture ready
+    - 'Oxford: Oxford University Press.References:'
+    - Frazie, L., & Leeming, S. (2013). Lecture ready 1,
+    - 'Oxford: Oxford University Press.'
+    source: Đề cương EN008IU (Listening AE1 (Listening & Note-takingg)), CS Program Specification CS - Full
+    status: official
   EN011IU:
-    description: Viết bài luận học thuật dài hơn, trích dẫn và lập luận.
-    topics: [Bài luận lập luận, Trích dẫn nguồn, Biên tập bài viết]
+    description: This course introduces basic concepts in research paper writing, especially the role of generalizations,
+      definitions, classifications, and the structure of a research paper to students who attend English- medium
+      college or university. It also provides them with methods of developing and presenting an argument, a comparison
+      or a contrast.
+    objectives: 'Students are required to work on the tasks selected to maximize their exposure to written communication
+      and are expected to become competent writers in the particular genre: the research paper. As writing is part
+      of an integrated skill of reading and writing where reading serves as input to trigger writing, this course
+      is designed to familiarize non-native students with academic literature in their major study by having them
+      read and critically respond to texts of a variety of topics ranging from natural sciences such as biology
+      to social sciences and humanities like education, linguistics and psychology.'
+    outcomes:
+    - Understand the structure of a research paper and employ appropriate academic language in writing a research
+      paper
+    - Read critically, analyze, and annotate academic articles and journals
+    - Employ the research writing skills obtained to work on their own paper in their major study.
+    - Reason around ethical issues in writing research paper and avoid committing plagiarism
+    topics:
+    - 'Unit 1: The Academic Writing Process Introduction'
+    - 'Unit 2: Researching and Writing'
+    - 'Unit 3: Fundamentals & Feedback'
+    - 'Unit 4: Definitions, Vocabulary & Clarity'
+    - 'Unit 5: Generalizations, Facts and Honesty'
+    - 'Unit 6: Seeing Ideas and Sharing Texts'
+    - 'Unit 7: Description, Methods & Reality'
+    - 'Unit 8: Results, Discussion & Relevance'
+    - 'Unit 9: The Whole Academic Text'
+    - 'Unit 10: Creating the Whole Text'
+    - Course Review
+    prerequisites_text: Students must complete Writing AE1 course
+    assessment: Essay writing
+    reading:
+    - 'Hamp-Lyons, L., & Heasley, B. (2006). Study Writing. Cambridge, UK: Cambridge University Press'
+    - Articles and Essays taken from The Allyn and Bacon Guide to Writing by Ramage et al (2009),Pearson Longman.
+    - 'Cormack, J. & Slaught, J. (2009). English for academic study: Extended writing and research skills.Cambridge:
+      Cambridge University Press. Garnet Education'
+    - 'Folse, K. S. & Pugh, T. (2010). Great writing 5: Greater essays. Boston: Heinle, Cengage Learning.'
+    - 'Keezer, S. (Ed.) (2003). Write your research report: A real-time guide. New Jersey: PearsonLearning Group.'
+    - 'Kumar, R. (2019). Research methodology: A step-by-step guide for beginners. Sage Publications'
+    source: Đề cương EN011IU (Writing AE2 (Research Paper Writing)), CS Program Specification CS - Full
+    status: official
   EN012IU:
-    description: Thuyết trình và thảo luận học thuật bằng tiếng Anh.
-    topics: [Thuyết trình, Thảo luận nhóm, Phát âm]
-
-  # Chính trị, pháp luật, kỹ năng
+    description: Giving presentations today becomes a vital skill for students to succeed not only in university
+      but also at work in the future. Speaking AE2, therefore, provides students with the knowledge and skills needed
+      to deliver effective presentations (informative and persuasive presentations).
+    objectives: 'Speaking AE2 aims at introducing an training students many aspects of giving a presentation: building
+      up confidence, preparing and planning, using the appropriate language, applying effective visual aids, applying
+      delivery techniques, dealing with questions and responding, performing body language, and so on.'
+    outcomes:
+    - 'Understand many aspects of giving a presentation: building up confidence, preparing and planning, using the
+      appropriate language, applying effective visual aids, applying delivery techniques, dealing with questions
+      and responding, performing body language'
+    - Prepare and deliver effective, formal, structured presentations that are appropriate to the specific environment
+      and audience.
+    - Deliver both informative and persuasive speech with confidence
+    topics:
+    - Orientation & Introduction Needs analysis
+    - Building up confidence
+    - The first few minutes
+    - Organizing what you want to say
+    - Summarizing and concluding
+    - Using equipment
+    - 'Delivery techniques: Putting it all together'
+    - Group presentations for the instructor’s evaluation and advice
+    - Introduction to persuasive speeches
+    - Methods of persuasion
+    - Maintaining interest
+    - Dealing with problems and questions
+    - Body language
+    - Individual presentations for the instructor’s evaluation and advice
+    prerequisites_text: Students must complete AE1 courses
+    assessment: Oral Presentations
+    reading:
+    - 'Lowe, S, & Pile, L. (2010). Presenting. Singapore: Cengage Learning'
+    - 'Comfort, J. (1997). Effective presentations. Oxford: Oxford University Press'
+    - 'Lucas, S. (2014). The art of public speaking (12th edition). New York: McGraw-HillEducation.'
+    - Harrington, D., & Lebeau, C. (2009). Speaking of speech. Macmillan
+    source: Đề cương EN012IU (Speaking AE2 (Effective Presentations)), CS Program Specification CS - Full
+    status: official
   PE015IU:
     description: Những nội dung cơ bản của triết học Mác-Lênin.
-    topics: [Chủ nghĩa duy vật biện chứng, Chủ nghĩa duy vật lịch sử]
+    topics:
+    - Chủ nghĩa duy vật biện chứng
+    - Chủ nghĩa duy vật lịch sử
   PE016IU:
     description: Các phạm trù và quy luật kinh tế cơ bản theo kinh tế chính trị Mác-Lênin.
-    topics: [Hàng hóa và thị trường, Giá trị thặng dư, Kinh tế thị trường định hướng xã hội chủ nghĩa]
+    topics:
+    - Hàng hóa và thị trường
+    - Giá trị thặng dư
+    - Kinh tế thị trường định hướng xã hội chủ nghĩa
   PE017IU:
     description: Những nội dung cơ bản của chủ nghĩa xã hội khoa học.
-    topics: [Sứ mệnh lịch sử của giai cấp công nhân, Thời kỳ quá độ]
+    topics:
+    - Sứ mệnh lịch sử của giai cấp công nhân
+    - Thời kỳ quá độ
   PE018IU:
     description: Quá trình ra đời và lãnh đạo cách mạng của Đảng Cộng sản Việt Nam.
-    topics: [Thành lập Đảng, Các giai đoạn cách mạng, Công cuộc đổi mới]
+    topics:
+    - Thành lập Đảng
+    - Các giai đoạn cách mạng
+    - Công cuộc đổi mới
   PE019IU:
     description: Hệ thống quan điểm cơ bản trong tư tưởng Hồ Chí Minh.
-    topics: [Độc lập dân tộc, Xây dựng Đảng và Nhà nước, Đạo đức]
+    topics:
+    - Độc lập dân tộc
+    - Xây dựng Đảng và Nhà nước
+    - Đạo đức
   PE020IU:
-    description: Đạo đức nghề nghiệp của kỹ sư và các kỹ năng làm việc chuyên nghiệp.
-    topics: [Đạo đức nghề nghiệp, Làm việc nhóm, Giao tiếp kỹ thuật]
+    description: This course is designed to introduce engineering students to the concepts, theory and practice
+      of engineering ethics.
+    objectives: This course is designed to introduce engineering students to the concepts, theory and practice of
+      engineering ethics. It will allow students to explore the relationship between ethics and engineering and
+      apply classical moral theory and decision making to engineering issues encountered in academic and professional
+      careers. Our society places a great deal of responsibility on its professionals and requires that they conduct
+      themselves in a manner fitting to the place of prominence accorded to them by the community. Studying and
+      understanding professional ethics is as much a part of your development as an engineer as is the study of
+      higher order mathematics You must be able to broaden your mind and be open to society's ever changing fact
+      that you may not always agree; therefore, we will be working in teams on majority of the character. It is
+      important that you learn to share ideas and concepts regardless of the assignments in this course.
+    outcomes:
+    - Understanding of intellectual property, copyright, and fair use of copyrighted materials and research data,
+      and follows behaviour consistent with academic integrity and social responsibility.
+    - Be able to integrate professional ethics and equity to issues encountered during engineering practice.
+    - Be able to analyze social, environment, legal aspects, safety and sustainability issues of engineering activities.
+    assessment: Multiple-choice questions, short-answer questions
+    source: Đề cương PE020 (Engineering Ethics and Professional Skills), IT Program Specification IT - Full
+    status: official
   PE021IU:
     description: Kiến thức cơ bản về nhà nước và pháp luật Việt Nam.
-    topics: [Nhà nước và pháp luật, Luật dân sự, Luật lao động]
+    topics:
+    - Nhà nước và pháp luật
+    - Luật dân sự
+    - Luật lao động
   PE008IU:
-    description: Kỹ năng phân tích lập luận, đánh giá thông tin và ra quyết định có cơ sở.
-    topics: [Cấu trúc lập luận, Ngụy biện, Đánh giá bằng chứng]
+    description: This course provides the nature and techniques of thought as a basis for our claims, beliefs, and
+      attitudes about the world. The course also explores the process in which people develop their claims and support
+      their beliefs. Specifically, the course includes the theory and practice of presenting arguments in oral and
+      written forms, making deductive and inductive arguments, evaluating the validity or strength of arguments,
+      detecting fallacies in arguments, and refuting fallacious arguments. Resources for the reasoning process include
+      hypothetical and real-life situations in various fields of natural sciences, social sciences, and humanities.
+    objectives: This course will enable students to ● develop the habits of assessing and defending the reasonableness
+      of their beliefs and values as well as those of others ● appreciate the importance of looking at an issue
+      from a variety of perspectives ● apply critical thinking skills in both public and personal settings
+    outcomes:
+    - Know the general concepts and standards of critical thinking; and comprehend the disadvantages of barriers
+      to critical thinking in various contexts
+    - Know the elements of an argument and two patterns of reasoning
+    - Know the fallacies of relevance and insufficient evidence in arguments
+    - Construct and evaluate deductive and inductive arguments in spoken and written forms
+    - Test the validity of deductive arguments using Venn diagram and truth tables
+    - Analyze and standardize arguments
+    - Evaluate truth claims and refute arguments
+    - Analyze weaknesses in inductive arguments to strengthen them
+    - Defend personal/group beliefs with good arguments and in appropriate manners (project presentations)
+    topics:
+    - Introduction to Critical thinking
+    - Recognizing arguments
+    - Basic logical concepts
+    - A little categorical logic
+    - A little propositional logic
+    - Logical fallacies I
+    - Logical fallacies II
+    - Review for Midterm test
+    - Analyzing arguments
+    - Evaluating arguments and truth claims
+    - Inductive reasoning
+    - 'Project: Group presentation'
+    - Review for Final Exam
+    assessment: 40 multiple-choice questions for the midterm and final exams and group presentations for the final
+      project
+    reading:
+    - 'Bassham, Irwin, Nardone, and Wallace, Critical Thinking: A Student''s Introduction, 6 th edition, McGraw-Hill
+      Education, 2020.'
+    - Moore, B.N. et al. (2009). Critical Thinking, 9th ed. McGraw-Hill
+    - Patrick J. Hurley (2012). A Concise Introduction to Logic (11th ed.), Wadsworth, Cengage Learning + Relevant
+      web resources
+    source: Đề cương PE008IU (Critical Thinking), CS Program Specification CS - Full
+    status: official
   PT001IU:
     description: Giáo dục thể chất phần 1, không tính vào tổng tín chỉ tốt nghiệp.
-    topics: [Thể lực chung]
+    topics:
+    - Thể lực chung
   PT002IU:
     description: Giáo dục thể chất phần 2, không tính vào tổng tín chỉ tốt nghiệp.
-    topics: [Môn thể thao tự chọn]
-
-  # Lập trình và nền tảng
+    topics:
+    - Môn thể thao tự chọn
   IT116IU:
-    description: Lập trình cấu trúc bằng C/C++, môn lập trình đầu tiên của các ngành CNTT.
-    topics: [Biến và kiểu dữ liệu, Điều khiển luồng, Hàm, Mảng và con trỏ]
+    description: Learning the basics of programming
+    objectives: This course concentrates on learning the basics of programming languages which are the foundations
+      for further studies in IT. The course enables students to get familiar with C programming language. The course
+      covers all basic C data structures, control flows, simple data structures as well as other advanced topics
+      which include pointers, bit operators, file processing, dynamic data types.
+    outcomes:
+    - Understand programming languages and applications, how applications work
+    - Understand basic data structure and control flow of C programming language
+    - Able to write applications using C   Knowledge 1 Skill 2, 3
+    topics:
+    - Introduction to Computer and Programming Language
+    - Introduction to C Programming Language
+    - C Basic Data Types
+    - 'Control Flow: Branching statements'
+    - 'Control Flow: Iteration'
+    - Functions
+    - Array
+    - Pointers
+    - String
+    - File Processing
+    - Dynamic Memory Allocation
+    - Struct, Union
+    - Bitwise Operation
+    - Linked list, Stack, Queue
+    - Binary tree
+    assessment: Short-answer questions, Programming exercises
+    reading:
+    - Paul Deitel, C How to Program 8th, 2016
+    source: Đề cương IT116 (C/C++ Programming), CS Program Specification CS - Full
+    status: official
   IT149IU:
     description: Nhập môn lập trình, rèn tư duy giải quyết vấn đề bằng chương trình.
-    topics: [Biến và biểu thức, Điều kiện và vòng lặp, Hàm, Cấu trúc dữ liệu cơ bản]
+    topics:
+    - Biến và biểu thức
+    - Điều kiện và vòng lặp
+    - Hàm
+    - Cấu trúc dữ liệu cơ bản
   IT069IU:
-    description: Lập trình hướng đối tượng với lớp, kế thừa, đa hình và thiết kế chương trình theo đối tượng.
-    topics: [Lớp và đối tượng, Kế thừa, Đa hình, Xử lý ngoại lệ]
+    description: This subject introduces students to the object-oriented programming from basic notions to professional
+      principles for designing an object-oriented software.
+    objectives: Introduction to object-oriented programming and design. Topics include core terminologies and basic
+      design principles of object-oriented programming such as classes, objects, abstraction, encapsulation, inheritance,
+      polymorphism, the SOLID design principles, and design patterns
+    outcomes:
+    - Explain and use concepts in object-oriented programming including classes, objects, abstraction, encapsulation,
+      inheritance, and polymorphism.
+    - Implement an object-oriented solution in JAVA programming language.
+    - Analyze design principles and design patterns in object-oriented programing
+    topics:
+    - Introduction to Java
+    - Introduction to Object-Oriented Programming
+    - Classes and Objects
+    - Inheritance and composition
+    - Polymorphism
+    - Design with interfaces and abstract classes
+    - Building Objects
+    - Exception handling
+    - Generic classes and methods
+    - Introduction to SOLID principles Single responsibility principle
+    - Open/closed principle 1
+    - Lisko substitution principle 1
+    - Interface segregation principle 1
+    - Dependency inversion principle 1
+    - Reusing Designs Through Design Patterns
+    prerequisites_text: 'Prerequisite course of OOP: C/C++ Programming'
+    assessment: Short-answer questions
+    reading:
+    - Paul J. Deitel (Author), Harvey Deitel (Author), Java How To Program, 11th Edition, Prentice Hall, 2017
+    - Matt Weisfeld, The Object-Oriented Thought Process, 3rd Edition, Addison-Wesley, 2009
+    - 'Erich Gamma, Richard Helm, Ralph Johnson and John Vlissides, Design Patterns: Elements of Reusable Object-Oriented
+      Software, Addison-Wesley Professional, 1994'
+    - 'Eric Freeman, Bert Bates, Kathy Sierra and Elisabeth Robson, Head First Design Patterns: A Brain-Friendly
+      Guide, O''Reilly Media, 2004'
+    source: Đề cương IT069 (Object-Oriented Programming), CS Program Specification CS - Full
+    status: official
   IT064IU:
-    description: Tổng quan về máy tính, hệ thống thông tin và các lĩnh vực của ngành.
-    topics: [Phần cứng và phần mềm, Biểu diễn dữ liệu, Mạng và Internet, Nghề nghiệp CNTT]
+    description: This course introduces students to a broad knowledge of the computer science and information technology
+      fields. Topics covered will include basic computer concepts, components of computer hardware and operating
+      systems software as well as data and telecommunications systems. Students can use the knowledge they've gained
+      to strengthen their future-oriented job.
+    objectives: This course is to provide fundamentals and basic concepts of computer science and engineering, basics
+      of Computing such as basic concepts, models, trends in industry. Introduction to majors and curricula, career
+      path of all majors in computing, career orientation, job requirements and career opportunities in industry
+      are also included in this course.
+    outcomes:
+    - '- Demonstrate an in-depth understanding of fundamental knowledge and history of computing, all career paths
+      in computing and learning methodologies in university.'
+    - '- Describe basic hardware and software concepts and basic computing terminologies'
+    - '- Make a plan for his/her own future career and his/her works'
+    - '- Seek information from Internet and manage his/her information.'
+    - '- Follow the discussions of instructors and classmates.'
+    topics:
+    - The Overall Picture
+    - Data and Information
+    - Hardware
+    - Algorithm and Programming Language
+    - Operating System
+    - Networking
+    - Information System and Application
+    - Majors and Curriculum, Career Paths and Orientation Careers at a Hardware, Network and Software Company
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - 'Nell Dale and John Lewis, “Computer science: Illuminated”, 7th Edition, Jones & Bartlett Learning Publisher,
+      ISBN-13 978-1284155617, 2019.'
+    - 'J. Glenn Brookshear, “Computer Science: An Overview”, 12th Edition, Pearson Publisher, ISBN-13 978-0133760064,
+      2014.'
+    - 'Peter Wentworth, Jeffrey Elkner, "How to Think Like a Computer Scientist: Learning with Python 3 Documentation",
+      3rd Edition, Allen B. Downey and Chris Meyers, Green Tea Press Publisher, ISBN-13 978-0971677500, 2020.'
+    source: Đề cương IT064 (Introduction to Computing), CS Program Specification CS - Full
+    status: official
   IT153IU:
-    description: Toán rời rạc cho tin học, nền tảng cho thuật toán và lý thuyết tính toán.
-    topics: [Logic và chứng minh, Tập hợp và quan hệ, Tổ hợp, Đồ thị]
+    description: The course provides students the ability to reason and think mathematically and logically; and
+      apply this ability to analyze and solve discrete practical problems in Computer Science and IT.
+    objectives: This course provides students the based knowledge of discrete mathematics. To develop the ability
+      to reason and think mathematically and logically; and to apply this ability to analyzing and solving discrete
+      practical problems in computer science. This is an application-oriented course based upon the study of events
+      that occur in small, or discrete in computer science, segments in business, industry, government and the digital
+      areas. Students will be introduced to the mathematical tools of logic and set theory, counting, number theory,
+      and graph theory. Practical applications will be introduced throughout the course
+    outcomes:
+    - Understand and apply count/enumerate objects in a systematic way.
+    - Understand mathematical reasoning in order to read, comprehend and construct mathematical arguments; Understand
+      to work with discrete structures and practical problems in computer science and IT
+    - Apply algorithm thinking and modeling; Apply knowledge in computer science for problems solving
+    - Have a sense of preparation of good mathematical knowledges to approach and solve problems in computer science
+      and information technology.
+    topics:
+    - 'Week 1: Course syllabus and introduction; Logic and propositions'
+    - 'Week 2: Logic and propositions'
+    - 'Week 3: Propositional Equivalences; predicates and quantifiers'
+    - 'Week 4: Nested Quantifiers and Methods of Proof'
+    - 'Week 5: Induction and recursion'
+    - 'Week 6&7: Number of theory'
+    - 'Week 8: Counting: part 1, 2; midterm review'
+    - 'Week 9: Counting: part 3'
+    - 'Week 10: Advanced counting'
+    - 'Week 11: Boolean algebras'
+    - 'Week 12: Graph theory'
+    - 'Week 13: Optimal problem solving on graphs'
+    - 'Week 14: Introduction and application of tree'
+    - 'Week 15: Search on tree; review for final exam'
+    prerequisites_text: C/C++ Programming Calculus 1, 2
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - Kenneth H. Rosen, Discrete Mathematics and Its Applications 8th edition, 2019.
+    - Oscar Levin, Discrete mathematics An Open Introduction. 3rd edition, 2019.
+    - 'Vietnamese book: N.V.Sinh, T.M.Hà, N.T.T.Sang, N.M.Quân, “Nền tảng Toán học trong Công nghệ Thông tin”, NXB
+      - Đại học Quốc gia TPHCM, ISBN: 978-604-73-6518-0, 2018.'
+    source: Đề cương IT153 (Discrete Mathematics), CS Program Specification CS - Full
+    status: official
   IT013IU:
-    description: Các cấu trúc dữ liệu và thuật toán cơ bản cùng phân tích độ phức tạp.
-    topics: [Độ phức tạp, Danh sách và cây, Sắp xếp và tìm kiếm, Đồ thị]
+    description: This subject introduces students to basic data structures and algorithms
+    objectives: Introduction to data structures and algorithms, including their design, analysis, and implementation.
+    outcomes:
+    - Understand basic data structures and algorithms
+    - Analyze and evaluate data structures and algorithms.
+    - Design algorithms and select data structures for real world applications.
+    topics:
+    - Review OOP & Java
+    - Arrays
+    - Complexity
+    - Sorting
+    - Queue, Stack
+    - List
+    - Recursion
+    - Advanced Sorting
+    - Binary Tree
+    - Hash Table
+    - Graphs
+    - Algorithms on graphs
+    prerequisites_text: Object-Oriented Programming
+    assessment: Short-answer questions
+    reading:
+    - Michael T. Goodrich and Roberto Tamassia, Data Structures and Algorithms in Java 6th, 2014
+    - Cormen, Thomas H., et al. Introduction to algorithms. MIT press, 2009.
+    - Lafore, Robert. Data structures and algorithms in Java. Sams publishing, 2017.
+    source: Đề cương IT013 (Algorithms and Data Structure), CS Program Specification CS - Full
+    status: official
   IT079IU:
-    description: Thiết kế và sử dụng cơ sở dữ liệu quan hệ.
-    topics: [Mô hình thực thể liên kết, Mô hình quan hệ, SQL, Chuẩn hóa]
+    description: This course focuses on the design and implementation of database management systems
+    objectives: This subject introduces the students to basic database design and implementation concepts. Database
+      design techniques, including relational design and E-R analysis, are presented. Database queries using SQL
+      are covered in lectures and supported by practical exercises.
+    outcomes:
+    - Produce an (Extended) Entity-Relationship (E-R) model from specifications.
+    - Apply data normalization principles to transforming an ER model into a database schema.
+    - Construct efficient SQL queries to retrieve and manipulate data as required.
+    topics:
+    - Introduction to Database Systems
+    - Relational Model and Relational Algebra
+    - Structured Query Language
+    - (Extended) Entity Relationship Model
+    - Relational Database Design
+    - Normalization
+    - Advanced SQL
+    - Review
+    prerequisites_text: IT116IU (C Programming)
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - Abraham Silberschatz, Henry F. Korth, S. Sudarshan, Database System Concept 7th, 2020
+    - Jeffrey A. Hoffer, Ramesh Venkataraman, Heikki Topi, Modern Database Management 13th, 2019
+    - Ramez Elmasri, Shamkant Navathe, Fundamentals of Database Systems 7th, 2016
+    source: Đề cương IT079 (Principles of Database Management), CS Program Specification CS - Full
+    status: official
   IT089IU:
-    description: Tổ chức và hoạt động bên trong của máy tính.
-    topics: [Tập lệnh, Bộ xử lý, Bộ nhớ và cache, Vào ra]
+    description: This course introduces the principles of computer organization and the basic computer architecture.
+    objectives: This course provides students the principles of computer architecture and organization. It covers
+      the subjects on assembly language and machine code, computer arithmetic and ALU design, computer performance,
+      datapath and control, pipelining, memory hierarchy, I/O devices, multi-processor architectures, and mobile
+      and multi-core processors.
+    outcomes:
+    - Understand the principles of computer architecture and the interfaces between its hardware and software components
+    - Understand computer arithmetic (both integer and floating point), datapath, control , pipelining, pipeline
+      hazards and their remedies, computer buses and I/O peripherals, and multiprocessor architecture
+    - Create assembly programs and their machine code equivalent
+    - Analyze the performance of computer
+    - Analyze computer memory and its organization, especially the interaction between cache and main memory.
+    topics:
+    - History of computers, relations of software and hardware components
+    - Assembly language instructions
+    - Computer arithmetic principles and hardware design
+    - Computer performance
+    - Datapath and its control
+    - Microprocessor pipelining
+    - Memory hierarchy
+    - I/O devices and buses
+    - Multiprocessor
+    prerequisites_text: Digital Logic Design
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - David A. Patterson and John L. Hennessy, Computer Organization and Design 5th, 2013
+    source: Đề cương IT089 (Computer Architecture), CS Program Specification CS - Full
+    status: official
   IT091IU:
-    description: Nguyên lý và giao thức của mạng máy tính theo mô hình phân lớp.
-    topics: [Mô hình phân lớp, TCP/IP, Định tuyến, Ứng dụng mạng]
+    description: This subject covers the fundamental knowledge of computer networks
+    objectives: This course covers the fundamental knowledge of computer networks such as OSI, TCP/IP models, network
+      architectures, LAN, WAN, the typical network protocols. The students will also study to design, implement
+      and monitor a small / medium scale network.
+    outcomes:
+    - Analyze the components, architecture, and protocols in computer networks
+    - Apply the theory in designing a small/medium computer networks
+    - Show the ability to work in teams
+    topics:
+    - Introduction of computer networks
+    - 'Network applications: HTTP, FTP, DNS, SMTP'
+    - 'Transport layer: congestion control, TCP, UDP'
+    - IP addressing, CIDR, VLSM
+    - 'Network layer: routing algorithms, routing protocols'
+    - Datalink layer and physical layer
+    - Wireless and mobile networks
+    - Some advanced topics in contemporary networks
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - 'J. F. Kurose and K. W. Ross, Computer Networking: A Top Down Approach 7th, 2014'
+    source: Đề cương IT091 (Computer Networks), CS Program Specification CS - Full
+    status: official
   IT017IU:
-    description: Nguyên lý hệ điều hành và cách quản lý tài nguyên máy tính.
-    topics: [Tiến trình và luồng, Lập lịch, Quản lý bộ nhớ, Hệ thống tệp]
+    description: This course covers fundamental concepts of operating systems including scheduling, virtual memory
+      and file systems.
+    objectives: This course presents the theory, design, implementation, and analysis of computer operating systems.
+      Through classroom lectures, labs, projects and exercises, students learn the fundamentals of concurrency and
+      process management, inter-process communication and synchronization, memory management, job scheduling algorithms,
+      input/output management, file systems, security in operating systems. Course labs use the C/C++ language and
+      include the design and implementation of portions of an operating system.
+    outcomes:
+    - Understand processes and process management
+    - Understand synchronization and communication
+    - Understand memory management
+    - Given a scheduling algorithm, determine timeline of actions
+    - Understand internals of file system
+    - Design and implement portions of an operating system
+    topics:
+    - Introduction, processes, process management
+    - Threads
+    - Inter-process communication (IPC) and synchronization, deadlocks
+    - Memory management
+    - process scheduling
+    - Input/output and disk management
+    - File systems
+    - Security in operating systems
+    - Embedded operating systems
+    - Distributed system issues
+    prerequisites_text: Algorithms and Data Structure Computer Architecture
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - 'W. Stallin, Operating Systems: Internals and design principles 7th,'
+    - A.S. Tanenbaum, Modern Operating Systems 3rd, 2008
+    source: Đề cương IT017 (Operating Systems), CS Program Specification CS - Full
+    status: official
   IT090IU:
-    description: Phân tích và thiết kế phần mềm hướng đối tượng bằng UML.
-    topics: [Yêu cầu và ca sử dụng, Biểu đồ UML, Mẫu thiết kế]
+    description: This course helps students learn about system life cycle development and the knowledge and skills
+      required to develop object-oriented system.
+    objectives: The course tries to solve the following questions• What are design approaches other than object-oriented
+      design? What is object-oriented design? • What is a good design? How do you differentiate between a good and
+      a bad design? What are the important characteristics of a good design?
+    outcomes:
+    - Identify client needs based on a written or verbal specification
+    - Know how analyze and design a system with object-oriented concepts and design patterns
+    - Know how to work in team effectively;   Knowledge 1, 2 Skill 1, 3 Attitude 3
+    topics:
+    - Software development life cycle
+    - Requirements gathering techniques
+    - Analyze client’s requirements
+    - Design and implementation the system
+    - Design patterns
+    prerequisites_text: Object-Oriented Programming
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - Craig Larman, Applying UML and Patterns - An introduction to Object-Oriented Analysis And Design 3rd, 2004
+    source: Đề cương IT090 (Object-oriented analysis and design), CS Program Specification CS - Full
+    status: official
   IT093IU:
-    description: Xây dựng ứng dụng web phía client và server.
-    topics: [HTML, CSS và JavaScript, Lập trình phía server, Cơ sở dữ liệu cho web, Bảo mật web]
+    description: This subject introduces to students the development of web application. How to design and program
+      a web-app in practice based on the tools, techniques and web frameworks
+    objectives: This course provides students the fundamentals of web design and web programming. It provide the
+      concepts and models of HTML, Java Server Page, Java Bean, MVC model, Java utilities and development environments,
+      extended Java frameworks, several new frameworks with different programming languages. To develop skills in
+      understanding and evaluating web-based systems, as well as to develop skills in designing and developing web-based
+      applications.
+    outcomes:
+    - Understand web design, web programming concepts and models.
+    - Apply to design and develop static/dynamic web application with HTML, Java Server Pages, Java Bean, extended
+      Java and other frameworks based on the MVC model.
+    - Apply knowledge and ability to manage and use Java, XML utilities and IDE for developing web applications
+      with DBMS.
+    - work in group, communication, interaction and responsible within a team.
+    topics:
+    - 'Week 1: Introduction to the course and HTML'
+    - 'Week 2: Advanced HTML and CSS'
+    - 'Week 3: Introduction to J2EE and new frameworks in web application'
+    - 'Week 4 : Servlet'
+    - 'Week 5: Java server page and JDBC'
+    - 'Week 6: Java Bean and MVC'
+    - 'Week 7: Web state, session, cookies & midterm review'
+    - 'Week 8: Java Script, APIs and Libraries'
+    - 'Week 9&10: Node JS Framework'
+    - 'Week 11: Graphical models on the webpage, web multimedia and web 360'
+    - 'Week 12&13: XML & XSLT'
+    - 'Week 14: Ajax framework'
+    - 'Week 15: the existing web frameworks & final review'
+    prerequisites_text: Object-Oriented Programming Principles of Database Management
+    assessment: Multiple-choice questions, short-answer questions and programming
+    reading:
+    - 'Dave Wolf and A.J. Henley. “Java EE Web Application Primer Building Bullhorn: A Messaging App with JSP, Servlets,
+      JavaScript, Bootstrap and Oracle”, 2017.'
+    - Prem Kumar Karunakaran. “Java Web Application Development”, second edition, 2020.
+    - Laura Ubelhor and Christian Hur. “Developing Business Application for the Web With HTML, CSS, JSP, PHP, ASP.NET
+      and JavaScript”, 2017.
+    - 'Refer VN book: N.V.Sinh, N.T.T.Sang, T.M.Hà “Xây dựng ứng dụng Web cho Thương mại điện tử trên Netbeans”,
+      Nhà xuất bản Xây dựng'
+    source: Đề cương IT093 (Web Application Development), CS Program Specification CS - Full
+    status: official
   IT076IU:
-    description: Quy trình và phương pháp phát triển phần mềm theo nhóm.
-    topics: [Quy trình phát triển, Yêu cầu, Kiểm thử, Quản lý dự án phần mềm]
+    description: This course focuses on the design of software by implementing significant projects in teams
+    objectives: This course provides students the fundamentals of software engineering concepts, methodologies,
+      and processes. It covers the subjects on software process models, agile development methodologies, requirements
+      engineering and analysis models, software design and implementation methods, test strategies, and software
+      evolution. Students apply contemporary agile requirements analysis, planning, architecture, design, implementation
+      and testing practices to software engineering project work in small teams.
+    outcomes:
+    - Describe the implement of software development process.
+    - Apply the principles and methods of software engineering in practice.
+    - Practice teamwork skills in a software engineering project.
+    topics:
+    - Software development in practice
+    - Beginning a project
+    - Requirements 7
+    - The user experience 4
+    - System design
+    - Program development 7
+    - Reliability and testing
+    - The business of software development 4
+    - Review
+    prerequisites_text: IT069IU (Object-Oriented Programming)
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - Ian Sommerville, Software Engineering 10th, 2019.
+    - Hyrum Wright, Titus Winters, and Tom Manshreck. Software Engineering at Google, 2020
+    - 'Hans van Vliet, Software Engineering: Principles and Practice 3rd, 2008'
+    source: Đề cương IT076 (Software Engineering), CS Program Specification CS - Full
+    status: official
   IT092IU:
-    description: Các khái niệm và mô hình của ngôn ngữ lập trình.
-    topics: [Cú pháp và ngữ nghĩa, Kiểu dữ liệu, Lập trình hàm, Lập trình logic]
+    description: This course provides students the important principles of programming languages.
+    objectives: 'This course helps students: Learn important principles of programming languages; Learn basic components
+      of programming languages; Learn programming language paradigms; Improve programming and software engineering
+      skills'
+    outcomes:
+    - Understand a wide range of programming paradigms
+    - Understand how different programming languages evolved
+    - Understand the differences in problem domains and language suitability
+    - Understand the basic features of programming language translation
+    - Understand implementation techniques for selected language constructs   Knowledge 1,2,3,4,5 Skill 2
+    topics:
+    - Preliminaries
+    - Evolution of the Major Programmin Languages
+    - Functional Programming Languages
+    - Software processes Describing Syntax and Semantics
+    - Lexical and Syntax Analytics
+    - Names, Bindings, Type Checking, and Scopes
+    - Data Types
+    - Expressions and Assignment Statement
+    - Logic Programming Languages
+    - Statement-Level Control Structures
+    - Subprograms
+    - Implement Subprograms
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - Robert W. Sebesta, Concepts of programming languages 10th,
+    - Terrence W.Pratt and Marvin V. Zelkowitz, Programming Languages - Design and Implementation 4th, 2011
+    source: Đề cương IT092 (Principles of Programming Languages), CS Program Specification CS - Full
+    status: official
   IT159IU:
-    description: Các kỹ thuật cơ bản của trí tuệ nhân tạo.
-    topics: [Tìm kiếm, Biểu diễn tri thức, Suy luận, Học máy nhập môn]
+    description: This subject introduces the students to the principles and fundamental algorithms of Artificial
+      Intelligence, the use cases and the related processes in Artificial Intelligence.
+    objectives: This course introduces students to the basic knowledge on Artificial Intelligence. Artificial intelligence
+      (AI) is a research field that studies how to realize the intelligent human behaviors on a computer. The ultimate
+      goal of AI is to make a computer that can learn, plan, and solve problems autonomously. In this course, student
+      will learn the foundational principles and practice implementing some of these applications including representation,
+      problem solving, and learning methods of artificial intelligence. Accordingly, students should be able to
+      develop intelligent systems by assembling solutions to concrete computational problems; understand the role
+      of knowledge representation, problem solving, and learning in intelligent-system engineering; and appreciate
+      the role of problem solving, vision, and language in understanding human intelligence from a computational
+      perspective.
+    outcomes:
+    - Apply knowledge of AI techniques and synthesize solutions to the discipline and ability to develop a range
+      of typical applications using artificial intelligence methods
+    - Represent knowledge corresponding to practical problems, design, implement, and evaluate a computer-based
+      system, process, component, or program to meet desired needs by properly using classical search algorithms,
+      including breadth-first, depth-first, A*, and heuristic search
+    - 'Produce intelligent applications of machine learning with statistical learning methods (Naive Bayes), supervised
+      and unsupervised learning models: decision tree, neural networks, single-layer (perceptron) and multilayer
+      networks'
+    - Communicate effectively with a range of audiences, ability to use current techniques, skills, and tools necessary
+      for computing practice, ability to apply mathematical foundations, algorithmic principles, and computer science
+      theory in the modeling and design of computer-based systems in a way that demonstrates comprehension of the
+      trade-offs involved in design choices and ability to apply design and development principles in the construction
+      of software systems of varying complexity
+    topics:
+    - Introduction and Intelligent Agents
+    - 'States and Searching: Uninformed Search'
+    - 'States and Searching: Informed and More Sophisticated Search'
+    - 'Features and Constraints: Constraint Satisfaction Problems'
+    - Reasoning Under Uncertainty:; Random Variables and Events; Joint and Marginal Distributions; Conditional Distribution;
+      Product Rule, Chain Rule, Bayes’ Rule; Inference
+    - 'Reasoning Under Uncertainty: Naïve Bayes Classifier'
+    - 'Supervised Learning: Neural Networks'
+    - 'Supervised Learning: Support Vector Machine'
+    - 'Supervised Learning: Support Vector Machine in Mathematics'
+    - 'Beyond Supervised Learning: Kernels and Clustering'
+    - Gaussian Mixture Model and Expectation-Maximization Algorithm
+    prerequisites_text: Object-Oriented Programming Algorithms and Data Structures Discrete Mathematics Probability,
+      Statistic & Random Process
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - 'Stuart Russell and Peter Norvig, “Artificial Intelligence: A Modern Approach”, Fourth Edition, 2020.'
+    - 'David L. Poole and Alan K. Mackworth, “Artificial Intelligence: Foundations of Computational Agents”, Second
+      Edition, 2017.'
+    source: Đề cương IT159 (Artificial Intelligence), CS Program Specification CS - Full
+    status: official
   IT120IU:
-    description: Khởi nghiệp trong lĩnh vực công nghệ, từ ý tưởng đến mô hình kinh doanh.
-    topics: [Ý tưởng và thị trường, Mô hình kinh doanh, Gọi vốn]
+    description: An introduction to the creative and innovative managerial practices of successful entrepreneurship.
+    objectives: This course reviews the significant economic and social contributions entrepreneurs provide to society,
+      the intense lifestyle commitment, and the skills necessary for entrepreneurial success. It explores how to
+      identify and develop solutions to the most common leadership and personal challenges faced by entrepreneurs
+      when starting new ventures or launching new products. It also promotes a deeper understanding of what is required
+      to be a successful entrepreneur, highlights the skills and tools necessary to start a new business and explores
+      alternatives to common pitfalls.This course applies entrepreneurial marketing approaches used by successful
+      entrepreneurs. These include utilizing industry sector trends, identifying emerging customer niches, developing
+      new products/services, using guerilla marketing strategies, and Internet and social marketing strategies.
+      It emphasizes importance of managing cash flows, ratio analysis, pro forma development, and the basics of
+      deal structure and harvesting a business venture. Students will identify and interpret sources of information
+      from company financial reports, financial publications, industry benchmarks, the media, and web sites.An introduction
+      to the process of researching, writing, and presenting a business plan. Students identify and screen ideas
+      using a business feasibility study that describes the product features, market opportunity, customer profile,
+      sales forecast, competitive advantage, and profit potential. Following a successful feasibility study, students
+      may use business plan software as each develops their own complete business plan.
+    outcomes:
+    - Understand entrepreneurial processes
+    - Apply new technology to boost business performance
+    - Manage marketing strategy and financial statements in a enterprise;   Knowledge 1, 2, 3 Skill 1, 3 Attitude
+      3
+    topics:
+    - Entrepreneurship, Creativity and Innovation
+    - Creative Problem Solving Model
+    - Develop a Product. Generate Ideas and Protect Inventions
+    - Marketing Strategies
+    - Finance and Accounting
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - Duening & Hisrich & Lechter, Technology Entrepreneurship 2nd,
+    source: Đề cương IT120 (Entrepreneurship), CS Program Specification CS - Full
+    status: official
   IT083IU:
-    description: Chuyên đề nghiên cứu một vấn đề của ngành, chuẩn bị cho luận văn.
-    topics: [Tìm hiểu tài liệu, Đề xuất nghiên cứu, Báo cáo]
+    description: This course helps students to do a research topic and prepare for a thesis
+    objectives: Students are advised to select a subject under the guidance of a faculty member. Project content
+      might be a research topic or building a new application that underlies the graduation thesis. Research topics
+      include fields of academic program that are academic or practical.
+    outcomes:
+    - Research a specific topic in the field.
+    - Design the model or system architecture of the application product
+    - Have a good preparation to develop and improve the product in the thesis.
+    topics:
+    - Find out/define a topic of the subject
+    - Review and evaluate existing issues/problems
+    - Research and propose some solutions
+    - Deploy some main functions or new features for the product project
+    - Testing and evaluating solutions or products
+    - Write a report
+    prerequisites_text: Required number of credits, Internship
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - Related works and books
+    source: Đề cương IT083 (Special Study of the Field), CS Program Specification CS - Full
+    status: official
   IT177IU:
     description: Thực tập tại doanh nghiệp, áp dụng kiến thức vào công việc thực tế.
-    topics: [Thực tập doanh nghiệp, Báo cáo thực tập]
+    topics:
+    - Thực tập doanh nghiệp
+    - Báo cáo thực tập
   IT174IU:
     description: Thực tập kỹ sư tại doanh nghiệp cho các ngành kỹ thuật.
-    topics: [Thực tập doanh nghiệp, Báo cáo thực tập]
+    topics:
+    - Thực tập doanh nghiệp
+    - Báo cáo thực tập
   IT058IU:
-    description: Luận văn tốt nghiệp, giải quyết một vấn đề thực tế hoặc nghiên cứu dưới sự hướng dẫn của giảng viên.
-    topics: [Đề cương, Thực hiện, Bảo vệ luận văn]
-
-  # Kỹ thuật máy tính
+    description: This course evaluates students obtained knowledges to complete the academic program.
+    objectives: Dissertations are industrial projects designed to ensure that students have mastered their subjects
+      in the program. All projects are based on "real projects" provided by the industry to students to develop
+      skills and apply knowledge gained from all courses throughout the program. Students will work independently
+      to develop requirements, design, implement and provide solutions to business problems. Students can follow
+      any appropriate process model, must self-manage the project, follow all appropriate project management techniques.
+      The success of the project is largely determined by whether the student adequately solves the client's problem.
+      Students will provide the final product with all artifacts that match the process model being used (e.g. project
+      plan, technical requirements, system architecture, design documentation, test plan, source code and installed
+      software products).
+    outcomes:
+    - Research a specific topic in the field.
+    - Design the model or system architecture of the application product
+    - Hard work to develop and finish the product of the thesis.
+    topics:
+    - Find out the thesis topic
+    - Review and evaluate existing issues
+    - Research and propose some solutions
+    - Deploy the thesis product
+    - Testing and evaluating solutions or products
+    - Thesis defense
+    prerequisites_text: Required number of credits Special Study of the Field
+    assessment: Multiple-choice questions, short-answer questions
+    source: Đề cương IT058 (Thesis), CS Program Specification CS - Full
+    status: official
   IT068IU:
-    description: Nguyên lý mạch điện, phân tích mạch một chiều và xoay chiều.
-    topics: [Định luật mạch, Phân tích mạch, Mạch xoay chiều]
+    description: This subject covers the fundamental knowledge of electrical engineering
+    objectives: 'This course covers the following topics: Circuit elements; Independent sources; Dependent sources;
+      Circuit analysis in DC and AC steady state; Operational amplifiers; Power Computations; Two-port circuits;
+      Balanced three-phase circuits. Special seminar(s).'
+    outcomes:
+    - Understand how to use electric equipment, meters, multi-meters, power supplies, oscilloscopes and counters;
+      To study the behavior of some specified circuits.
+    - Apply critical and analytic thinking to the principles of electrical engineering process
+    - Analyze and evaluate creative thinking in the design of electrical engineering solutions
+    - Have an opportunity to exam case studies to understand the professional and ethical responsibility as an engineer.
+    topics:
+    - 'Introduction to EE051IU: Circuit variables'
+    - Simple resistive circuits
+    - Techniques of circuit analysis
+    - The operational amplifier
+    - Inductance, capacitance and mutual inductance
+    - Sinusoidal steady-state analysis
+    - Sinusoidal steady-state power calculations
+    - Two-port circuits
+    - 'Balanced three-phase circuits: three-phase voltage sources, analysis of the wye-wye and wye- delta circuit,
+      power calculation and measurements'
+    - 'Response of first-order RL and RC circuit: natural and step responses, sequential switching and unbounded
+      response'
+    - 'Introduction to Laplace transform: definition, step and impulse functions, functional and operational transform,
+      inverse transform, poles and zeros, initial and final value theorems'
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - J. W. Nilsson and S. A. Riedel, Electric Circuits 9th, 2011
+    - R. C. Dorf and J. A. Svoboda, Introduction to Electric Circuits 9th, 2014
+    source: Đề cương IT068 (Principles of Electrical Engineering I), IT Program Specification IT - Full
+    status: official
   IT098IU:
-    description: Thí nghiệm đi kèm Principles of Electrical Engineering I.
-    topics: [Đo đạc mạch, Lắp mạch]
+    description: This subject covers the fundamental knowledge of electrical engineering laboratory
+    objectives: This course helps students to understand better the course Principles of Electrical Engineering
+      I. Experimental exercises in use of laboratory instruments. Voltage, current, impedance, frequency, and waveform
+      measurements. Rudiments of circuit modeling and design.
+    outcomes:
+    - Understand how to use electric equipment, meters, multi-meters, power supplies, oscilloscopes and counters;
+      To study the behavior of some specified circuits.
+    - Apply critical and analytic thinking to the principles of electrical engineering process
+    - Analyze and evaluate creative thinking in the design of electrical engineering solutions
+    - Have an opportunity to exam case studies to understand the professional and ethical responsibility as an engineer.
+    topics:
+    - Introduction
+    - Kirchoff’s current and voltage laws
+    - Frequency and phase shift measurement
+    - Thevenin’s theorem
+    - Mesh and nodal analysis of AC circuits
+    - Operational Amplifiers
+    - Circuits utilizing op-amps
+    - Professional and ethical case studies
+    prerequisites_text: Calculus 1
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - Yasir, Sultan, Principles of Electrical Engineering Lab. Manual, Book, 2019
+    source: Đề cương IT098 (Principles of Electrical Engineering I Laboratory), IT Program Specification IT - Full
+    status: official
   IT067IU:
-    description: Thiết kế mạch số tổ hợp và tuần tự.
-    topics: [Đại số Boole, Mạch tổ hợp, Flip-flop, Máy trạng thái]
+    description: 'Provide fundamentals of logic design, such as: number presentation and codes, Boolean algebra
+      and basic tools for design with combinational and sequential digital logic.'
+    objectives: 'This course is to provide fundamentals of logic design, such as: number presentation and codes,
+      Boolean algebra and basic tools for design with combinational and sequential digital logic.'
+    outcomes:
+    - Explain the presentation of number, codes systems.
+    - Demonstrate the operation of arbitrarily basic combinational and sequential circuits.
+    - Design basic combinational and sequential circuits.
+    - Follow the discussions of instructors and classmates.
+    topics:
+    - Number systems, arithmetic and codes
+    - Boolean algebra and Logic Gates
+    - Combinational Circuits
+    - Sequential logic and flip-flops
+    - Arithmetic logic Circuits
+    - Counters, stacks and registers
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - Ronald J. Tocci, Neal S.Widmer, Digital Systems Principles and Applications, Prentice Hall Inc (2007)
+    - 'J.F. Wakerly, Digital Design: Principles & Practices 4th, 2004'
+    source: Đề cương IT067 (Digital Logic Design), CS Program Specification CS - Full
+    status: official
   IT099IU:
-    description: Thí nghiệm đi kèm Digital Logic Design.
-    topics: [Lắp mạch số, Mô phỏng]
+    description: This subject covers the fundamental knowledge of digital logic design laboratory
+    objectives: This course provides students the fundamentals of digital logic design concepts, a sequence of laboratory
+      experiments to present and illustrate theory of digital logic design involving Logic gates, Combinational
+      logic circuit, MSI combinational logic circuit, Flip Flops and Counters, Counter ICs, and Shift register.
+      Students apply contemporary agile requirements analysis, implementation and testing practices to digital logic
+      design project work in small teams.
+    outcomes:
+    - use laboratory equipment in digital logic design.
+    - design, construct, analyze, and troubleshoot simple combinational and sequential circuits.
+    - measure and record the experimental data, analyze the results, and prepare a laboratory report for submission.
+    - Have an opportunity to exam case studies to understand the professional and ethical responsibility as an engineer.
+    topics:
+    - Logic gates and combinational logic
+    - MSI combinational logic
+    - MSI Combinational logic (cont.)
+    - Flip flops and counters
+    - Counter ICs (part I)
+    - Counter ICs (part II)
+    - Shift Register
+    prerequisites_text: Digital Logic Design
+    assessment: Short-answer questions
+    reading:
+    - M.M. Mano and M.D. Ciletti, Digital Design 4th, 2007
+    - 'J.F. Wakerly, Digital Design: Principles & Practices 4th, 2004'
+    - R.J Tocci and N.S. Widner, Digital Systems - Principles and Applications 8th, 2001
+    source: Đề cương IT099 (Digital Logic Design Lab), CS Program Specification CS - Full
+    status: official
   IT128IU:
-    description: Kiến trúc và lập trình hệ vi xử lý.
-    topics: [Vi xử lý, Lập trình hợp ngữ, Ngắt, Giao tiếp ngoại vi]
+    description: This subject covers the fundamental knowledge of Micro-processing system
+    objectives: This course provides students the fundamentals of microprocessors and microcomputers; data flow;
+      machine programming; assembly languages, architectures and instructions sets; stacks, subroutines, I/O, and
+      interrupts; interfacing fundamentals; designing with microprocessors, and applications of micro-processing
+      systems to some practical problems.
+    outcomes:
+    - Understand the operation of a basic computer organization.
+    - Apply the assembly language to solve a specific problem.
+    - Design the micro-processing systems for a specific purpose
+    - Have an opportunity to exam case studies to understand the professional and ethical responsibility as an engineer.
+    topics:
+    - Orientation
+    - Introduction
+    - Basic Computer Organization
+    - The Pentium Processor
+    - Overview of Assembly Language
+    - Procedures and the Stack
+    - Addressing Modes
+    - Arithmetic Flags and Instruction
+    - Selection and Iteration
+    - Logical and Bit Operations
+    - String Processing
+    - ASCII and BCD Arithmetic
+    - High-Level Language Interface
+    - Final Exam Review
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - Dandamudi, Introduction to Assembly Language Programming 2nd,
+    - Irvine, Assembly Language for Intel-Based Computers 4th, 2003
+    source: Đề cương IT128 (Micro-processing Systems), IT Program Specification IT - Full
+    status: official
   IT129IU:
-    description: Thí nghiệm đi kèm Micro-processing Systems.
-    topics: [Lập trình vi xử lý, Giao tiếp ngoại vi]
+    description: This subject covers the fundamental knowledge of Micro-processing system Laboratory
+    objectives: 'In this course the students will study and do experiments with ARM microcontroller development
+      KIT. Student will be able to practice with following topics : assembly languages, architectures and instructions
+      sets; stacks, subroutines, I/O, and interrupts; peripheral interfacing fundamentals; designing with microprocessors,
+      and applications of micro-processing systems to some practical problems.'
+    outcomes:
+    - An ability to design and conduct experiments with microcontroller as well as to analyze and interpret data
+    - An ability to identify, formulate, and solve engineering problems using microcontroller based solutions
+    - Implement assembly language to solve a specific problem
+    - Have an opportunity to exam case studies to understand the professional and ethical responsibility as an engineer.
+    topics:
+    - Introduction to KIT, Softs, and installing devices
+    - General Input/Output; SPI interface
+    - 'Memory interfacing, programming: addressing modes; UART interfaces'
+    - Interrupts and applications
+    - Timers and applications
+    - ADC conversion (polling and interrupt method) and applications
+    - Sensors and applications
+    - Professional and ethical case studies
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - 'Muhammad Ali Mazidi and, Sarmad Naimi and Sepehr Naimi, The AVR Microcontroller and Embedded Systems: Using
+      Assembly and C 1st, 2010'
+    source: Đề cương IT129 (Micro-processing Systems Lab), IT Program Specification IT - Full
+    status: official
   IT105IU:
-    description: Thiết kế hệ thống số bằng ngôn ngữ mô tả phần cứng.
-    topics: [HDL, Thiết kế RTL, FPGA]
+    description: This course introduces methodology and techniques to design digital systems
+    objectives: This course introduces methodology and techniques to design digital systems. The topics including
+      the basic concepts, analysis, and system design with hardware description languages (HDL). The course provides
+      an insight of the design of asynchronous sequential circuits and complex synchronous systems. Design process
+      is introduced by concepts, documents, and simulation. .
+    outcomes:
+    - An ability to define different number systems, binary addition and subtraction, 2's complement representation
+      and operations with this representation.
+    - An ability to understand the different switching algebra theorems and apply them for logic functions.
+    - An ability to define the Karnaugh map for a few variables and perform an algorithmic reduction of logic functions.
+    - An ability to understand sequential circuits, such as counters and shift registers, and to perform simple
+      projects using standard logic and integrated chips.
+    - An ability to analyze and design asynchronous sequential digital elements
+    - An ability to analyze and design synchronous digital elements
+    - An ability to write and verify synthesizable VHDL models
+    - An ability to effectively use VHDL simulator
+    topics:
+    - Number systems, Binary and Hexadecimal
+    - Switching algebra, Theorems, Standard representation of logic functions
+    - Boolean algebra, Combinational circuits, Truth table, Karnaugh maps, Minimization techniques
+    - Binary and Hexadecimal arithmetic
+    - Synchronous Sequential Logic
+    - Asynchronous Sequential Logic
+    - 'Counters: serial and parallel, Design examples, Shift registers'
+    - Asynchronous State Machines
+    - Multiple Clock Domains
+    - Hardward Description Languages
+    - Guidelines for VHDL-based Design
+    - Programmable Device Technologies and Introduction to the Altera FPGA
+    prerequisites_text: Digital Logic Design Parallel course Digital System Design Lab
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - M.M. Mano and M.D. Ciletti, Digital Design 4th, 2007
+    - Zwolinski M, Digital System Design with VHDL 2nd, 2004
+    - R.J Tocci and N.S. Widner, Digital Systems - Principles and Applications 8th, 2001
+    - J.F. Wakerly, Digital Design Principles & Practices 4th, 2004
+    source: Đề cương IT105 (Digital System Design), IT Program Specification IT - Full
+    status: official
   IT106IU:
-    description: Thí nghiệm đi kèm Digital System Design trên FPGA.
-    topics: [HDL, FPGA]
+    description: This course introduces methodology and techniques to design digital systems
+    objectives: 'This lab helps students understand better about techniques to design digital systems. This lab
+      includes software and hardware topics: Introduction to Maxplus II software, Counter, Introduction to VHDL
+      in Maxplus II, Digital Clock.'
+    outcomes:
+    - Ability to describe a digital system in VHDL
+    - Ability to simulate and debug a digital system described in VHDL
+    - Ability to interface electronic components with custom hardware.
+    - Ability to implement logic on an FPGA
+    - Ability to analyze timing of digital systems, including cross-boundary, asynchronous timing
+    topics:
+    - Number systems, Binary and Hexadecimal
+    - Switching algebra, Theorems, Standard representation of logic functions
+    - Boolean algebra, Combinational circuits, Truth table, Karnaugh maps, Minimization techniques
+    - 'Counters: serial and parallel, Design examples, Shift registers'
+    - Asynchronous State Machines
+    - Multiple Clock Domains
+    - Hardward Description Languages
+    - Guidelines for VHDL-based Design
+    - Programmable Device Technologies and Introduction to the Altera FPGA
+    prerequisites_text: Digital Logic Design Digital Logic Design Lab Parallel course Digital System Design
+    assessment: Report
+    reading:
+    - M.M. Mano and M.D. Ciletti, Digital Design 4th, 2007
+    - Zwolinski M, Digital System Design with VHDL 2nd, 2004
+    - R.J Tocci and N.S. Widner, Digital Systems - Principles and Applications 8th, 2001
+    - J.F. Wakerly, Digital Design Principles & Practices 4th, 2004
+    source: Đề cương IT106 (Digital System Design Lab), IT Program Specification IT - Full
+    status: official
   IT115IU:
-    description: Thiết kế hệ thống nhúng kết hợp phần cứng và phần mềm.
-    topics: [Vi điều khiển, Hệ điều hành thời gian thực, Cảm biến]
+    description: This course addresses the considerations in designing real-time embedded systems, both from a hardware
+      and software perspective.
+    objectives: This course addresses the considerations in designing real-time embedded systems, both from a hardware
+      and software perspective. The primary emphasis is on real-time processing for communications and signal processing
+      systems. Programming projects in a high level language like C/C++ will be an essential component of the course,
+      as well as hardware design with modern design tools.
+    outcomes:
+    - An ability to understand the "big ideas" in embedded systems
+    - An ability to obtain direct hands-on experience on both hardware and software elements commonly used in embedded
+      system design.
+    - An ability to understand basic real-time resource management theory
+    - An ability to understand the basics of embedded system application concepts such as signal processing.
+    topics:
+    - Introduction
+    - Hardware/software functional partitioning
+    - System architectures
+    - Pipelining, interrupt service routines
+    - Software structures
+    - Evaluating system performance correctness, speed
+    - Continuation of system performance evaluation
+    - Profiling system performance
+    - Continuation of performance profiling
+    - Performance optimization
+    prerequisites_text: Digital Logic Design Micro-processing Systems
+    assessment: Multiple-choice questions, short-answer questions
+    source: Đề cương IT115 (Embedded Systems), IT Program Specification IT - Full
+    status: official
   IT127IU:
-    description: Thí nghiệm đi kèm Embedded Systems.
-    topics: [Lập trình vi điều khiển, Cảm biến]
+    description: This course integrates microprocessors into digital systems.
+    objectives: This course integrates microprocessors into digital systems. The course includes hardware interfacing,
+      bus protocols and peripheral systems, embedded and real-time operating systems, real-time constraints, networking,
+      and memory system.
+    outcomes:
+    - An ability to design complex electronic systems interfacing multiple integrated circuits.
+    - An ability to design and conduct experiments, as well as analyze and interpret data.
+    - An ability to identify, formulate, and solve engineering problems in designing and implementing embedded systems.
+    - An ability to use the techniques, skills, and modern engineering tools necessary for implementing embedded
+      systems.
+    topics:
+    - Hardware/software codesign
+    - Polled I/O
+    - Interrupt-driven I/O
+    - Bus Arbitration
+    - Bus Saturation
+    - Memory system operation and
+    - Multitasking on one CPU
+    - Multiprocessing
+    - Real-time performance
+    prerequisites_text: Digital Logic Design Micro-processing Systems
+    assessment: Multiple-choice questions, short-answer questions
+    source: Đề cương IT127 (Embedded Systems Laboratory), IT Program Specification IT - Full
+    status: official
   IT110IU:
-    description: Khái niệm thiết kế vi mạch tích hợp cỡ lớn.
-    topics: [CMOS, Thiết kế layout, Quy trình thiết kế]
+    description: This subject covers the fundamental knowledge of concepts in VLSI design
+    objectives: This course introduces the digital VLSI chip design based on CMOS technology and including dynamic
+      clocked logic, analog MOSFET timing analysis, and layout design rules. The course also develops the use of
+      computer-aided design software tools and cell library construction as well as an understanding of elementary
+      circuit testing.
+    outcomes:
+    - design logic circuit layouts for both static CMOS and dynamic clocked CMOS circuits
+    - analyze VLSI circuit timing using Logic Effort
+    - describe the sources and effects of clock skew
+    - assemble an entire chip and add the appropriate pads to a layout
+    topics:
+    - Introduction and Overview to Fabrication
+    - Circuits and Layout
+    - Microprocessor Example
+    - CMOS Transistor Theory
+    - DC and Transient Response
+    - Logical Effort
+    - Power
+    - Combinational Circuit Design
+    - Circuit Families
+    - Sequential Circuit Design
+    - Adders
+    - Design for Testability
+    prerequisites_text: Digital Logic Design Electronics Device
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - 'Neil W este and David Harris, CMOS VLSI Design: A Circuits and Systems Perspective, 4th edition, Pearson,
+      2010'
+    - Sung-Mo Kang and Yusuf Leblebici, CMOS Digital Integrated Circuits, 3rd edition, McGraw-Hill, 2002
+    - Jan M. Rabaey, Anantha Chandrakasan and Borivoje Nikolic, Digital Integrated Circuits, 2nd edition, Prentice
+      Hall, 2002
+    - David A. Patterson and John L. Hennessy, Computer Organization and Design, 5th edition, Morgan Kaufmann, 2014
+    - Michael L. Bushnell and Vishwani D. Agrawal, Essentials of Electronic Testing for Digital, Memory and Mixed-Signal
+      VLSI Circuits, 2nd edition, Kluwer Academic Publishers, 2002
+    source: Đề cương IT110 (Concepts in VLSI Design), IT Program Specification IT - Full
+    status: official
   IT126IU:
-    description: Thí nghiệm đi kèm Concepts in VLSI Design.
-    topics: [Công cụ thiết kế vi mạch]
+    description: This laboratory provides an introduction to digital VLSI chip design based on the use of VLSI design
+      tools to design a MIPS microprocessor chip.
+    objectives: This laboratory provides an introduction to digital VLSI chip design based on the use of VLSI design
+      tools to design a MIPS microprocessor chip. The laboratory employs a learning-by-doing approach, emphasizing
+      hands-on practical design experiences and computer simulations.
+    outcomes:
+    - use the Electric VLSI design tool to build an 8-bit MIPS microprocessor including schematic entry, layout,
+      transistor-level cell design, gate-level logic design, hierarchical design
+    - use the Electric VLSI design tool to build an 8-bit MIPS microprocessor including switch-level simulation
+      (IRSIM and ModelSim), Design Rule Checking (DRC), Electrical Rule Checking (ERC), Network Consistency Checking
+      (NCC), HDL design (Verilog), pad frame generation and routing, pre-tape-out verification
+    - design functional units such as adders, multipliers, and PLAs
+    - describe and avoid common CMOS circuit pitfalls
+    topics:
+    - Schematic Entry and Switch-Level Simulation
+    - Building a Standard Cell Library
+    - MIPS Processor HDL Simulation
+    - Datapath Design
+    - Design of ALU Decoder Control Logic
+    - Controller Synthesis
+    - MIPS Processor Layout
+    - Pad Frame Assembly
+    prerequisites_text: Digital Logic Design Electronics Devices
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - David A. Patterson and John L. Hennessy, Computer Organization and Design 5th, 2013
+    - N. H. E. Weste and D. M. Harris, CMOS VLSI Design 3rd, 2005
+    source: Đề cương IT126 (Concepts in VLSI Design Laboratory), IT Program Specification IT - Full
+    status: official
   IT103IU:
-    description: Xử lý tín hiệu số và các bộ lọc.
-    topics: [Lấy mẫu, Biến đổi Fourier, Bộ lọc số]
+    description: This subject covers the fundamental knowledge of digital signal processing
+    objectives: This course is an introduction to the basic principles, methods, and applications of digital signal
+      processing, emphasizing its algorithmic, computational, and programming aspects. In particular, the students
+      will learn the conversion from analog to digital, the concepts of discrete time linear systems, filtering,
+      spectral analysis of discrete time signals and filter design.
+    outcomes:
+    - Know the analysis of discrete time signals, demonstrate understanding of FIR filter design
+    - Understand the theory behind interpolators, decimators, and sampling rate converters
+    - Study the modern digital signal processing algorithms and applications.
+    - Apply the algorithms for wide area of recent applications such as image processing, wireless communication,
+      biomedical engineering, speech processing, video processing, etc., which are appropriate for external, societal
+      and environmental applications
+    topics:
+    - Introduction to sampling and reconstruction
+    - Quantization
+    - Discrete-time systems
+    - FIR filtering and convolution
+    - Z - transform
+    - Transfer function
+    - Digital filter realization
+    - DFT/FFT algorithms
+    - Signal processing applications
+    - Filter design techniques
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - S. J. Orfanidis, Introduction to Signal Processing 2nd, 1996
+    source: Đề cương IT103 (Digital Signal Processing), IT Program Specification IT - Full
+    status: official
   IT074IU:
-    description: Linh kiện điện tử bán dẫn và mạch ứng dụng.
-    topics: [Diode, Transistor, Khuếch đại]
+    description: This subject covers the fundamental knowledge of electronics devices
+    objectives: Fundamentals of semiconductor devices and microelectronic circuits, characteristics of p-n, Zener
+      diodes, and analog diode circuits. Principles of MOSFET and BJT operation, biasing, transistor analysis at
+      midband frequencies.
+    outcomes:
+    - Understand how to use electric equipment, meters, multi-meters, power supplies, oscilloscopes and counters;
+      To study the behavior of some specified circuits.
+    - Apply critical and analytic thinking to the electronics devices process
+    - Analyze and evaluate creative thinking in the design of electronic devices solutions
+    - Have an opportunity to exam case studies to understand the professional and ethical responsibility as an engineer.
+    topics:
+    - Frequency selective circuits, passive filter design
+    - Active filter circuits
+    - Fourier Series
+    - Analog and digital signals, amplifiers, circuit models for amplifiers, network theorems
+    - Operational Amplifiers, Ideal Op Amp, inverting & non-inverting configurations, Op Amp circuits, non-ideal
+      performance
+    - Diodes, Ideal diode, terminal characteristics, analysis of diode circuits, small signal analysis
+    - PN junction under reverse-bias, PN junction under forward bias, zener diodes, Diode applications, diode circuit
+      design
+    - Bipolar Junction Transistors; Physical structures and models of operation, PNP & NPN transistors
+    - DC analysis, BJT as an amplifier
+    - Single stage amplifier configurations; BJT in cut-off and saturation; BJT circuit applications and circuit
+      design
+    - Field-Effect Transistors, structure and physical operation of enhancement-type and depletion type MOSFET
+    - FET circuit in DC
+    - FET as an amplifier, biasing circuits and biasing design; Basic configuration of single-stage FET amplifiers
+    - Basic configuration of single-stage FET amplifiers; FET circuit design, CMOS and CMOS Applications
+    - Pspice simulations
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - A. S. Sedra and K. C. Smith, Microelectronic Circuits 6th, 2009
+    - J. W. Nilsson and S. A. Riedel, Electric Circuits 9th, 2011
+    - R. C. Dorf and J. A. Svoboda, Introduction to Electric Circuits 9th,
+    source: Đề cương IT074 (Electronics Devices), IT Program Specification IT - Full
+    status: official
   IT101IU:
-    description: Thí nghiệm đi kèm Electronics Devices.
-    topics: [Đo đặc tính linh kiện]
-
-  # Mạng, hệ thống, bảo mật
+    description: This subject covers the fundamental knowledge of electronics devices
+    objectives: Laboratory experiments in microelectronic circuits using semiconductor devices, including diodes,
+      MOSFETs and BJTs. Employing a learn-by-doing approach, emphasizing the hands-on-experimental experiences and
+      computer simulation.
+    outcomes:
+    - Understand how to use electric equipment, meters, multi-meters, power supplies, oscilloscopes and counters;
+      To study the behavior of some specified circuits.
+    - Apply critical and analytic thinking to the electronics devices process
+    - Analyze and evaluate creative thinking in the design of electronic devices solutions
+    - Have an opportunity to exam case studies to understand the professional and ethical responsibility as an engineer.
+    topics:
+    - Introduction and Laboratory Equipment
+    - RC Circuits and Operational Amplifier
+    - Semiconductor Junction Diode
+    - 'Bipolar Junction Transistors: I-V Characteristics and Biasing'
+    - 'Bipolar Junction Transistors: Amplifier Topologies'
+    - MOSFET Transistors
+    - Professional and ethical case studies
+    prerequisites_text: Electronic Devices
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - R.ChinnaRao, ELECTRONIC DEVICES AND CIRCUITS LABORATORY MANUAL, 2019.
+    source: Đề cương IT101 (Electronics Devices Laboratory), IT Program Specification IT - Full
+    status: official
   IT134IU:
-    description: Thiết kế hệ thống Internet vạn vật từ thiết bị đến nền tảng đám mây.
-    topics: [Thiết bị và cảm biến, Giao thức IoT, Nền tảng IoT]
+    description: The course explains the architecture, components of Internet of Thing networks.
+    objectives: The students will study the communication techniques between the components from short range to
+      long range such as Bluetooth, Zigbee, Wi-fi, Lora, NB-IoT,… Moreover, the data storage, organization and analytics
+      are also studied in this course.
+    outcomes:
+    - The ability of designing and implementing some Internet of Thing systems
+    - The ability of collecting data then applying some data mining techniques to analyze the data in some IoT applications.
+    topics:
+    - 'Week 1: Introduction to Internet of Things'
+    - 'Week 2 : IoT applications (1st presentation from industry)'
+    - 'Week 3: Sensors and actuators in IoTs'
+    - 'Week 4-8: Communication technologies in IoTs: PAN (Bluetooth, Zigbee), LAN (IEEE 802.11), WAN (LoRa, LTE)'
+    - 'Week 9: Data collection in IoT'
+    - 'Week 10: IoT applications (cont.) (2nd presentation from industry)'
+    - 'Week 11-14: Data analytics'
+    - 'Week 15: Review'
+    prerequisites_text: Computer Networks
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - Raj Kamal, Internet of Things Architecture and Design Principles, Mc Graw Hill India,
+    - 'Hanes, David, et al. IoT fundamentals: Networking technologies, protocols, and use cases for the internet
+      of things. Cisco Press, 2017.'
+    - Singh, Rajesh, et al. Internet of things with Raspberry Pi and Arduino. CRC Press, 2019.
+    - 'Dow, Colin. Internet of things programming projects: build modern IoT solutions with the Raspberry Pi 3 and
+      Python. Packt Publishing Ltd, 2018.'
+    source: Đề cương IT134 (Internet of Things), CS Program Specification CS - Full
+    status: official
   IT096IU:
-    description: Lập trình ứng dụng mạng và phân tán.
-    topics: [Socket, Giao thức ứng dụng, Lập trình đồng thời]
+    description: Advanced programming course with focus on developing network application
+    objectives: 'Advanced programming with a focus on developing software for networked systems using UNIX as a
+      reference platform. Topics: Programming Tools, Software Design, Programming Techniques, Environment of a UNIX
+      Process, Memory Allocation, Garbage Collection, Process Control, Process Relationships, Signals, Reliable
+      Signals, Threads, I/O Multiplexing, Datagram and Stream Sockets, Multicasting, Device Driver and Kernel Programming,
+      Secure Programming'
+    outcomes:
+    - Understand the structure of network applications
+    - Able to develop network applications using TCP and UDP sockets
+    - Understand and implement network applications using popular Internet protocols
+    - Team working   Knowledge 1, 2, 3 Skill 2, 3 Attitude 4
+    topics:
+    - Network revisions
+    - Introduction to Client/Server networking and Socket Programming
+    - TCP Socket Programming
+    - UDP Socket Programming
+    - Socket name and DNS
+    - Network Data and Network Errors Caches and Message Queues
+    - HTTP Clients
+    - HTTP Server
+    - Web Socket, Web Frame Work
+    - Web Scraping
+    - Building and Parsing Email
+    - FTP
+    - Telnet and SSH
+    - Remote Procedure Call (RPC)
+    prerequisites_text: Computer Networks
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - 'Michael J.Donahoo, Kenneth L.Calvert, TCP/IP Socket in C: A Practical Guide for Programmers 2nd, 2009'
+    - 'W. R. Stevens, B. Fenner, A. M. Rudoff, Unix Network Programming, Vol. 1: The Sockets Networking API 3rd,
+      2003'
+    - Brandon Rhodes, Foundations of Python Network Programming 3rd, 2014
+    source: Đề cương IT096 (Net-centric Programming), CS Program Specification CS - Full
+    status: official
   IT125IU:
-    description: Quản trị hệ thống và mạng trong doanh nghiệp.
-    topics: [Quản trị Linux/Windows, Dịch vụ mạng, Giám sát hệ thống]
+    description: Introduce new networking technologies, covering network topologies, deployment concepts, protocols,
+      and system and management techniques
+    objectives: Introduce new networking technologies, covering network topologies, example deployment concepts,
+      protocols, and management techniques. Explains the different elements and technologies that are used in enterprise
+      network and how they relate to each other. Focus on fundamental concepts and principles. Provides a solid
+      technical foundation to successfully navigate network management topics and apply those concepts to particular
+      situations.
+    outcomes:
+    - Understand key elements and services of networked systems in enterprise environments
+    - Understand the technologies used in enterprise networks and how they related to each other
+    - Understand the role and responsibility of system administrator   Knowledge 1, 2, 3 Skill 2 Attitude 3
+    topics:
+    - Introduction to system and network administration
+    - 'System element: Workstations'
+    - 'System element: Servers'
+    - Server strategies
+    - Enterprise Services
+    - Data center 3 Networks
+    - Disaster Recovery and Data Integrity
+    - Security Policy
+    - Debugging Network Systems
+    - Change Management
+    - Service Conversion
+    - Technical Managers
+    - None Technical Managers
+    - System Administrators
+    prerequisites_text: Computer Networks
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - Thomas Limoncelli, Practice of System and Network Administration, Volume 1, 2016
+    - Alexander Clemm, Network Management Fundamentals 1st, 2006
+    source: Đề cương IT125 (System and Network Administration), IT Program Specification IT - Full
+    status: official
   IT117IU:
-    description: Các mối đe dọa và biện pháp bảo mật cho hệ thống và mạng.
-    topics: [Mật mã, Tường lửa, Phát hiện xâm nhập]
+    description: This course introduces students to the fundamentals of compute security in including software security,
+      cryptography, network security and web security.
+    objectives: This course introduces students to cryptography systems (symmetric and public key encryptions),
+      basic information theory, authentication and authorization, database security, malicious software, denial
+      of service attacks, intrusion detection and prevention systems, firewalls, buffer overflow attack and software
+      security, Internet security protocols and standards, Internet authentication applications, and wireless security.
+    outcomes:
+    - Gain understanding of the cryptography concepts including symmetric key encryption, hash function, message
+      authentication code, public key encryption, digital signature and digital envelope
+    - Apply the concepts of authentication and authorization in implementing secure systems and networks
+    - Understand and categorize the malicious software and their attacking mechanisms
+    - Explore the buffer overflow attacks and fuzzing to find software vulnerabilities, and obtain the knowledge
+      of software and operating system security
+    - Understand and practice Internet security protocols and authentication applications
+    - Analyze the wireless security.
+    topics:
+    - Cryptographic systems (symmetric and public key systems)
+    - Authentication and authorization
+    - Malicious software
+    - Database and cloud security
+    - Denial of service attacks
+    - Intrusion detection and prevention systems, firewalls
+    - Buffer overflow and software security
+    - Operating system security
+    - Internet security protocols
+    - Internet authentication applications
+    - Wireless security
+    prerequisites_text: Computer Networks
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - William Stallings and Lawrence Brown, Computer Security - Principles and Practice 3rd, 2015
+    source: Đề cương IT117 (System and Network Security), IT Program Specification IT - Full
+    status: official
   IT139IU:
-    description: Hệ thống tính toán phân tán và khả năng mở rộng.
-    topics: [Hệ phân tán, Đồng bộ, Mở rộng hệ thống]
+    description: Fundamental concepts in distributed computing and discuss system designs enabling distributed applications
+    objectives: 'This course presents the theory, design, implementation, and analysis of distributed systems. Through
+      classroom lectures, labs, projects and exercises, students learn the fundamentals of distributed systems,
+      system models, remote procedure call, distributed objects, operating system support, security in distributed
+      systems, distributed file systems, concurrency, transaction and synchronization, replication. The course also
+      covers advanced topics related to cloud and distributed data processing technologies: data partitioning, storage
+      schemes, stream processing, and parallel algorithms. Course introduces some modern Internet and cloud computing
+      services running on multiple geographically distributed data centers: Google, Yahoo, Facebook, iTunes, Amazon,
+      eBay, Bing, etc.'
+    outcomes:
+    - Understand the concept and design of distributed systems
+    - Apply distributed data processing models and technologies
+    - Communicate to the team to design the data pipeline that can be integrated with distributed system
+    - Design and implement components of a scalable and distributed system (millions of users and petabytes of data)
+    topics:
+    - Introduction to Distributed Systems, System Models
+    - Remote Procedure Call, Distributed Objects
+    - Operating System Support, Distributed File Systems
+    - Transaction and Synchronization
+    - Concurrency Control
+    - Security
+    - Fault and Failure
+    - Introduction to MapReduce
+    - Scalable K-means algorithms
+    - Graph and Random-walk algorithms
+    - Web services, XML, JSON, Node.js
+    - Peer-to-Peer
+    - 'Selected seminar 1: Introduce some distributed pipeline in Industry'
+    - 'Selected seminar 2: Introduce some scalable and distributed products used in Industry'
+    prerequisites_text: Algorithms and Data Structure Fundamentals of Programming or C/C++ Programming
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - 'G. Coulouris, J. Dollimore, T. Kindberg, G. Blair, Distributed Systems: Concepts and Design 5th, 2011'
+    - 'T. White, Hadoop: The Definitive Guide 4th, 2015'
+    - 'A.S. Tanenbaum, M.V. Steen, Distributed Systems: Principles and Paradigms 2nd, 2007'
+    source: Đề cương IT139 (Scalable and Distributed Computing), IT Program Specification IT - Full
+    status: official
   IT164IU:
     description: Các mô hình và dịch vụ điện toán đám mây.
-    topics: [IaaS, PaaS, SaaS, Ảo hóa, Container]
+    topics:
+    - IaaS
+    - PaaS
+    - SaaS
+    - Ảo hóa
+    - Container
   IT147IU:
     description: Kết hợp ứng dụng di động với dịch vụ đám mây.
-    topics: [Ứng dụng di động, Dịch vụ đám mây, Đồng bộ dữ liệu]
+    topics:
+    - Ứng dụng di động
+    - Dịch vụ đám mây
+    - Đồng bộ dữ liệu
   IT146IU:
     description: Mô hình toán học và lý thuyết của mạng máy tính.
-    topics: [Lý thuyết hàng đợi, Mô hình mạng, Hiệu năng]
+    topics:
+    - Lý thuyết hàng đợi
+    - Mô hình mạng
+    - Hiệu năng
   IT165IU:
     description: Triển khai công nghệ bảo mật trong hệ thống thực tế.
-    topics: [Hạ tầng khóa công khai, Xác thực, Bảo mật ứng dụng]
+    topics:
+    - Hạ tầng khóa công khai
+    - Xác thực
+    - Bảo mật ứng dụng
   IT140IU:
-    description: Các khái niệm nền tảng về bảo mật dữ liệu.
-    topics: [Bảo mật, toàn vẹn và sẵn sàng, Mật mã cơ bản, Kiểm soát truy cập]
+    description: This course introduces students to cryptographic principals and systems
+    objectives: This course introduces students to cryptographic principals and systems (symmetric and public key
+      encryptions), and their applications in data security, secure communications, authentication and authorization.
+      These core principles will be applied to the concepts of information risk management, and the analysis and
+      handling of compromised systems. The ethics around computer crime, privacy, and intellectual property are
+      covered in detail. Finally, the unit will cover the criteria and controls for information classification.
+    outcomes:
+    - Gain understanding of the cryptography concepts including symmetric key encryption, hash function, message
+      authentication code, public key encryption, digital signature and digital envelope
+    - Apply the concepts of authentication and authorization in implementing secure systems and networks
+    - Understand and categorize the malicious software and their attacking mechanisms
+    - Explore the buffer overflow attacks and fuzzing to find software vulnerabilities, and obtain the knowledge
+      of software and operating system security
+    - Understand and practice Internet security protocols and authentication applications
+    topics:
+    - Symmetric-key encipherment (AES, DES)
+    - Asymmetric-key encipherment (RSA, Diffie-Hellman,…)
+    - Message integrity and message authentication
+    - Cryptographic hash function
+    - Digital signature
+    - Entity authentication
+    - 'Security at the application layer: PGP and S/MINE'
+    - 'Security at the transport layer: SSL and TLS'
+    - 'Security at network layer: IPSec'
+    - Malicious software
+    - Database and cloud security
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - William Stallings, Cryptography and Network Security 7th, 2016
+    source: Đề cương IT140 (Fundamental Concepts of Data Security), IT Program Specification IT - Full
+    status: official
   IT150IU:
     description: Công nghệ blockchain và ứng dụng.
-    topics: [Sổ cái phân tán, Cơ chế đồng thuận, Hợp đồng thông minh]
+    topics:
+    - Sổ cái phân tán
+    - Cơ chế đồng thuận
+    - Hợp đồng thông minh
   IT156IU:
-    description: Phát triển và vận hành phần mềm theo DevOps.
-    topics: [CI/CD, Container, Hạ tầng dưới dạng mã, Giám sát]
-
-  # Khoa học dữ liệu
+    description: This course is an introduction to DevOps to help students understand its principles and practices.
+      Key concepts and terminology will be covered with real-life case studies, examples and practical exercises.
+      Common and popular tools to achieve DevOps models will be introduced as well.
+    objectives: This course is an introduction to DevOps to help students understand its principles and practices.
+      Key concepts and terminology will be covered with real-life case studies, example and practical exercises.
+      Common and popular tools to achieve DevOps models will be introduced as well.
+    outcomes:
+    - Define and discuss the key concepts and principles of DevOps
+    - Explain the benefit of DevOps and continuous delivery
+    - Understand infrastructure automation, build and deployment automation, the transformation to DevOps models
+    - Work with common and popular DevOps tools   Knowledge 1,2 Skill 3,4 Attitude 4
+    topics:
+    - Introduction to DevOps
+    - Introduction to Cloud Computing
+    - Linux Basics and Shell Scripting
+    - Versioning and Build Tool
+    - 'Automation: Continuous Integration, Continuous Deployment'
+    - Configuration Management
+    - Containers, Container vs Virtual Machine
+    - Deployment pipeline
+    - Post production
+    - Disaster recovery
+    - Continuous Monitoring for DevOps
+    - Infrastructure and deployment security
+    assessment: Short-answer questions
+    reading:
+    - Jeffery D.Smith, Operations Anti-Patterns, DevOps Solutions, Manning Publications 2020
+    - 'Nicole Forsgren, Accelerate: The Science of Lean Software and DevOps: Building and Scaling High Performing
+      Technology Organizations, IT Revolution Press 2018'
+    - 'Jez Humble and David Farley. Continuous Delivery: Reliable Software Releases through Build, Test, and Deployment
+      Automation, Addison-Wesley Professional, 2010'
+    - 'Paul M. Duvall, Steve Matyas, Andrew Glover. Continuous Integration: Improving Software Quality and Reducing
+      Risk, Addison-Wesley Professional, 2007Len Bass and John Klein. Deployment and Operations for Software Engineers,
+      2019.'
+    source: Đề cương IT156IU (Development and Operations (DevOps)), IT Program Specification IT - Full
+    status: official
   IT135IU:
     description: Tổng quan quy trình khoa học dữ liệu.
-    topics: [Thu thập dữ liệu, Làm sạch dữ liệu, Phân tích khám phá]
+    topics:
+    - Thu thập dữ liệu
+    - Làm sạch dữ liệu
+    - Phân tích khám phá
   IT151IU:
     description: Các phương pháp thống kê ứng dụng trong phân tích dữ liệu.
-    topics: [Thống kê mô tả, Suy diễn thống kê, Phân tích phương sai]
+    topics:
+    - Thống kê mô tả
+    - Suy diễn thống kê
+    - Phân tích phương sai
   IT138IU:
     description: Phân tích và trực quan hóa dữ liệu.
-    topics: [Biểu đồ, Dashboard, Kể chuyện bằng dữ liệu]
+    topics:
+    - Biểu đồ
+    - Dashboard
+    - Kể chuyện bằng dữ liệu
   IT176IU:
     description: Thống kê dưới góc nhìn thuật toán và tính toán.
-    topics: [Mô phỏng, Bootstrap, Phương pháp Monte Carlo]
+    topics:
+    - Mô phỏng
+    - Bootstrap
+    - Phương pháp Monte Carlo
   IT136IU:
     description: Mô hình hồi quy và ứng dụng.
-    topics: [Hồi quy tuyến tính, Hồi quy logistic, Chọn mô hình]
+    topics:
+    - Hồi quy tuyến tính
+    - Hồi quy logistic
+    - Chọn mô hình
   IT137IU:
     description: Kỹ thuật phân tích dữ liệu thực tế.
-    topics: [Xử lý dữ liệu, Phân tích khám phá, Báo cáo]
+    topics:
+    - Xử lý dữ liệu
+    - Phân tích khám phá
+    - Báo cáo
   IT172IU:
     description: Các thuật toán học máy có giám sát và không giám sát.
-    topics: [Hồi quy và phân loại, Phân cụm, Đánh giá mô hình]
+    topics:
+    - Hồi quy và phân loại
+    - Phân cụm
+    - Đánh giá mô hình
   IT160IU:
-    description: Khai phá tri thức từ dữ liệu lớn.
-    topics: [Luật kết hợp, Phân lớp, Phân cụm]
+    description: This subject introduces the students to the principles and algorithms of data mining, and the requirements
+      of a data mining process.
+    objectives: Students will study data mining concepts and algorithms to solve problems of knowledge discovery.
+      They will be equipped with skills of using recent data mining software for solving practical problems and
+      gain experience of doing independent study and research.
+    outcomes:
+    - Understand basic contents of data warehousing and data mining.
+    - Explain modern algorithms in the area of data mining and knowledge discovery.
+    - Apply data mining techniques to some case studies using existing datasets.
+    - Work in a team to build a data mining process.
+    topics:
+    - Introduction to Data Mining
+    - Know your data
+    - Data preprocessing
+    - Data mining knowledge representation
+    - Evaluating what's been learned
+    - 'Data mining algorithms: Classification'
+    - 'Mining Frequent Patterns, Association and Correlations: Basic Concept and Methods'
+    - 'Data mining algorithms: Clustering'
+    - 'Classification: Advanced Methods'
+    - Semantic data mining
+    prerequisites_text: Object-Oriented Programming
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - 'Jiawei Han, Micheline Kamber, Data Mining: Concepts and Techniques, rd Edition, 2011.'
+    - 'Ian H.Witten, Eibe Frank, Mark A. Hall, and Christopher J. Pal, Data Mining: Practical Machine Learning Tools
+      and Techniques, Fourth Edition, Morgan Kaufmann, 2016.'
+    - 'A. Lawrynowicz, Semantic Data Mining: An Ontology-based Approach (Studies on the Semantic Web), IOS Press
+      (April 15, 2017), ISBN-10 1614997454.'
+    source: Đề cương IT160 (Data Mining), CS Program Specification CS - Full
+    status: official
   IT173IU:
     description: Phân tích dữ liệu lớn với các nền tảng phân tán.
-    topics: [Hadoop, Spark, Xử lý luồng]
+    topics:
+    - Hadoop
+    - Spark
+    - Xử lý luồng
   IT157IU:
-    description: Mạng nơ-ron sâu và ứng dụng.
-    topics: [Mạng nơ-ron, CNN, RNN, Huấn luyện mô hình]
+    description: This course helps students understand the capabilities, challenges, and consequences of deep learning
+      and prepare students to participate in the development of leading-edge AI technology
+    objectives: This course helps students understand the capabilities, challenges, and consequences of deep learning
+      and prepare students to participate in the development of leading-edge AI technology. In this course, students
+      will build and train neural network architectures such as Convolutional Neural Networks, Recurrent Neural
+      Networks, Transformers, and learn how to make them better with strategies such as Dropout, BatchNorm, and
+      more. Get ready to master theoretical concepts and their industry applications using Python and PyTorch and
+      tackle real-world cases.
+    outcomes:
+    - Understand fundamental concepts of Deep Learning. Get familiar with some popular algorithms used in deep learning
+      models. Understand and be able to use of popular libraries such as NumPy, PyTorch.
+    - 'Neural Networks for regression and classification. The concept of Multilayer Perceptrons. The essential networks:
+      Convolutional Neural Networks (CNN), Recurrent Neural Networks (RNN).'
+    - Build, train, and deploy different types of Deep Architectures from traditional to modern Architectures.
+    - 'Understand and be able to apply deep learning techniques to real-world scenarios: Computer Vision, Natural
+      Language Processing.'
+    topics:
+    - Introduction to Deep Learning Some demos on the applications of Deep Learning
+    - Linear Classifiers, Optimization and Gradient Descent Backpropagation Algorithm Introduction to PyTorch library
+    - Linear Neural Networks for Regression Linear Neural Networks for Classification
+    - Multilayer Perceptrons
+    - Advances in PyTorch library
+    - Convolutional Neural Networks (CNN)
+    - Recurrent Neural Networks (RNN)
+    - 'Modern CNN: - Networks Using Blocks (VGG) - Multi-Branch Networks (GoogLeNet) - Residual Neural Network (Resnet)
+      - MobileNet'
+    - 'Modern RNN: - Gated Recurrent Units (GRU)'
+    - Long Short-Term Memory (LSTM) - Bidirectional RNN - Encoder-Decoder Architecture Optimization Algorithms used
+      in Deep Learning
+    - Generative Adversarial Network (GAN) & Deep Convolution GAN
+    - Deep Learning in Computer Vision
+    - Deep Learning in Natural Language Processing
+    prerequisites_text: C/C++ Programming Calculus 3 or Linear Algebra
+    assessment: Short-answer questions, Long-answer questions, programming questions
+    reading:
+    - 'Ian Goodfellow, Yoshua Bengio and Aaron Courville, Deep Learning, The MIT Press 2021, ISBN: 978-0262035613.'
+    - Aston Zhang, Zachary C. Lipton, Mu Li, and Alexander J. Smola., Dive Into Deep Learning.
+    source: Đề cương IT157IU (Deep Learning), CS Program Specification CS - Full
+    status: official
   IT169IU:
     description: Phân tích và dự báo chuỗi thời gian.
-    topics: [Xu hướng và mùa vụ, ARIMA, Dự báo]
+    topics:
+    - Xu hướng và mùa vụ
+    - ARIMA
+    - Dự báo
   IT170IU:
     description: Xử lý ngôn ngữ tự nhiên.
-    topics: [Biểu diễn văn bản, Mô hình ngôn ngữ, Phân loại văn bản]
+    topics:
+    - Biểu diễn văn bản
+    - Mô hình ngôn ngữ
+    - Phân loại văn bản
   IT163IU:
     description: Bài toán tối ưu và ứng dụng.
-    topics: [Quy hoạch tuyến tính, Tối ưu phi tuyến, Thuật toán tối ưu]
+    topics:
+    - Quy hoạch tuyến tính
+    - Tối ưu phi tuyến
+    - Thuật toán tối ưu
   IT130IU:
-    description: Xử lý và phân tích ảnh số.
-    topics: [Lọc ảnh, Phân đoạn, Trích chọn đặc trưng]
-
-  # Công nghệ phần mềm, hệ thống thông tin
+    description: This course provides students fundamental knowledge of digital image processing
+    objectives: This course helps students discuss digital image processing fundamentals; review of Digital Signal
+      Processing algorithms such as Discrete Fourier Transform; intensity transforms, frequency domain filtering;
+      image restoration and reconstruction; color image processing; multiresolution processing; image compression;
+      morphological image processing.
+    outcomes:
+    - Understand bases of digital image formation.
+    - Understand the color image foundations.�
+    - Apply special-domain image filtering.   Knowledge 1,2 Skill 3
+    topics:
+    - 'Chapter 1: Introduction'
+    - 'Chapter 2: Digital Image Fundamentals'
+    - 'Chapter 3: Intensity Transformations and Spatial Filtering (part 1)'
+    - 'Chapter 3: Intensity Transformations and Spatial Filtering (part 2)'
+    - 'Chapter 4: Filtering in the frequency domain'
+    - 'Chapter 5: Image restoration and reconstruction'
+    - 'Chapter 6: Color Image processing'
+    - 'Chapter 7: Wavelets and multiresolution processing (part 1)'
+    - 'Chapter 7: Wavelets and multiresolution processing (part 2)'
+    - 'Chapter 8: Image compression'
+    - 'Chapter 9: Morphological image processing'
+    - 'Chapter 10: Image segmentation'
+    - 'Chapter 11: Representation and description'
+    - 'Chapter 12: Object recognition'
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - Rafael C. Gonzalez, Richard E. Woods, Digital Image Processing 3rd, 2008
+    source: Đề cương IT130 (Digital Image Processing), CS Program Specification CS - Full
+    status: official
   IT114IU:
-    description: Kiến trúc phần mềm và các mẫu kiến trúc.
-    topics: [Mẫu kiến trúc, Microservices, Đánh giá kiến trúc]
+    description: This course provides student methodogies and techniques in Software Architecture.
+    objectives: Provides the student with a thorough understanding of varying methodologies and techniques in analysis,
+      design and implementation of information system by using UML.
+    outcomes:
+    - Understand the steps of the System Development Life Cycle and the techniques for each step
+    - Using a CASE tool in analysis and design of a system.
+    - Apply to a real system   Knowledge 1,2 Skill 3
+    topics:
+    - Introduction to systems analysis and design,
+    - Requirements
+    - Use Case Modeling
+    - Dynamic Modeling
+    - State-Dependent Dynamic Interaction Modeling
+    - Data Modeling
+    - Normal Forms
+    - Structural Modeing
+    - Architectural Design
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - Kenneth E. Kendall, Julie E. Kendall, Systems Analysis and Design 7th, 2006
+    - Gary B. Shelly, Thomas J. Cashman, Harry J. Rosenblatt, Systems Analysis and Design 4th, 2001
+    source: Đề cương IT114 (Software Architecture), CS Program Specification CS - Full
+    status: official
   IT166IU:
     description: Đảm bảo chất lượng, kiểm chứng và thẩm định phần mềm.
-    topics: [Kiểm thử, Kiểm chứng, Đo lường chất lượng]
+    topics:
+    - Kiểm thử
+    - Kiểm chứng
+    - Đo lường chất lượng
   IT056IU:
-    description: Quản lý dự án công nghệ thông tin.
-    topics: [Lập kế hoạch, Ước lượng, Quản lý rủi ro]
+    description: This subject introduces to students the process of IT project management; the area of knowledge
+      required and techniques appropriate for successful IT project management.
+    objectives: This course provides students the fundamental IT project management knowledge, with particular emphasis
+      on software products, project management and contemporary issues in the delivery of software solutions to
+      business. It considers plan-driven and agile methodologies, estimating techniques, change management, risk
+      management, and the role of project management in business. And it identifies the managerial control and reporting
+      aspects necessary from inception to implementation of a software development project.
+    outcomes:
+    - Explain the IT project management process
+    - Identify the areas of knowledge required for successful IT project management
+    - Apply techniques appropriate for successful software project management
+    - Communicate effectively to the team and stakeholders; construct project related documentation.
+    topics:
+    - 'Week 1: Orientation & Introduction to the course'
+    - 'Week 2: Introduction to IT project management'
+    - 'Week 3: Software project planning'
+    - 'Week 4: Estimation (cost, time, scope)'
+    - 'Week 5: Project Schedules'
+    - 'Week 6: Review process'
+    - 'Week 7: Software Requirement'
+    - 'Week 8: Design & Programming'
+    - 'Week 9: Review for midterm examination'
+    - 'Week 10: Design and Programming'
+    - 'Week 11: Software Testing'
+    - 'Week 12: Understanding Change'
+    - 'Week 13: Management and Leadership'
+    - 'Week 14: Managing an Outsourced Project'
+    - 'Week 15: Process Improvement'
+    prerequisites_text: Object-Oriented Programming Web application development Software engineering
+    assessment: Multiple-choice questions, short-answer questions and essay writing
+    reading:
+    - Kathy Schwalbe, IT Project Management - 9th Edition, 2019
+    - Stellman and Greene, Applied Software Project Management, O’Reilly Media, 2006.
+    - Marchewka, J.T., Information Technology Project Management Providing Measureable Organizational Value 5th,
+      2016
+    source: Đề cương IT056 (IT Project Management), CS Program Specification CS - Full
+    status: official
   IT094IU:
-    description: Quản lý hệ thống thông tin trong tổ chức.
-    topics: [Hệ thống thông tin doanh nghiệp, Chiến lược CNTT, Quản trị dữ liệu]
+    description: This course covers the concepts of information systems and their applications to business processes
+    objectives: This course will aim to provide students with:The concepts of information systems and their applications
+      to business processes.Use of computer-based information systems in functional areas of business. Understanding
+      of computer and information technology, resources, management and end-user decision making, and system development.
+    outcomes:
+    - understand basic information system concepts as applied to business operations and management.
+    - identify the major components of a computer system, including hardware, software, operating systems and operating
+      environments as they apply to information systems.
+    - develop basic MIS applications such as spreadsheet, database, and web development.
+    topics:
+    - Information Systems in Global Business
+    - Global E-Business and Collaboration
+    - Information Systems, Organizations and Strategy
+    - Ethical and Social Issues in Information Systems
+    - Telecommunications, the Internet, and Wireless Technology
+    - 'Foundations of Business Intelligence: Databases and Information Management'
+    - 'E-Commerce: Digital Markets, Digital Goods'
+    - 'Achieving Operational Excellence and Customer Intimacy: Enterprise Applications'
+    - Building Information Systems
+    - Managing Knowledge
+    - Enhancing Decision Making
+    prerequisites_text: Principles of Database Management
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - 'Kenneth C. Laudon, Jane P. Laudon, Management Information Systems: Managing the Digital Firm 14th, 2016'
+    - Kenneth C. Laudon and Jane Laudon, Essentials of Management Information Systems 11th, 2015
+    source: Đề cương IT094 (Information System Management), CS Program Specification CS - Full
+    status: official
   IT144IU:
     description: Phân tích và mô hình hóa quy trình nghiệp vụ.
-    topics: [BPMN, Phân tích quy trình, Cải tiến quy trình]
+    topics:
+    - BPMN
+    - Phân tích quy trình
+    - Cải tiến quy trình
   IT145IU:
     description: Hệ hỗ trợ ra quyết định.
-    topics: [Mô hình ra quyết định, Kho dữ liệu, Phân tích đa tiêu chí]
+    topics:
+    - Mô hình ra quyết định
+    - Kho dữ liệu
+    - Phân tích đa tiêu chí
   IT133IU:
-    description: Phát triển ứng dụng trên thiết bị di động.
-    topics: [Giao diện di động, Vòng đời ứng dụng, Lưu trữ và mạng]
+    description: Advanced programming course with focus on mobile environment
+    objectives: 'This course is designed to introduce and familiarize students with programming in the mobile environment:
+      Android platform will be used throughout the course. The course starts with introductions to basic components,
+      concepts, structures of Android applications then move on with common user interface elements, persistent
+      storage, database for mobile etc. Introduction to most common tools and techniques for writing Android application
+      is also included with hands on experience in form of lab exercise programming project.'
+    outcomes:
+    - Understand the structure of mobile application, especially Android application
+    - Understand most common mobile platform user interface, database, services
+    - Able to develop mobile application
+    - Team working   Knowledge 1 Skill 2, 3 Attitude 4
+    topics:
+    - Introduction to mobile programming
+    - Android and Modal View Controller
+    - Activity Lifecycle
+    - Adroid SDK Versions and Compatbility
+    - 'Creating UI: Layout and Widgets'
+    - ListFragment 3 ViewPager
+    - Dialogs
+    - MediaPlayer
+    - Action Bar
+    - Saving and Loading Local Files
+    - Context Menu and Contextual Action Mode
+    - Taking Pictures and Handling Images
+    - Intents
+    - Browsing the Web & WebView
+    prerequisites_text: Object-oriented analysis and design
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - 'C. Stewart, K. Marscicano, Android Programming: The Big Nerd Ranch Guide 3rd, 2017'
+    - 'D. Griffiths, Head First Android Development: A Brain-Friendly Guide 1st, 2015'
+    source: Đề cương IT133 (Mobile Application Development), CS Program Specification CS - Full
+    status: official
   IT167IU:
     description: Phát triển trò chơi.
-    topics: [Game engine, Đồ họa và vật lý, Thiết kế game]
+    topics:
+    - Game engine
+    - Đồ họa và vật lý
+    - Thiết kế game
   IT175IU:
     description: Thiết kế trải nghiệm người dùng.
-    topics: [Nghiên cứu người dùng, Thiết kế tương tác, Đánh giá khả dụng]
+    topics:
+    - Nghiên cứu người dùng
+    - Thiết kế tương tác
+    - Đánh giá khả dụng
   IT158IU:
-    description: Thiết kế và đánh giá giao diện người dùng.
-    topics: [Nguyên tắc thiết kế, Prototype, Đánh giá giao diện]
+    description: This course provides students with fundamental interaction principles between human and computers.
+    objectives: This course provides students with fundamental interaction principles between human and computers.
+    outcomes:
+    - Know how to gather requirements.
+    - Apply human-computer interaction principles in user interface design process
+    - Choose the appropriate interface evaluation method
+    - Understand different design principles for mobile applications and the Web.   Knowledge 2, 3, 4 Skill 1 Attitude
+      1
+    topics:
+    - Human factors
+    - Human perception and cognition principles
+    - User-centered design
+    - Requirements gathering techniques
+    - Interface design process
+    - Prototyping techniques
+    - Interface evaluation methodology
+    - Interaction styles and techniques
+    - HCI for mobile applications and the Web
+    - Typography
+    assessment: Short-answer questions
+    reading:
+    - Debbie Stone, Caroline Jarrett, Mark Woodroffe, Shailey Minocha, User Interface Design and Evaluation, 1st
+      Edition, Morgan Kaufmann, 2005
+    - Alan Dix, Janet Finlay, Gregory D. Abowd, Russell Beale, Human-Computer Interaction, 3rd Edition, Prenctice
+      Hall, 2004
+    - Gerard Jounghyun Kim, Human-Computer Interaction, Fundamentals and Practice, CRC Press, 2015
+    source: Đề cương IT158IU (UI Design and Evaluation), CS Program Specification CS - Full
+    status: official
   IT044IU:
     description: Tương tác người và máy.
-    topics: [Yếu tố con người, Thiết kế tương tác, Đánh giá]
+    topics:
+    - Yếu tố con người
+    - Thiết kế tương tác
+    - Đánh giá
   IT024IU:
-    description: Đồ họa máy tính.
-    topics: [Phép biến đổi, Dựng hình, Chiếu sáng, OpenGL]
+    description: This subject introduces the students to principles and algorithms of computer graphics and requirements
+      of creating graphical applications.
+    objectives: This course provides students the fundamentals of computer graphics concepts, methodologies, and
+      processes. It develop an understanding of the algorithms and fundamental techniques for generating and modifying
+      pictures/objects with a digital computer, including the handling of color, and the generation of visible-surface
+      projections of three dimensional scenes, for applications in science, engineering, and the entertainment world
+      (i.e. connect to the VR & AR application; Games industry and Images processing).
+    outcomes:
+    - Understand and apply the algorithms and fundamental techniques for generating and modifying pictures, 2D/3D
+      objects with a digital computer.
+    - Understand and apply the handling of color, and the generation of visible-surface projections of 3D scenes,
+      for applications in science, engineering and the entertainment world.
+    - Apply knowledge of mathematics and ability in graphical programming to develop games, construct and reconstruct
+      2D/3D objects, process images, VR & AR, etc.
+    - Work in a team to ready build a computer graphics application
+    topics:
+    - 'Week 1: Introduction to Computer Graphics, Mathematics Foundation'
+    - 'Week 2: Bessenham algorithms'
+    - 'Week 3: Line clipping'
+    - 'Week 4: Polygon clipping'
+    - 'Week 5: Transformation and Perspective'
+    - 'Week 6: Transformation (cont.)'
+    - 'Week 7: Introduction to OpenGL programing'
+    - 'Week 8: View Transformation + Midterm'
+    - 'Week 9: 3D clipping'
+    - 'Week 10: Visual Surface Determination'
+    - 'Week 11: Color Models'
+    - 'Week 12: Image Rendering and Generation'
+    - 'Week 13: Ray Tracing & Texture Mapping'
+    - 'Week 14: Bezier Curve and Surface processing'
+    - 'Week 15: Building graphics application; final review'
+    prerequisites_text: Object-Oriented Programming Discrete mathematics
+    assessment: Multiple-choice questions, short-answer questions (computing and programing)
+    reading:
+    - 'Steve Marschner and Peter Shirley, Fundamentals of Computer Graphics 5th, by A K Peters/CRC Press ISBN: 9780367505035,
+      2021.'
+    - Frank Klawonn , Introduction to Computer Graphics Using Java 2D and 3D, 2nd Edition, Springer 2012.
+    - Sumanta Guha, Computer Graphics Through OpenGL From Theory to Experiments Third Edition (AIT), CRC Press,
+      2019.
+    - John Vince, Mathematics for Computer Graphics, 5th Edition, Springer 2017.
+    source: Đề cương IT024 (Computer Graphics), CS Program Specification CS - Full
+    status: official
   IT131IU:
-    description: Các mô hình lý thuyết của tính toán.
-    topics: [Ôtômat hữu hạn, Văn phạm, Máy Turing, Tính khả quyết]
+    description: This course is oriented to those undergraduate students who require a working knowledge of numerical
+      methods
+    objectives: This course is oriented to those undergraduate students who require a working knowledge of numerical
+      methods. Topics to be covered include solving nonlinear equations and linear systems, interpolation and least
+      square method, numerical evaluation of derivatives, integral and solution of differential equations. The focus
+      will be on understanding the solving techniques and the engineering meaning of diver problems, and not on
+      rigorous profs. �
+    outcomes:
+    - Solve numerically nonlinear equations by bisection, iterative and Newton methods.
+    - Solve big linear systems by exact and iterative methods.
+    - Fit data by interpolation polynomials, Spline � polynomials and least square methods.
+    - Evaluate numerically derivatives and integrals.
+    - Solve numerically Boundary value problems by Euler, Euler improved and Finite Difference methods.
+    - Study diverse engineering problems by numerical methods   Knowledge 1,2,3,4,5 Skill 6
+    topics:
+    - Chapter 1. Introduction
+    - Chapter 2. Errors & Taylor Series
+    - Chapter 3. Roots of Non-linear Equations
+    - Chapter 4. Linear Algebraic Equations
+    - Chapter 5. Optimization
+    - Chapter 6. Curve Fitting & Interpolation
+    - Chapter 7. Numerical Differentiation and Integration
+    - Chapter 8. Ordinary Differential Equations
+    - Chapter 9. Partial Differential Equations
+    assessment: Multiple-choice questions, short-answer questions
+    reading:
+    - Steven C. Chapra, Raymond P. Canale, Numerical methods for engineers 6th, 2008
+    source: Đề cương IT131 (Theoretical Models in Computing), CS Program Specification CS - Full
+    status: official
