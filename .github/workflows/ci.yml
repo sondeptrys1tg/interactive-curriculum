@@ -200,10 +200,11 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Build trang, báo cáo, PDF
         run: |
-          TAG=$(git tag --list 'cs-*' --sort=-v:refname | head -1)
-          echo "TAG=$TAG" >> "$GITHUB_ENV"
           python tools/export.py --data data --out site
           python tools/report.py --data data --out site
+          # Tag cs mới nhất có báo cáo (report.py bỏ qua tag gắn sai, version trong file không khớp)
+          TAG=$(ls site/reports/cs-*.html | xargs -n1 basename | sed 's/\.html$//' | sort -V | tail -1)
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
           python tools/handbook.py --data data --out site
           python tools/pdf.py --data data --site site --tag "$TAG"
       - uses: actions/upload-artifact@v7
