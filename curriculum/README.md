@@ -208,6 +208,10 @@ python tools/import_syllabus.py "CS Program Specification.txt" "IT Program Speci
 
 `infra/compose/wordpress.yml` dựng một website WordPress tại http://localhost:8080 và in ra Application Password cho tài khoản `publisher` (cách dùng ghi ở đầu file). CI job `publish-e2e` dựng đúng website này, đăng bài hai lần và kiểm tra: bài thứ hai cập nhật chứ không tạo trùng, bài có link PDF, file trên Media đúng là PDF. Đổi sang website thật của khoa chỉ cần đổi 3 secret `WP_*`.
 
+### WordPress thật trên VPS
+
+`infra/vps/` dựng WordPress có HTTPS tự động (Caddy + Let's Encrypt) trên một VPS Ubuntu. Không cần mua tên miền vì mặc định dùng `<IP>.sslip.io`. Copy thư mục lên VPS rồi chạy `bash setup.sh` bằng root. Script cài Docker, tạo swap, sinh mật khẩu, tạo tài khoản Editor `publisher` và in ra 3 secret `WP_*` để dán vào GitHub. Chạy lại không mất dữ liệu, nhưng sẽ cấp Application Password mới, nên phải cập nhật lại secret `WP_APP_PASSWORD`.
+
 Chạy thử ở máy, không gửi thật:
 
 ```bash
