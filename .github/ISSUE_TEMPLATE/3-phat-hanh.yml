@@ -1,0 +1,28 @@
+name: Phát hành phiên bản
+description: Công bố phiên bản mới của chương trình một ngành (trang web, PDF, thông báo sinh viên).
+title: "[Phát hành] "
+labels: [yeu-cau-curriculum]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bot mở Pull Request tăng version. Khi người duyệt bấm **Merge**, hệ thống tự gắn tag và publish:
+        trang web + PDF + GitHub Release + thông báo Teams/Telegram/email cho sinh viên bị ảnh hưởng.
+  - type: dropdown
+    id: program
+    attributes:
+      label: Ngành phát hành
+      options: [CS, CE, NE, DS]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Phiên bản mới
+      description: Để trống để tự tăng (ví dụ 2026.4 → 2026.5).
+      placeholder: "2026.5"
+  - type: textarea
+    id: notes
+    attributes:
+      label: Ghi chú phát hành
+      description: Tóm tắt thay đổi cho người đọc (không bắt buộc).

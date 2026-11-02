@@ -1,0 +1,46 @@
+name: Sửa đề cương môn
+description: Sửa mô tả, mục tiêu, CLO, nội dung, đánh giá hoặc tài liệu của một môn (in vào PDF chương trình).
+title: "[Sửa đề cương] "
+labels: [yeu-cau-curriculum]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gửi form này, hệ thống tự sửa dữ liệu, kiểm tra và mở một Pull Request. Người duyệt bấm **Merge** là thay đổi được lưu.
+        Thay đổi chỉ xuất hiện trên web/PDF ở lần **phát hành** tiếp theo (form "Phát hành phiên bản").
+  - type: input
+    id: course
+    attributes:
+      label: Mã môn
+      placeholder: IT013IU
+    validations:
+      required: true
+  - type: dropdown
+    id: field
+    attributes:
+      label: Mục cần sửa
+      options:
+        - Mô tả ngắn
+        - Mục tiêu môn học
+        - Chuẩn đầu ra (CLO)
+        - Nội dung chính
+        - Hình thức đánh giá
+        - Tài liệu tham khảo
+    validations:
+      required: true
+  - type: textarea
+    id: content
+    attributes:
+      label: Nội dung mới
+      description: Nội dung thay thế toàn bộ mục đã chọn. Với CLO, nội dung chính, tài liệu thì mỗi dòng một mục.
+    validations:
+      required: true
+  - type: dropdown
+    id: status
+    attributes:
+      label: Trạng thái sau khi sửa
+      description: Chọn "Chính thức" nếu nội dung lấy từ đề cương đã được khoa duyệt; PDF sẽ bỏ nhãn "Bản nháp".
+      options:
+        - Giữ nguyên
+        - Chính thức (đã có đề cương được duyệt)
+      default: 0

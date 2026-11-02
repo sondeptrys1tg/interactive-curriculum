@@ -8,6 +8,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Bot Curriculum requests gọi CI cho PR nó tạo (PR do GITHUB_TOKEN tạo không tự chạy CI); chạy mọi phần.
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -23,13 +25,14 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      web: ${{ steps.filter.outputs.web }}
-      ai: ${{ steps.filter.outputs.ai }}
-      contract: ${{ steps.filter.outputs.contract }}
-      curriculum: ${{ steps.filter.outputs.curriculum }}
+      web: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.web }}
+      ai: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.ai }}
+      contract: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.contract }}
+      curriculum: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.curriculum }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
+        if: github.event_name != 'workflow_dispatch'
         id: filter
         with:
           filters: |
@@ -50,6 +53,8 @@ jobs:
               - *shared
               - curriculum/**
               - infra/compose/wordpress.yml
+              - .github/workflows/curriculum-*.yml
+              - .github/ISSUE_TEMPLATE/**
 
   web:
     needs: changes
@@ -161,6 +166,15 @@ jobs:
             const mine = comments.find(c => c.body.startsWith('<!-- curriculum-impact -->'));
             if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
             else await github.rest.issues.createComment({ owner, repo, issue_number, body });
+      - name: Form yêu cầu (người không dùng Git)
+        run: |
+          for f in examples/requests/*.md; do
+            want=0; case "$f" in *-sai.md) want=1;; esac
+            set +e; python tools/apply_request.py --body-file "$f" --issue 0 --summary "$RUNNER_TEMP/s.md" > /dev/null; got=$?; set -e
+            git checkout -q -- data
+            if [ "$got" != "$want" ]; then echo "::error::$f: mã thoát $got, mong đợi $want"; cat "$RUNNER_TEMP/s.md"; exit 1; fi
+            echo "$f: $got (đúng)"
+          done
       - name: Ví dụ sai phải bị chặn
         run: |
           if python tools/validate.py --data examples/broken > /dev/null; then

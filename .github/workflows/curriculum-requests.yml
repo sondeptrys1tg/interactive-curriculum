@@ -1,0 +1,95 @@
+# Cho người không dùng Git: gửi form trên GitHub Issues (sửa đề cương môn, đổi kỳ, phát hành).
+# Bot áp dụng thay đổi bằng tools/apply_request.py, chạy validate, rồi:
+#   hợp lệ     → mở Pull Request yeu-cau/<số issue> kèm đánh giá tác động; người duyệt bấm Merge
+#   không hợp lệ → trả lời lý do dưới issue; sửa issue (Edit) để thử lại
+# PR do GITHUB_TOKEN tạo không tự chạy CI, nên bot gọi CI bằng workflow_dispatch để có check ci-ok.
+# Cần bật: Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
+name: Curriculum requests
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: request-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  apply:
+    # Chỉ thành viên repo; bỏ qua issue đã đóng
+    if: >-
+      github.event.issue.state == 'open' &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+      BRANCH: yeu-cau/${{ github.event.issue.number }}
+    defaults:
+      run:
+        working-directory: curriculum
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0   # cần tag để kiểm tra phiên bản đã phát hành chưa
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Áp dụng yêu cầu
+        id: apply
+        env:
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          printf '%s' "$BODY" > "$RUNNER_TEMP/body.md"
+          set +e
+          python tools/apply_request.py --body-file "$RUNNER_TEMP/body.md" --issue "$ISSUE" --summary "$RUNNER_TEMP/summary.md"
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+      - name: Báo lỗi dưới issue
+        if: steps.apply.outputs.code == '1'
+        run: |
+          {
+            echo "Chưa áp dụng được yêu cầu này:"
+            echo
+            cat "$RUNNER_TEMP/summary.md"
+            echo
+            echo "Sửa nội dung issue (nút **Edit**) để bot thử lại."
+          } > "$RUNNER_TEMP/comment.md"
+          gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/comment.md"
+      - name: Mở hoặc cập nhật Pull Request
+        if: steps.apply.outputs.code == '0'
+        env:
+          TITLE: ${{ steps.apply.outputs.title }}
+          AUTHOR: ${{ github.event.issue.user.login }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add data
+          git commit -q -m "$TITLE" -m "Yêu cầu #$ISSUE của @$AUTHOR, áp dụng tự động bởi workflow Curriculum requests."
+          git push -f origin "$BRANCH"
+          {
+            cat "$RUNNER_TEMP/summary.md"
+            echo
+            echo "Closes #$ISSUE (người gửi: @$AUTHOR). Kiểm tra xong, người duyệt bấm **Merge** để lưu."
+            echo
+            echo "## Đánh giá tác động"
+            echo
+            python tools/impact.py --base origin/main --format markdown
+          } > "$RUNNER_TEMP/pr.md"
+          PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+          if [ -n "$PR" ]; then
+            gh pr edit "$PR" --title "$TITLE" --body-file "$RUNNER_TEMP/pr.md"
+            gh issue comment "$ISSUE" --body "Đã cập nhật Pull Request #$PR theo nội dung mới của issue."
+          else
+            URL=$(gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/pr.md")
+            gh issue comment "$ISSUE" --body "Yêu cầu hợp lệ. Đã mở Pull Request: $URL. Chờ CI xanh rồi người duyệt bấm **Merge**."
+          fi
+          gh workflow run ci.yml --ref "$BRANCH"

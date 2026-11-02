@@ -7,6 +7,8 @@ name: Curriculum publish
 on:
   push:
     tags: ["*-[0-9][0-9][0-9][0-9].*"]
+  # Curriculum auto-tag gọi lại với --ref <tag> (tag do bot gắn không tự kích hoạt push).
+  workflow_dispatch:
 
 permissions:
   contents: read
