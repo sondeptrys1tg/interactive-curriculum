@@ -1,0 +1,44 @@
+# Khi version của một ngành đổi trên main (PR phát hành vừa merge), tự gắn tag <ngành>-<version> đúng commit
+# đó và chạy Curriculum publish. Không còn phải gắn tag bằng tay, nên không còn tag gắn sai commit/version.
+# Tag đẩy bằng GITHUB_TOKEN không kích hoạt workflow khác, vì vậy publish được gọi bằng workflow_dispatch.
+name: Curriculum auto-tag
+
+on:
+  push:
+    branches: [main]
+    paths: ["curriculum/data/programs/*.yaml"]
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BEFORE: ${{ github.event.before }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Gắn tag và publish ngành có version mới
+        run: |
+          version() { sed -n 's/^version:[[:space:]]*"\{0,1\}\([^"[:space:]]*\)"\{0,1\}.*/\1/p' | head -1; }
+          if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then BEFORE="$GITHUB_SHA~1"; fi
+          for f in $(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- 'curriculum/data/programs/*.yaml'); do
+            [ -f "$f" ] || continue
+            prog=$(basename "$f" .yaml)
+            new=$(version < "$f")
+            old=$(git show "$BEFORE:$f" 2>/dev/null | version || true)
+            [ "$new" = "$old" ] && continue
+            tag="$prog-$new"
+            if git rev-parse -q --verify "refs/tags/$tag" > /dev/null; then
+              echo "::warning::Tag $tag đã có (commit $(git rev-list -n1 "$tag" | cut -c1-7)), không gắn lại."
+              continue
+            fi
+            git tag "$tag" "$GITHUB_SHA"
+            git push origin "refs/tags/$tag"
+            gh workflow run curriculum-publish.yml --ref "$tag"
+            echo "- \`$tag\` ($old → $new): đã gắn tag và chạy publish" >> "$GITHUB_STEP_SUMMARY"
+          done

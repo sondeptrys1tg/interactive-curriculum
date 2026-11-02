@@ -1,0 +1,74 @@
+# WordPress thật trên VPS, có HTTPS tự động (Caddy + Let's Encrypt), để pipeline publish đăng bài lên.
+# Không chạy file này trực tiếp: dùng setup.sh (tạo .env, mật khẩu, tài khoản publisher, Application Password).
+name: wordpress
+
+services:
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wp
+      MARIADB_PASSWORD: ${DB_PASSWORD:?}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 40
+    volumes: [db:/var/lib/mysql]
+
+  wordpress:
+    image: wordpress:6.8-php8.3-apache
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: &wp-env
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wp
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:?}
+      WORDPRESS_DB_NAME: wordpress
+      # Image wordpress tự đọc X-Forwarded-Proto từ Caddy nên WordPress biết người dùng vào bằng https
+      # (Application Password chỉ bật trên https).
+      WORDPRESS_CONFIG_EXTRA: define('WP_MEMORY_LIMIT', '128M');
+    volumes: [wp:/var/www/html]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [wordpress]
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+
+  # Chạy một lần qua setup.sh: cài WordPress, tạo Editor "publisher", in Application Password.
+  setup:
+    image: wordpress:cli-php8.3
+    profiles: [setup]
+    user: "33:33"
+    environment:
+      <<: *wp-env
+      DOMAIN: ${DOMAIN:?}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?}
+      SITE_TITLE: ${SITE_TITLE:-Chương trình đào tạo}
+    volumes: [wp:/var/www/html]
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        until [ -f wp-config.php ] && wp db query 'SELECT 1' > /dev/null 2>&1; do sleep 2; done
+        wp core is-installed 2>/dev/null || wp core install --url="https://$$DOMAIN" --title="$$SITE_TITLE" \
+          --admin_user=admin --admin_password="$$ADMIN_PASSWORD" --admin_email="$$ADMIN_EMAIL" --skip-email >&2
+        wp option update permalink_structure '/%postname%/' >&2
+        wp user get publisher > /dev/null 2>&1 || wp user create publisher publisher@example.com --role=editor >&2
+        wp user application-password delete publisher --all >&2 2>/dev/null || true
+        wp user application-password create publisher curriculum-publish --porcelain
+
+volumes:
+  db:
+  wp:
+  caddy:

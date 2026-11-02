@@ -24,6 +24,7 @@ tools/policy_check.py         chạy bộ luật Rego, cùng đầu vào và đ�
 tools/report.py               báo cáo thay đổi mỗi lần phát hành: trang web, JSON, GitHub Release notes
 tools/fault_injection.py      thí nghiệm tiêm lỗi: đo tỉ lệ bắt lỗi, báo nhầm, độ khớp Python ↔ Rego
 tools/export.py               build trang web + JSON để deploy lên GitHub Pages
+tools/apply_request.py        áp dụng yêu cầu gửi qua form GitHub Issue (người không dùng Git)
 tools/import_syllabus.py      nạp đề cương môn từ Program Specification của khoa (bản văn bản của PDF)
 tools/handbook.py             tài liệu chương trình theo mẫu Program Specification, mỗi môn một trang COURSE SYLLABUS
 tools/pdf.py                  in tài liệu và báo cáo thay đổi ra PDF bằng Chrome headless
@@ -150,7 +151,7 @@ python tools/report.py --out site --tag cs-2026.3 --release-notes notes.md  # th
 ## Luồng publish trong CI
 
 1. Giáo vụ sửa curriculum → mở Pull Request → job `curriculum` trong `.github/workflows/ci.yml` chạy `validate.py`, comment đánh giá tác động lên PR, build thử trang web và chạy thử `notify.py --dry-run`. Có lỗi thì `ci-ok` đỏ và không merge được.
-2. Merge xong, sửa `version` trong file ngành rồi gắn tag `<ngành>-<phiên bản>` khớp với nó (ví dụ `cs-2026.2`). `.github/workflows/curriculum-publish.yml` sẽ:
+2. Muốn phát hành thì tăng `version` trong file ngành qua một PR. Khi PR đó được merge, `.github/workflows/curriculum-autotag.yml` **tự gắn tag** `<ngành>-<phiên bản>` (ví dụ `cs-2026.5`) đúng commit trên main rồi chạy publish. Không gắn tag bằng tay nữa. `.github/workflows/curriculum-publish.yml` sẽ:
    - kiểm tra tag khớp `version` trong `data/programs/<ngành>.yaml`, validate lại;
    - so sánh với tag trước của cùng ngành, ghi changelog và đánh giá tác động vào trang tóm tắt của lần chạy, lưu `changes.json` và `impact.json`;
    - `tools/export.py` build trang web và JSON cho cả 4 ngành, deploy lên **GitHub Pages**;
@@ -158,9 +159,25 @@ python tools/report.py --out site --tag cs-2026.3 --release-notes notes.md  # th
    - `tools/wordpress.py` đăng **bài viết** của phiên bản (tóm tắt thay đổi, lộ trình, nút tải PDF) lên **WordPress**, tải PDF vào Media và cập nhật trang cố định `chuong-trinh-<ngành>`;
    - `tools/notify.py` gửi tin tóm tắt (kèm link bài viết, PDF) vào **MS Teams**, **Telegram**, **Zalo**, và **email riêng** cho sinh viên có môn bị thay đổi trong kế hoạch học (`affected_courses`).
 
-```bash
-git tag cs-2026.1 && git push origin cs-2026.1
-```
+Vẫn gắn tag tay được, ví dụ khi phát hành lại một phiên bản cũ, nhưng tag phải nằm trên main và khớp `version`. Nếu tag đã có thì auto-tag bỏ qua.
+
+### Cho người không dùng Git: form trên GitHub
+
+Giáo vụ chỉ cần tài khoản GitHub có quyền trên repo. Vào **Issues → New issue** và chọn một trong ba form (`.github/ISSUE_TEMPLATE/`):
+
+| Form | Bot làm gì |
+| --- | --- |
+| Sửa đề cương môn | Thay một mục (mô tả, mục tiêu, CLO, nội dung, đánh giá, tài liệu) của một môn trong `course-details.yaml` |
+| Chuyển môn sang kỳ khác | Chuyển một môn sang kỳ khác (có thể đổi chỗ với một môn) trong file ngành |
+| Phát hành phiên bản | Tăng `version` của ngành (tự tăng hoặc nhập số) |
+
+Workflow `curriculum-requests.yml` chạy `tools/apply_request.py` để sửa file, rồi chạy validate:
+- Nếu không hợp lệ (sai mã môn, kỳ thiếu tín chỉ, môn tiên quyết bị đẩy ra sau...), bot trả lời lý do ngay dưới issue. Người gửi bấm **Edit** để sửa issue, bot sẽ thử lại.
+- Nếu hợp lệ, bot mở PR `yeu-cau/<số issue>` kèm đánh giá tác động và gọi CI. Người duyệt bấm **Merge** là thay đổi được lưu và issue tự đóng. Với form phát hành, merge xong là auto-tag publish luôn.
+
+Cấu hình một lần: **Settings → Actions → General → Workflow permissions**, tick *Allow GitHub Actions to create and approve pull requests*. PR do bot tạo không tự chạy CI, nên bot gọi CI bằng `workflow_dispatch` để có check `ci-ok`.
+
+Ví dụ nội dung form nằm ở `examples/requests/`. CI chạy cả bốn ví dụ: ba ví dụ phải được áp dụng, `doi-ky-sai.md` phải bị chặn.
 
 ### Cấu hình một lần
 
@@ -207,6 +224,10 @@ python tools/import_syllabus.py "CS Program Specification.txt" "IT Program Speci
 ### WordPress chạy ở máy để demo
 
 `infra/compose/wordpress.yml` dựng một website WordPress tại http://localhost:8080 và in ra Application Password cho tài khoản `publisher` (cách dùng ghi ở đầu file). CI job `publish-e2e` dựng đúng website này, đăng bài hai lần và kiểm tra: bài thứ hai cập nhật chứ không tạo trùng, bài có link PDF, file trên Media đúng là PDF. Đổi sang website thật của khoa chỉ cần đổi 3 secret `WP_*`.
+
+### WordPress thật trên VPS
+
+`infra/vps/` dựng WordPress có HTTPS tự động (Caddy + Let's Encrypt) trên một VPS Ubuntu. Không cần mua tên miền vì mặc định dùng `<IP>.sslip.io`. Copy thư mục lên VPS rồi chạy `bash setup.sh` bằng root. Script cài Docker, tạo swap, sinh mật khẩu, tạo tài khoản Editor `publisher` và in ra 3 secret `WP_*` để dán vào GitHub. Chạy lại không mất dữ liệu, nhưng sẽ cấp Application Password mới, nên phải cập nhật lại secret `WP_APP_PASSWORD`.
 
 Chạy thử ở máy, không gửi thật:
 

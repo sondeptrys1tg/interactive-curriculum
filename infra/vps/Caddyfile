@@ -1,0 +1,8 @@
+# Caddy tự xin và gia hạn chứng chỉ HTTPS (Let's Encrypt) cho tên miền trong biến DOMAIN.
+{$DOMAIN} {
+	encode gzip
+	request_body {
+		max_size 64MB
+	}
+	reverse_proxy wordpress:80
+}

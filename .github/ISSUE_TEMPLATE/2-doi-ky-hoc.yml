@@ -1,0 +1,42 @@
+name: Chuyển môn sang kỳ khác
+description: Đổi kỳ học của một môn trong lộ trình một ngành (có thể đổi chỗ với một môn ở kỳ kia).
+title: "[Đổi kỳ] "
+labels: [yeu-cau-curriculum]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Hệ thống kiểm tra tín chỉ mỗi kỳ và thứ tự môn tiên quyết. Nếu không hợp lệ, bot trả lời ngay dưới issue này lý do; sửa issue (Edit) để thử lại.
+        Nếu hợp lệ, bot mở Pull Request kèm đánh giá tác động (sinh viên nào bị ảnh hưởng).
+  - type: dropdown
+    id: program
+    attributes:
+      label: Ngành
+      options: [CS, CE, NE, DS]
+    validations:
+      required: true
+  - type: input
+    id: course
+    attributes:
+      label: Mã môn
+      placeholder: IT013IU
+    validations:
+      required: true
+  - type: input
+    id: term
+    attributes:
+      label: Kỳ học mới
+      description: Số thứ tự kỳ trong lộ trình (1 = Year 1 Sem 1, ...), xem trên trang chương trình.
+      placeholder: "3"
+    validations:
+      required: true
+  - type: input
+    id: swap
+    attributes:
+      label: Đổi chỗ với môn
+      description: Không bắt buộc. Môn đang ở kỳ mới sẽ chuyển ngược về kỳ cũ, giúp tổng tín chỉ hai kỳ không đổi.
+      placeholder: IT089IU
+  - type: textarea
+    id: reason
+    attributes:
+      label: Lý do
