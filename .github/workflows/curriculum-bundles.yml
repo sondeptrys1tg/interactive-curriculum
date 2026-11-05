@@ -1,0 +1,93 @@
+# Các bên gửi sẵn gói dữ liệu JSON của một ngành (curriculum/bundles/<ngành>-<phiên bản>.json).
+# Với mỗi file mới hoặc vừa sửa: kiểm tra, build PDF chương trình, so với phiên bản trước của cùng ngành
+# (file cũ hơn trong bundles/, không có thì tag đã phát hành gần nhất), comment kết quả lên PR, lưu PDF vào Artifacts.
+name: Curriculum bundles
+
+on:
+  pull_request:
+    paths: ["curriculum/bundles/*.json"]
+  push:
+    branches: [main]
+    paths: ["curriculum/bundles/*.json"]
+  workflow_dispatch:   # chạy lại cho mọi file trong bundles/
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: curriculum
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # cần tag và lịch sử để tìm file vừa đổi, bản đã phát hành
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: curriculum/requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Kiểm tra, build PDF, so sánh
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            files=$(ls bundles/*.json)
+          else
+            files=$(git diff --name-only --diff-filter=AM "$BASE" HEAD -- bundles/ | grep '\.json$' | sed 's#^curriculum/##' || true)
+          fi
+          status=0
+          {
+            echo "<!-- curriculum-bundles -->"
+            echo "## Gói dữ liệu JSON"
+          } > "$RUNNER_TEMP/comment.md"
+          for f in $files; do
+            name=$(basename "$f" .json); prog=${name%%-*}
+            echo "### \`$f\`" >> "$RUNNER_TEMP/comment.md"
+            if ! python tools/bundle.py pdf "$f" --out out > "$RUNNER_TEMP/pdf.log" 2>&1; then status=1; fi
+            cat "$RUNNER_TEMP/pdf.log"
+            { echo; echo '```'; tail -20 "$RUNNER_TEMP/pdf.log"; echo '```'; } >> "$RUNNER_TEMP/comment.md"
+            # Phiên bản trước: file cùng ngành đứng ngay trước trong thứ tự phiên bản, không có thì tag gần nhất
+            prev=$(ls bundles/"$prog"-*.json | xargs -n1 basename | sed 's/\.json$//' | { cat; echo "$name"; } \
+                   | sort -Vu | grep -B1 -x "$name" | head -1)
+            if [ -n "$prev" ] && [ "$prev" != "$name" ]; then old="bundles/$prev.json"
+            else
+              t=$(git tag --list "$prog-*" --sort=-v:refname | grep -vx "$name" | head -1)
+              old=${t:+tag:$t}
+            fi
+            if [ -z "$old" ]; then echo "Chưa có phiên bản trước để so sánh." >> "$RUNNER_TEMP/comment.md"; continue; fi
+            echo "So với \`$old\`:" >> "$RUNNER_TEMP/comment.md"
+            if ! python tools/bundle.py compare "$old" "$f" --out out; then status=1; fi
+            stem=$(ls -t out/"$prog"-*-den-*.md | head -1)
+            sed 's/^## /#### /' "$stem" >> "$RUNNER_TEMP/comment.md"
+          done
+          echo "PDF chương trình và báo cáo thay đổi: mục **Artifacts** của lần chạy ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" >> "$RUNNER_TEMP/comment.md"
+          cat "$RUNNER_TEMP/comment.md" >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: bundles-pdf
+          path: curriculum/out/
+          if-no-files-found: ignore
+      - name: Comment lên PR
+        if: always() && github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const fs = require('fs');
+            const file = `${process.env.RUNNER_TEMP}/comment.md`;
+            if (!fs.existsSync(file)) return;
+            const body = fs.readFileSync(file, 'utf8');
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const mine = comments.find(c => c.body.startsWith('<!-- curriculum-bundles -->'));
+            if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });

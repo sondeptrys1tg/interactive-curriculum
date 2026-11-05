@@ -143,9 +143,12 @@ def change_row(c):
             f"<td>{escape(str(before))}</td><td>{escape(str(after))}</td></tr>")
 
 
-def render_report(r, slug):
-    nav = (f"<p class=\"meta\"><a href=\"index.html\">← Lịch sử phát hành</a> · "
-           f"<a href=\"../{slug}.html\">Trang ngành</a> · <a href=\"{escape(r['tag'])}.json\">JSON</a></p>")
+def render_report(r, slug, standalone=False, extra=""):
+    """standalone: báo cáo đứng riêng (so hai file JSON bằng bundle.py), không có link điều hướng, commit, email."""
+    nav = "" if standalone else (
+        f"<p class=\"meta\"><a href=\"index.html\">← Lịch sử phát hành</a> · "
+        f"<a href=\"../{slug}.html\">Trang ngành</a> · <a href=\"{escape(r['tag'])}.json\">JSON</a></p>")
+    commit = f" · commit <code>{r['commit'][:7]}</code>" if r.get("commit") else ""
     if r["first_release"]:
         body = (f"{nav}<h1>{escape(r['name'])} {escape(r['to_version'])}</h1>"
                 f"<p class=\"meta\">Tag <code>{escape(r['tag'])}</code> · {r['date']} · commit <code>{r['commit'][:7]}</code></p>"
@@ -153,8 +156,8 @@ def render_report(r, slug):
         return page(f"Báo cáo {r['tag']}", body)
 
     p = [nav, f"<h1>{escape(r['name'])}: {escape(r['from_version'])} → {escape(r['to_version'])}</h1>",
-         f"<p class=\"meta\">Tag <code>{escape(r['tag'])}</code> so với <code>{escape(r['previous_tag'])}</code> · "
-         f"{r['date']} · commit <code>{r['commit'][:7]}</code></p>",
+         f"<p class=\"meta\">{'Bản' if standalone else 'Tag'} <code>{escape(r['tag'])}</code> so với <code>{escape(r['previous_tag'])}</code> · "
+         f"{r['date']}{commit}</p>",
          f"<p>{badge(r['risk'])}</p>"]
     if r["reasons"]:
         p.append(f"<p class=\"meta\">Lý do: {escape('; '.join(r['reasons']))}.</p>")
@@ -186,8 +189,10 @@ def render_report(r, slug):
     for title, key in (("Lỗi hoặc cảnh báo mới xuất hiện", "new_issues"), ("Đã sửa so với bản trước", "fixed_issues")):
         if r[key]:
             p.append(f"<p><b>{title}</b></p><ul>" + "".join(f"<li>{escape(i['message'])}</li>" for i in r[key]) + "</ul>")
-    p.append(f"<h2>Sinh viên</h2><p>{r['students']['direct']} sinh viên có môn bị đổi trong kế hoạch học (đã nhận email), "
+    sent = "chưa gửi thông báo" if standalone else "đã nhận email"
+    p.append(f"<h2>Sinh viên</h2><p>{r['students']['direct']} sinh viên có môn bị đổi trong kế hoạch học ({sent}), "
              f"{r['students']['indirect']} sinh viên có môn bị kéo theo. Trang công khai chỉ ghi số lượng.</p>")
+    p.append(extra)
     return page(f"Báo cáo {r['tag']}", "".join(p))
 
 

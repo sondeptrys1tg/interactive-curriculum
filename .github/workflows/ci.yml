@@ -175,6 +175,14 @@ jobs:
             if [ "$got" != "$want" ]; then echo "::error::$f: mã thoát $got, mong đợi $want"; cat "$RUNNER_TEMP/s.md"; exit 1; fi
             echo "$f: $got (đúng)"
           done
+      - name: Gói JSON từ các bên (bundle.py)
+        run: |
+          python tools/bundle.py export --program cs --out "$RUNNER_TEMP/cs.json"
+          python tools/bundle.py pdf "$RUNNER_TEMP/cs.json" --out "$RUNNER_TEMP/b" --no-pdf
+          python tools/bundle.py compare bundles/cs-2026.4.json "$RUNNER_TEMP/cs.json" --out "$RUNNER_TEMP/b" --no-pdf
+          echo '{"schema":"curriculum-bundle/1","program":{"program":"CS"},"courses":[]}' > "$RUNNER_TEMP/bad.json"
+          set +e; python tools/bundle.py pdf "$RUNNER_TEMP/bad.json" --out "$RUNNER_TEMP/b" --no-pdf; got=$?; set -e
+          if [ "$got" != 2 ]; then echo "::error::gói sai định dạng phải trả mã 2, nhận $got"; exit 1; fi
       - name: Ví dụ sai phải bị chặn
         run: |
           if python tools/validate.py --data examples/broken > /dev/null; then
