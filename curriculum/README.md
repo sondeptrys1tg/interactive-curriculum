@@ -159,7 +159,11 @@ python tools/report.py --out site --tag cs-2026.3 --release-notes notes.md  # th
    - `tools/export.py` build trang web và JSON cho cả 4 ngành, deploy lên **GitHub Pages**;
    - `tools/handbook.py` + `tools/pdf.py` xuất **PDF diễn giải từng môn** (`pdf/<ngành>.pdf` trên Pages) và PDF báo cáo thay đổi, cả hai được đính kèm vào **GitHub Release** của tag;
    - `tools/wordpress.py` đăng **bài viết** của phiên bản (tóm tắt thay đổi, lộ trình, nút tải PDF) lên **WordPress**, tải PDF vào Media và cập nhật trang cố định `chuong-trinh-<ngành>`;
-   - `tools/notify.py` gửi tin tóm tắt (kèm link bài viết, PDF) vào **MS Teams**, **Telegram**, **Zalo**, và **email riêng** cho sinh viên có môn bị thay đổi trong kế hoạch học (`affected_courses`).
+   - `tools/notify.py` gửi tin tóm tắt (kèm link bài viết, PDF) vào **MS Teams**, **Telegram**, **Zalo**, và **email riêng theo từng người** (danh sách trong `subscribers.yaml`). Mỗi email chỉ ghi những thay đổi liên quan tới người nhận:
+     - **sinh viên** có môn bị đổi trong kế hoạch học, hoặc có môn bị kéo theo (môn cần một môn vừa bị đổi);
+     - **giảng viên** (`teachers`, kèm các môn đang phụ trách) có môn bị đổi kỳ, đổi quan hệ, bị kéo theo, hoặc đổi đề cương.
+
+     Thông tin môn bị kéo theo và đề cương đổi lấy từ `bundle.py compare tag:<tag trước> tag:<tag này>`.
 
 Vẫn gắn tag tay được, ví dụ khi phát hành lại một phiên bản cũ, nhưng tag phải nằm trên main và khớp `version`. Nếu tag đã có thì auto-tag bỏ qua.
 

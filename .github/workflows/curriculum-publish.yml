@@ -64,6 +64,12 @@ jobs:
           python tools/diff.py "${ARGS[@]}" >> "$GITHUB_STEP_SUMMARY"
           python tools/impact.py --base "$PREV" --program "$PROG" --format json > impact.json
           python tools/impact.py --base "$PREV" --program "$PROG" --format markdown >> "$GITHUB_STEP_SUMMARY"
+          # Môn bị kéo theo + đề cương đổi, để email riêng cho sinh viên gián tiếp và giảng viên
+          if python tools/bundle.py compare "tag:$PREV" "tag:$TAG" --out "$RUNNER_TEMP/compare" --no-pdf; then
+            cp "$RUNNER_TEMP/compare/$PROG-"*-den-*.json compare.json
+          else
+            echo "::warning::bundle.py compare lỗi; email chỉ gửi theo changes.json"
+          fi
       - run: python tools/export.py --data data --out site
       - name: Báo cáo thay đổi (trang web + release notes)
         env:
@@ -81,6 +87,7 @@ jobs:
           path: |
             curriculum/changes.json
             curriculum/impact.json
+            curriculum/compare.json
             curriculum/release-notes.md
             curriculum/site/pdf/
             curriculum/site/reports/${{ github.ref_name }}.json
@@ -209,7 +216,7 @@ jobs:
           PAGE_URL: ${{ needs.deploy.outputs.page_url }}
         run: |
           python tools/notify.py --program "$PROG" --version "$VERSION" \
-            --changes changes.json --subscribers subscribers.yaml \
+            --changes changes.json --report compare.json --subscribers subscribers.yaml \
             --site-url "${PAGE_URL}${PROG}.html" --pdf-url "${PAGE_URL}pdf/${PROG}.pdf" \
             --article-url "$ARTICLE_URL" | tee -a "$GITHUB_STEP_SUMMARY"
           exit "${PIPESTATUS[0]}"

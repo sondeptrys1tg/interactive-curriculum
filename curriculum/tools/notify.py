@@ -2,9 +2,12 @@
 """Gửi thông báo khi một phiên bản curriculum được publish.
 
 - Kênh chung (MS Teams, Telegram, Zalo): một tin tóm tắt changelog, link bài viết, PDF và trang curriculum.
-- Email: gửi riêng cho từng sinh viên BỊ ẢNH HƯỞNG, tức là có trong kế hoạch học một môn
-  nằm trong affected_courses của changes.json. Phiên bản đầu tiên (không có changes.json)
-  thì gửi cho mọi sinh viên của ngành.
+- Email riêng, nội dung theo từng người (subscribers.yaml):
+    sinh viên có môn bị đổi trong kế hoạch học (trực tiếp), hoặc có môn bị kéo theo vì cần một môn vừa đổi
+    (gián tiếp, cần --report); giảng viên phụ trách môn bị đổi, bị kéo theo hoặc đổi đề cương (cần --report
+    cho hai trường hợp sau). Mỗi email chỉ liệt kê thay đổi liên quan tới người nhận.
+  Phiên bản đầu tiên (không có changes.json) thì gửi cho mọi sinh viên của ngành.
+  --report là JSON của `bundle.py compare` (môn bị kéo theo, đề cương đổi).
 - Zalo: tin tóm tắt tới các user trong ZALO_USER_IDS (ví dụ cán bộ lớp), và tin riêng tới sinh viên bị
   ảnh hưởng có zalo_id trong subscribers.yaml. Zalo OA chỉ nhắn được cho người đã quan tâm OA và có
   tương tác gần đây; muốn nhắn không giới hạn phải dùng ZNS (trả phí, mẫu tin được Zalo duyệt).
@@ -58,6 +61,47 @@ def affected_students(subscribers, program, changes):
         return students
     affected = set(changes["affected_courses"])
     return [s for s in students if affected & set(s.get("plan", []))]
+
+
+DETAIL_LABEL = {"description": "mô tả", "objectives": "mục tiêu", "outcomes": "CLO", "topics": "nội dung",
+                "prerequisites_text": "điều kiện ghi trong đề cương", "assessment": "đánh giá", "reading": "tài liệu",
+                "status": "trạng thái", "source": "nguồn"}
+
+
+def course_lines(code, changes, pulled, details, with_details):
+    """Các dòng thay đổi liên quan tới một môn."""
+    lines = [describe(c) for c in (changes or {}).get("changes", []) if c.get("course") == code]
+    if code in pulled and not lines:
+        lines.append(f"{code} cần (trực tiếp hoặc qua chuỗi tiên quyết) một môn vừa bị đổi, nên lịch học có thể bị ảnh hưởng")
+    if with_details and code in details:
+        lines.append(f"Đề cương {code} được cập nhật: {', '.join(DETAIL_LABEL.get(f, f) for f in details[code]['fields'])}")
+    return lines
+
+
+def personal_emails(subscribers, program, changes, report):
+    """[(người nhận, loại, các dòng thay đổi liên quan)] cho sinh viên và giảng viên."""
+    report = report or {}
+    affected = set((changes or {}).get("affected_courses", []))
+    pulled = {d["course"] for d in report.get("downstream_courses", [])}
+    details = {d["course"]: d for d in report.get("details_changes", [])}
+    out = []
+    for s in subscribers.get("students", []):
+        if s["program"].lower() != program.lower():
+            continue
+        plan = set(s.get("plan", []))
+        if changes is None:
+            out.append((s, "sinh viên", []))
+            continue
+        mine = sorted(plan & (affected | pulled))
+        if mine:
+            kind = "sinh viên" if plan & affected else "sinh viên (gián tiếp)"
+            out.append((s, kind, [l for c in mine for l in course_lines(c, changes, pulled, details, False)]))
+    if changes is not None:
+        for t in subscribers.get("teachers", []):
+            mine = sorted(set(t.get("courses", [])) & (affected | pulled | set(details)))
+            if mine:
+                out.append((t, "giảng viên", [l for c in mine for l in course_lines(c, changes, pulled, details, True)]))
+    return out
 
 
 def summary_lines(program, version, changes):
@@ -142,6 +186,7 @@ def main():
     ap.add_argument("--version", required=True)
     ap.add_argument("--changes", help="changes.json từ diff.py; bỏ trống nếu là phiên bản đầu tiên")
     ap.add_argument("--subscribers", default="subscribers.yaml")
+    ap.add_argument("--report", help="JSON của bundle.py compare: thêm sinh viên gián tiếp và giảng viên có môn đổi đề cương")
     ap.add_argument("--site-url", default="")
     ap.add_argument("--article-url", default="", help="bài viết trên website (WordPress)")
     ap.add_argument("--pdf-url", default="", help="PDF diễn giải từng môn")
@@ -152,10 +197,13 @@ def main():
     with open(args.subscribers, encoding="utf-8") as f:
         subscribers = yaml.safe_load(f)
     students = affected_students(subscribers, args.program, changes)
+    report = load_changes(args.report)
+    emails = personal_emails(subscribers, args.program, changes, report)
+    n_teachers = sum(1 for _, kind, _ in emails if kind == "giảng viên")
 
     title = f"Chương trình {args.program.upper()} {args.version} đã được công bố"
     lines = summary_lines(args.program, args.version, changes)
-    lines.append(f"{len(students)} sinh viên bị ảnh hưởng sẽ nhận email riêng.")
+    lines.append(f"{len(emails) - n_teachers} sinh viên và {n_teachers} giảng viên liên quan sẽ nhận email riêng.")
     links = [f"{label}: {url}" for label, url in (("Bài viết", args.article_url), ("PDF diễn giải từng môn", args.pdf_url),
                                                   ("Trang chương trình", args.site_url)) if url]
     text = "\n".join([title, *[f"- {l}" for l in lines], *links])
@@ -206,17 +254,20 @@ def main():
               "hoặc chưa có người nhận ZALO_USER_IDS / zalo_id).")
 
     smtp_keys = ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "MAIL_FROM")
-    if all(env.get(k) for k in smtp_keys):
-        print(f"Email: gửi cho {len(students)} sinh viên bị ảnh hưởng.")
-        for s in students:
+    if all(env.get(k) for k in smtp_keys) or args.dry_run:
+        print(f"Email: gửi riêng cho {len(emails)} người.")
+        for person, kind, mine in emails:
             msg = EmailMessage()
-            msg["Subject"], msg["From"], msg["To"] = title, env["MAIL_FROM"], s["email"]
-            mine = sorted(set(s.get("plan", [])) & set(changes["affected_courses"])) if changes else []
-            intro = f"Chào {s['name']},\n\n" + (
-                f"Thay đổi này liên quan tới các môn trong kế hoạch học của bạn: {', '.join(mine)}.\n\n" if mine else "")
-            msg.set_content(intro + text + "\n")
+            teacher = kind == "giảng viên"
+            subject = (f"[{args.program.upper()} {args.version}] Thay đổi liên quan tới môn thầy/cô phụ trách" if teacher
+                       else f"[{args.program.upper()} {args.version}] Thay đổi trong kế hoạch học của bạn" if mine else title)
+            msg["Subject"], msg["From"], msg["To"] = subject, env.get("MAIL_FROM", "dry-run"), person["email"]
+            greet = f"Kính gửi thầy/cô {person['name']}," if teacher else f"Chào {person['name']},"
+            mine_text = ("Thay đổi liên quan tới " + ("các môn thầy/cô phụ trách" if teacher else "kế hoạch học của bạn")
+                         + ":\n" + "\n".join(f"- {l}" for l in mine) + "\n\n") if mine else ""
+            msg.set_content(f"{greet}\n\n{mine_text}Toàn bộ thay đổi của phiên bản:\n{text}\n")
             if args.dry_run:
-                print(f"  - {s['email']}")
+                print(f"  - {kind}: {person['email']}" + "".join(f"\n      {l}" for l in mine))
                 continue
 
             def send(msg=msg):
@@ -224,8 +275,8 @@ def main():
                     smtp.starttls()
                     smtp.login(env["SMTP_USER"], env["SMTP_PASSWORD"])
                     smtp.send_message(msg)
-            if not retry(send, f"Email {s['email']}"):
-                failed.append(f"Email {s['email']}")
+            if not retry(send, f"Email {person['email']}"):
+                failed.append(f"Email {person['email']}")
     else:
         print(f"Email: bỏ qua (chưa có {', '.join(smtp_keys)}).")
 
