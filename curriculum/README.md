@@ -24,6 +24,8 @@ tools/policy_check.py         chạy bộ luật Rego, cùng đầu vào và đ�
 tools/report.py               báo cáo thay đổi mỗi lần phát hành: trang web, JSON, GitHub Release notes
 tools/fault_injection.py      thí nghiệm tiêm lỗi: đo tỉ lệ bắt lỗi, báo nhầm, độ khớp Python ↔ Rego
 tools/export.py               build trang web + JSON để deploy lên GitHub Pages
+tools/bundle.py               gói JSON một ngành (các bên gửi): kiểm tra, build PDF, so sánh hai phiên bản
+bundles/                      gói JSON các bên gửi (<ngành>-<phiên bản>.json), xem bundles/README.md
 tools/apply_request.py        áp dụng yêu cầu gửi qua form GitHub Issue (người không dùng Git)
 tools/import_syllabus.py      nạp đề cương môn từ Program Specification của khoa (bản văn bản của PDF)
 tools/handbook.py             tài liệu chương trình theo mẫu Program Specification, mỗi môn một trang COURSE SYLLABUS
@@ -157,9 +159,21 @@ python tools/report.py --out site --tag cs-2026.3 --release-notes notes.md  # th
    - `tools/export.py` build trang web và JSON cho cả 4 ngành, deploy lên **GitHub Pages**;
    - `tools/handbook.py` + `tools/pdf.py` xuất **PDF diễn giải từng môn** (`pdf/<ngành>.pdf` trên Pages) và PDF báo cáo thay đổi, cả hai được đính kèm vào **GitHub Release** của tag;
    - `tools/wordpress.py` đăng **bài viết** của phiên bản (tóm tắt thay đổi, lộ trình, nút tải PDF) lên **WordPress**, tải PDF vào Media và cập nhật trang cố định `chuong-trinh-<ngành>`;
-   - `tools/notify.py` gửi tin tóm tắt (kèm link bài viết, PDF) vào **MS Teams**, **Telegram**, **Zalo**, và **email riêng** cho sinh viên có môn bị thay đổi trong kế hoạch học (`affected_courses`).
+   - `tools/notify.py` gửi tin tóm tắt (kèm link bài viết, PDF) vào **MS Teams**, **Telegram**, **Zalo**, và **email riêng theo từng người** (danh sách trong `subscribers.yaml`). Mỗi email chỉ ghi những thay đổi liên quan tới người nhận:
+     - **sinh viên** có môn bị đổi trong kế hoạch học, hoặc có môn bị kéo theo (môn cần một môn vừa bị đổi);
+     - **giảng viên** (`teachers`, kèm các môn đang phụ trách) có môn bị đổi kỳ, đổi quan hệ, bị kéo theo, hoặc đổi đề cương.
+
+     Thông tin môn bị kéo theo và đề cương đổi lấy từ `bundle.py compare tag:<tag trước> tag:<tag này>`.
 
 Vẫn gắn tag tay được, ví dụ khi phát hành lại một phiên bản cũ, nhưng tag phải nằm trên main và khớp `version`. Nếu tag đã có thì auto-tag bỏ qua.
+
+### Các bên gửi sẵn file JSON
+
+Khi dữ liệu do bên khác chuẩn bị (phòng đào tạo, hệ thống khác), họ gửi **một file JSON cho mỗi phiên bản của một ngành** theo định dạng `curriculum-bundle/1` (`schema/bundle.schema.json`). File gồm chương trình, các môn và đề cương từng môn. `tools/bundle.py` đọc file đó và dùng lại đúng các công cụ trong repo:
+- `pdf`: chạy validate rồi build PDF chương trình theo mẫu Program Specification, giống hệt bản publish;
+- `compare`: viết báo cáo thay đổi giữa hai phiên bản (HTML, PDF, JSON, Markdown). Báo cáo gồm thay đổi lộ trình, môn bị kéo theo, tín chỉ từng kỳ, lỗi mới, sinh viên bị ảnh hưởng và **môn đổi đề cương**. Phiên bản cũ có thể là một file JSON khác hoặc `tag:<tag>` đã phát hành.
+
+Đặt file vào `bundles/` qua giao diện web GitHub (Upload files → PR). Workflow `curriculum-bundles.yml` sẽ build và comment kết quả lên PR; chi tiết xem `bundles/README.md`.
 
 ### Cho người không dùng Git: form trên GitHub
 
