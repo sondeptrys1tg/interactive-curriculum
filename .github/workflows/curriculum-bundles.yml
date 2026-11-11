@@ -1,14 +1,15 @@
-# Các bên gửi sẵn gói dữ liệu JSON của một ngành (curriculum/bundles/<ngành>-<phiên bản>.json).
+# Các bên gửi sẵn dữ liệu một ngành: gói JSON hoặc file Excel (curriculum/bundles/<ngành>-<phiên bản>.json|.xlsx).
+# Excel được chuyển thành JSON trước (tools/excel.py), lỗi báo theo sheet và dòng.
 # Với mỗi file mới hoặc vừa sửa: kiểm tra, build PDF chương trình, so với phiên bản trước của cùng ngành
-# (file cũ hơn trong bundles/, không có thì tag đã phát hành gần nhất), comment kết quả lên PR, lưu PDF vào Artifacts.
+# (file cũ hơn trong bundles/, không có thì tag đã phát hành ngay trước), comment kết quả lên PR, lưu PDF vào Artifacts.
 name: Curriculum bundles
 
 on:
   pull_request:
-    paths: ["curriculum/bundles/*.json"]
+    paths: ["curriculum/bundles/*.json", "curriculum/bundles/*.xlsx"]
   push:
     branches: [main]
-    paths: ["curriculum/bundles/*.json"]
+    paths: ["curriculum/bundles/*.json", "curriculum/bundles/*.xlsx"]
   workflow_dispatch:   # chạy lại cho mọi file trong bundles/
 
 permissions:
@@ -37,36 +38,51 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           if [ "$EVENT" = workflow_dispatch ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            files=$(ls bundles/*.json)
+            changed=$(ls bundles/*.json bundles/*.xlsx 2>/dev/null || true)
           else
-            files=$(git diff --name-only --diff-filter=AM "$BASE" HEAD -- bundles/ | grep '\.json$' | sed 's#^curriculum/##' || true)
+            changed=$(git diff --name-only --diff-filter=AM "$BASE" HEAD -- bundles/ | grep -E '\.(json|xlsx)$' | sed 's#^curriculum/##' || true)
           fi
+          # Mọi file (kể cả file cũ) về một thư mục JSON để tìm phiên bản trước
+          B="$RUNNER_TEMP/bundles"; mkdir -p "$B"
+          cp bundles/*.json "$B"/ 2>/dev/null || true
+          for x in bundles/*.xlsx; do
+            [ -e "$x" ] || continue
+            python tools/excel.py to-json "$x" --out "$B/$(basename "$x" .xlsx).json" > /dev/null 2> "$B/$(basename "$x" .xlsx).err" || true
+          done
           status=0
           {
             echo "<!-- curriculum-bundles -->"
-            echo "## Gói dữ liệu JSON"
+            echo "## Dữ liệu chương trình (JSON / Excel)"
           } > "$RUNNER_TEMP/comment.md"
-          for f in $files; do
-            name=$(basename "$f" .json); prog=${name%%-*}
-            echo "### \`$f\`" >> "$RUNNER_TEMP/comment.md"
+          for src in $changed; do
+            name=$(basename "${src%.*}"); prog=${name%%-*}; f="$B/$name.json"
+            echo "### \`$src\`" >> "$RUNNER_TEMP/comment.md"
+            if [ "${src##*.}" = xlsx ] && [ -s "$B/$name.err" ]; then
+              status=1; cat "$B/$name.err"
+              { echo; echo "File Excel có lỗi, sửa rồi upload lại:"; echo '```'; cat "$B/$name.err"; echo '```'; } >> "$RUNNER_TEMP/comment.md"
+              continue
+            fi
+            if [ "${src##*.}" = xlsx ]; then mkdir -p out && cp "$f" "out/$name.json"; fi
             if ! python tools/bundle.py pdf "$f" --out out > "$RUNNER_TEMP/pdf.log" 2>&1; then status=1; fi
             cat "$RUNNER_TEMP/pdf.log"
             { echo; echo '```'; tail -20 "$RUNNER_TEMP/pdf.log"; echo '```'; } >> "$RUNNER_TEMP/comment.md"
-            # Phiên bản trước: file cùng ngành đứng ngay trước trong thứ tự phiên bản, không có thì tag gần nhất
-            prev=$(ls bundles/"$prog"-*.json | xargs -n1 basename | sed 's/\.json$//' | { cat; echo "$name"; } \
+            # Phiên bản trước: file cùng ngành đứng ngay trước trong thứ tự phiên bản, không có thì tag đã phát hành ngay trước
+            prev=$(ls "$B"/"$prog"-*.json | xargs -n1 basename | sed 's/\.json$//' | { cat; echo "$name"; } \
                    | sort -Vu | grep -B1 -x "$name" | head -1)
-            if [ -n "$prev" ] && [ "$prev" != "$name" ]; then old="bundles/$prev.json"
+            if [ -n "$prev" ] && [ "$prev" != "$name" ]; then old="$B/$prev.json"
             else
-              t=$(git tag --list "$prog-*" --sort=-v:refname | grep -vx "$name" | head -1)
+              # tag đã phát hành có phiên bản ngay dưới bản đang xét (không lấy tag mới hơn)
+              t=$(git tag --list "$prog-*" | { cat; echo "$name"; } | sort -Vu | grep -B1 -x "$name" | head -1)
+              [ "$t" = "$name" ] && t=
               old=${t:+tag:$t}
             fi
             if [ -z "$old" ]; then echo "Chưa có phiên bản trước để so sánh." >> "$RUNNER_TEMP/comment.md"; continue; fi
-            echo "So với \`$old\`:" >> "$RUNNER_TEMP/comment.md"
+            echo "So với \`$(basename "$old")\`:" >> "$RUNNER_TEMP/comment.md"
             if ! python tools/bundle.py compare "$old" "$f" --out out; then status=1; fi
             stem=$(ls -t out/"$prog"-*-den-*.md | head -1)
             sed 's/^## /#### /' "$stem" >> "$RUNNER_TEMP/comment.md"
           done
-          echo "PDF chương trình và báo cáo thay đổi: mục **Artifacts** của lần chạy ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" >> "$RUNNER_TEMP/comment.md"
+          echo "PDF chương trình, báo cáo thay đổi (và JSON chuyển từ Excel): mục **Artifacts** của lần chạy ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" >> "$RUNNER_TEMP/comment.md"
           cat "$RUNNER_TEMP/comment.md" >> "$GITHUB_STEP_SUMMARY"
           exit $status
       - uses: actions/upload-artifact@v7

@@ -70,7 +70,12 @@ jobs:
           else
             echo "::warning::bundle.py compare lỗi; email chỉ gửi theo changes.json"
           fi
-      - run: python tools/export.py --data data --out site
+      - name: Trang web, JSON, file Excel để tải về sửa
+        run: |
+          python tools/export.py --data data --out site
+          for f in data/programs/*.yaml; do
+            python tools/excel.py export --program "$(basename "$f" .yaml)" --out "site/xlsx/$(basename "$f" .yaml).xlsx"
+          done
       - name: Báo cáo thay đổi (trang web + release notes)
         env:
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/

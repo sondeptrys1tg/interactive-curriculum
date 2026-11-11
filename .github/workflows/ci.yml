@@ -183,6 +183,15 @@ jobs:
           echo '{"schema":"curriculum-bundle/1","program":{"program":"CS"},"courses":[]}' > "$RUNNER_TEMP/bad.json"
           set +e; python tools/bundle.py pdf "$RUNNER_TEMP/bad.json" --out "$RUNNER_TEMP/b" --no-pdf; got=$?; set -e
           if [ "$got" != 2 ]; then echo "::error::gói sai định dạng phải trả mã 2, nhận $got"; exit 1; fi
+      - name: Excel (excel.py) chuyển hai chiều không mất dữ liệu
+        run: |
+          for p in cs ce ne ds; do
+            python tools/bundle.py export --program $p --out "$RUNNER_TEMP/$p.json" > /dev/null
+            python tools/excel.py export --program $p --out "$RUNNER_TEMP/$p.xlsx" > /dev/null
+            python tools/excel.py to-json "$RUNNER_TEMP/$p.xlsx" --out "$RUNNER_TEMP/$p.rt.json"
+            python -c "import json,sys; a,b=(json.load(open(f)) for f in sys.argv[1:]); sys.exit(a!=b)" \
+              "$RUNNER_TEMP/$p.json" "$RUNNER_TEMP/$p.rt.json" || { echo "::error::$p: Excel → JSON khác bản gốc"; exit 1; }
+          done
       - name: Ví dụ sai phải bị chặn
         run: |
           if python tools/validate.py --data examples/broken > /dev/null; then
