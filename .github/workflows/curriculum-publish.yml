@@ -71,12 +71,13 @@ jobs:
             echo "::warning::bundle.py compare lỗi; email chỉ gửi theo changes.json"
           fi
       - run: python tools/export.py --data data --out site
-      - name: Báo cáo thay đổi (trang web + release notes)
+      - name: Báo cáo thay đổi, tin tức, RSS, khung nhúng
         env:
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         run: |
           python tools/report.py --data data --out site --tag "$GITHUB_REF_NAME" \
             --release-notes release-notes.md --site-url "$SITE_URL"
+          python tools/news.py --data data --out site --site-url "$SITE_URL"
       - name: PDF diễn giải từng môn
         run: |
           python tools/handbook.py --data data --out site
@@ -215,6 +216,8 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
           PAGE_URL: ${{ needs.deploy.outputs.page_url }}
         run: |
+          # Không có WordPress thì tin nhắn và email gắn link bài tin trên Pages
+          ARTICLE_URL="${ARTICLE_URL:-${PAGE_URL}tin-tuc/${PROG}-${VERSION}.html}"
           python tools/notify.py --program "$PROG" --version "$VERSION" \
             --changes changes.json --report compare.json --subscribers subscribers.yaml \
             --site-url "${PAGE_URL}${PROG}.html" --pdf-url "${PAGE_URL}pdf/${PROG}.pdf" \

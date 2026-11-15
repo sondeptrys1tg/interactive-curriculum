@@ -229,6 +229,30 @@ jobs:
           echo "TAG=$TAG" >> "$GITHUB_ENV"
           python tools/handbook.py --data data --out site
           python tools/pdf.py --data data --site site --tag "$TAG"
+      - name: Tin tức, RSS, JSON Feed, khung nhúng
+        run: |
+          python tools/news.py --data data --out site --site-url https://example.github.io/repo/
+          test -f "site/tin-tuc/$TAG.html" && test -f site/tin-tuc/index.html
+          test -f site/embed.html && test -f site/embed-cs.html && test -f site/feed-cs.xml
+          python - <<'PY'
+          import json, os, re, xml.etree.ElementTree as ET
+          from email.utils import parsedate_to_datetime
+          tag = os.environ["TAG"]
+          items = ET.parse("site/feed.xml").getroot().findall("./channel/item")
+          assert items, "feed.xml không có bài nào"
+          dates = [parsedate_to_datetime(i.findtext("pubDate")) for i in items]
+          assert dates == sorted(dates, reverse=True), "RSS phải xếp mới nhất trước"
+          links = [i.findtext("link") for i in items]
+          assert f"https://example.github.io/repo/tin-tuc/{tag}.html" in links, f"thiếu bài {tag} trong RSS"
+          cs = ET.parse("site/feed-cs.xml").getroot().findall("./channel/item")
+          assert cs and all("/tin-tuc/cs-" in i.findtext("link") for i in cs), "feed-cs.xml lẫn ngành khác"
+          feed = json.load(open("site/news.json", encoding="utf-8"))
+          assert feed["version"] == "https://jsonfeed.org/version/1.1" and len(feed["items"]) == len(items)
+          html = open(f"site/tin-tuc/{tag}.html", encoding="utf-8").read()
+          assert "../pdf/cs.pdf" in html, "bài mới nhất phải có nút tải PDF"
+          assert not re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", html), "bài tin công khai không được chứa email"
+          print(f"Tin tức OK: {len(items)} bài, mới nhất {links[0]}")
+          PY
       - uses: actions/upload-artifact@v7
         with:
           name: curriculum-pdf
