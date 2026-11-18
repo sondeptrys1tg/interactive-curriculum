@@ -31,7 +31,7 @@ services:
       MP_MAX_MESSAGES: "20000"
 
   mock-chat:
-    image: python:3.12-slim
+    image: python:3.15-slim
     command: ["python", "/mock/mock_chat.py"]
     volumes: ["./tests/mock_chat.py:/mock/mock_chat.py:ro"]
     ports: ["9000:9000"]
