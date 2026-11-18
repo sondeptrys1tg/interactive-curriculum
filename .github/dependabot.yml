@@ -11,6 +11,10 @@ updates:
     schedule: { interval: weekly }
     groups: { ai-pip: { patterns: ["*"] } }
   - package-ecosystem: pip
+    directory: /services/delivery
+    schedule: { interval: weekly }
+    groups: { delivery-pip: { patterns: ["*"] } }
+  - package-ecosystem: pip
     directory: /curriculum
     schedule: { interval: weekly }
     groups: { curriculum-pip: { patterns: ["*"] } }
@@ -24,6 +28,17 @@ updates:
     schedule: { interval: weekly }
     ignore:
       - { dependency-name: python, update-types: ["version-update:semver-major", "version-update:semver-minor"] }
+  - package-ecosystem: docker
+    directory: /services/delivery
+    schedule: { interval: weekly }
+    ignore:
+      - { dependency-name: python, update-types: ["version-update:semver-major", "version-update:semver-minor"] }
+  - package-ecosystem: docker-compose
+    directory: /services/delivery
+    schedule: { interval: weekly }
+    ignore:
+      - { dependency-name: postgres, update-types: ["version-update:semver-major"] }
+      - { dependency-name: redis, update-types: ["version-update:semver-major"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

@@ -10,6 +10,7 @@ Mỗi người làm trong thư mục của mình với CI riêng. Các phần gh
 | Dịch vụ AI | AI | `services/ai/` | Khung mẫu FastAPI, chờ mô hình thật | [services/ai/README.md](services/ai/README.md) |
 | Hợp đồng API web ↔ AI | Dev + AI | `contracts/ai-api.yaml` | Bản đầu, cần Dev và AI cùng chốt | Mục "Hợp đồng API" bên dưới |
 | Curriculum-as-Code | DevOps | `curriculum/` | Chạy thật: 4 ngành đã phát hành bản 2026.3 | [curriculum/README.md](curriculum/README.md) |
+| Dịch vụ gửi thông báo | DevOps | `services/delivery/` | Chạy bằng Compose, có test end-to-end trong CI, publish chưa gọi tới | [services/delivery/README.md](services/delivery/README.md) |
 | Hạ tầng, CI/CD | DevOps | `infra/`, `scripts/`, `.github/` | Chạy thật | [docs/pipeline.md](docs/pipeline.md) |
 | Cấu hình repo GitHub (Terraform) | DevOps | `infra/terraform/github/` | Ruleset, Pages, environment, quyền Actions dưới dạng code; plan trên PR, apply khi merge, kiểm tra drift hằng tuần | [infra/terraform/github/README.md](infra/terraform/github/README.md) |
 
@@ -53,6 +54,7 @@ Mỗi phần chỉ cần giữ đúng **"hợp đồng CI"** của mình. Bên t
 cd apps/web && npm ci && npm test
 cd services/ai && pip install -r requirements-dev.txt && pytest
 cd curriculum && pip install -r requirements.txt && python tools/validate.py --data data
+cd services/delivery && docker compose -f compose.yaml -f compose.test.yaml up -d --build --wait && python tests/e2e.py
 
 # Ghép cả hệ thống (cần Docker) và kiểm tra nhanh
 docker compose -f infra/compose/docker-compose.yml up --build --wait -d
@@ -67,7 +69,7 @@ AI_URL=http://ai-mock:8000 docker compose -f infra/compose/docker-compose.yml --
 
 | Workflow | Khi nào chạy | Việc làm |
 |---|---|---|
-| `ci.yml` | Mọi Pull Request, merge vào main | Chỉ chạy phần có thay đổi: web (lint, test, build, docker build), ai (ruff, pytest, docker build), contract (AI khớp hợp đồng), curriculum (validate, Rego, comment đánh giá tác động). Job `ci-ok` gom kết quả. |
+| `ci.yml` | Mọi Pull Request, merge vào main | Chỉ chạy phần có thay đổi: web (lint, test, build, docker build), ai (ruff, pytest, docker build), contract (AI khớp hợp đồng), curriculum (validate, Rego, comment đánh giá tác động), delivery (dựng dịch vụ gửi thông báo và chạy test end-to-end). Job `ci-ok` gom kết quả. |
 | `integration.yml` | Merge vào main, 2h sáng mỗi ngày, bấm tay | Ghép web + ai bằng Compose, chạy smoke test. Qua thì đẩy image lên GHCR (`ghcr.io/sondeptrys1tg/interactive-curriculum/{web,ai}`) và quét lỗ hổng bằng Trivy. |
 | `curriculum-publish.yml` | Gắn tag `<ngành>-<phiên bản>`, ví dụ `cs-2026.3` | Validate, đánh giá tác động, báo cáo thay đổi, deploy GitHub Pages, ghi GitHub Release, báo Teams, Telegram và email cho sinh viên bị ảnh hưởng. |
 | `terraform-github.yml` | PR hoặc merge sửa `infra/terraform/github/`, 8h sáng thứ Hai, bấm tay | Plan và comment lên PR; merge thì apply; hằng tuần so cài đặt thật với code, lệch thì mở issue. |
