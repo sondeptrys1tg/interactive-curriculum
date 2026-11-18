@@ -29,6 +29,7 @@ jobs:
       ai: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.ai }}
       contract: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.contract }}
       curriculum: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.curriculum }}
+      delivery: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.delivery }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
@@ -55,6 +56,11 @@ jobs:
               - infra/compose/wordpress.yml
               - .github/workflows/curriculum-*.yml
               - .github/ISSUE_TEMPLATE/**
+            delivery:
+              - *shared
+              - services/delivery/**
+              - curriculum/tools/notify.py
+              - curriculum/tools/diff.py
 
   web:
     needs: changes
@@ -288,9 +294,47 @@ jobs:
         working-directory: infra/compose
         run: docker compose -f wordpress.yml logs --tail 100
 
+  # Dịch vụ gửi thông báo: test đơn vị, rồi dựng cả stack (Postgres, Redis, API, relay, worker,
+  # Mailpit, Telegram/Teams giả) và chạy kịch bản end-to-end: gửi trùng, kênh lỗi, kill worker.
+  delivery:
+    needs: changes
+    if: needs.changes.outputs.delivery == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: services/delivery
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/delivery/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: pytest -q
+      - name: Dựng stack (compose.yaml + compose.test.yaml)
+        run: docker compose -f compose.yaml -f compose.test.yaml up -d --build --wait
+      - name: Test end-to-end
+        run: |
+          python tests/e2e.py --out "$RUNNER_TEMP/delivery-e2e.json"
+          {
+            echo "### Dịch vụ gửi thông báo: kết quả end-to-end"
+            echo '```json'
+            cat "$RUNNER_TEMP/delivery-e2e.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Log khi lỗi
+        if: failure()
+        run: docker compose -f compose.yaml -f compose.test.yaml logs --tail 200
+      - name: Dọn stack
+        if: always()
+        run: docker compose -f compose.yaml -f compose.test.yaml down -v
+
   ci-ok:
     if: always()
-    needs: [changes, web, ai, contract, curriculum, publish-e2e]
+    needs: [changes, web, ai, contract, curriculum, publish-e2e, delivery]
     runs-on: ubuntu-latest
     steps:
       - name: Tổng hợp kết quả
