@@ -1,0 +1,90 @@
+# Dịch vụ gửi thông báo: API + relay + một worker cho mỗi kênh, Postgres, Redis.
+#   docker compose up -d --build                                      (cần file .env, xem .env.example)
+#   docker compose -f compose.yaml -f compose.test.yaml up -d --build  (thử ở máy: Mailpit + Telegram/Teams giả)
+name: delivery
+
+x-app: &app
+  build:
+    context: ../..
+    dockerfile: services/delivery/Dockerfile
+  image: ic-delivery:local
+  restart: unless-stopped
+  environment: &env
+    DATABASE_URL: postgresql://delivery:${POSTGRES_PASSWORD:-delivery}@postgres:5432/delivery
+    REDIS_URL: redis://redis:6379/0
+    DELIVERY_SECRET: ${DELIVERY_SECRET:-}
+    ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+    PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+    SMTP_HOST: ${SMTP_HOST:-}
+    SMTP_PORT: ${SMTP_PORT:-587}
+    SMTP_USER: ${SMTP_USER:-}
+    SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    SMTP_STARTTLS: ${SMTP_STARTTLS:-1}
+    MAIL_FROM: ${MAIL_FROM:-}
+    TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+    TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+    TELEGRAM_API_BASE: ${TELEGRAM_API_BASE:-https://api.telegram.org}
+    TEAMS_WEBHOOK_URL: ${TEAMS_WEBHOOK_URL:-}
+    CLAIM_IDLE_MS: ${CLAIM_IDLE_MS:-60000}
+    BACKOFF_BASE_SECONDS: ${BACKOFF_BASE_SECONDS:-2}
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:16.16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: delivery
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-delivery}
+      POSTGRES_DB: delivery
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U delivery -d delivery"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7.4.12-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]   # giữ stream khi Redis khởi động lại
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+
+  api:
+    <<: *app
+    ports: ["${API_PORT:-8080}:8080"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/healthz')"]
+      interval: 3s
+      retries: 20
+
+  relay:
+    <<: *app
+    command: ["python", "-m", "app.relay"]
+
+  worker-email:
+    <<: *app
+    command: ["python", "-m", "app.worker", "email"]
+    environment:
+      <<: *env
+      RATE_PER_SEC: ${EMAIL_RATE_PER_SEC:-0}
+
+  worker-telegram:
+    <<: *app
+    command: ["python", "-m", "app.worker", "telegram"]
+    environment:
+      <<: *env
+      RATE_PER_SEC: ${TELEGRAM_RATE_PER_SEC:-25}   # Telegram giới hạn khoảng 30 tin/giây
+
+  worker-teams:
+    <<: *app
+    command: ["python", "-m", "app.worker", "teams"]
+
+volumes:
+  pgdata:
+  redisdata:
