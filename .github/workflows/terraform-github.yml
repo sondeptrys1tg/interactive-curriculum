@@ -1,0 +1,171 @@
+# Cấu hình repo GitHub dưới dạng code (infra/terraform/github).
+#   Pull Request: plan, ghi kết quả thành comment trên PR để duyệt trước khi merge.
+#   Merge vào main: apply đúng bản plan vừa tạo.
+#   Thứ Hai hằng tuần (hoặc bấm tay): plan để phát hiện cài đặt bị sửa tay trên web (drift).
+#     Có lệch thì mở/cập nhật issue "Cấu hình GitHub bị lệch" và job báo đỏ; hết lệch thì đóng issue.
+#     Bấm tay với ô "apply" được chọn thì apply luôn để đưa cài đặt về như code.
+# Cần: secret TF_API_TOKEN (HCP Terraform), TF_GITHUB_TOKEN (fine-grained PAT), biến TF_CLOUD_ORGANIZATION.
+# Chưa cấu hình thì chỉ chạy fmt + validate rồi dừng, không báo đỏ. Xem infra/terraform/github/README.md.
+name: Terraform GitHub
+
+on:
+  pull_request:
+    paths:
+      - infra/terraform/github/**
+      - .github/workflows/terraform-github.yml
+  push:
+    branches: [main]
+    paths:
+      - infra/terraform/github/**
+      - .github/workflows/terraform-github.yml
+  schedule:
+    - cron: "0 1 * * 1" # 8h sáng thứ Hai giờ Việt Nam
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Apply luôn nếu có lệch (đưa cài đặt về như code). Chỉ có tác dụng khi chạy trên main."
+        type: boolean
+        default: false
+
+concurrency:
+  group: terraform-github
+  cancel-in-progress: false # không cắt ngang một lần apply
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # comment plan
+      issues: write # issue báo drift
+    defaults:
+      run:
+        working-directory: infra/terraform/github
+    env:
+      TF_IN_AUTOMATION: "1"
+      TF_INPUT: "0"
+      TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_ORGANIZATION }}
+      TF_WORKSPACE: ${{ vars.TF_WORKSPACE || 'interactive-curriculum-github' }}
+      GITHUB_TOKEN: ${{ secrets.TF_GITHUB_TOKEN }} # provider github đọc biến này
+      HAS_SECRETS: ${{ secrets.TF_API_TOKEN != '' && secrets.TF_GITHUB_TOKEN != '' && vars.TF_CLOUD_ORGANIZATION != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+
+      - name: Định dạng và cú pháp
+        run: |
+          terraform fmt -check -recursive -diff
+          terraform init -backend=false
+          terraform validate
+
+      - name: Chưa cấu hình
+        if: env.HAS_SECRETS != 'true'
+        run: |
+          echo "::notice::Chưa có TF_API_TOKEN, TF_GITHUB_TOKEN hoặc biến TF_CLOUD_ORGANIZATION: chỉ kiểm tra cú pháp. Xem infra/terraform/github/README.md."
+
+      - name: Tìm id các cài đặt đã tạo bằng tay (để import)
+        if: env.HAS_SECRETS == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.TF_GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          id=$(gh api "repos/$REPO/rulesets" --jq '.[] | select(.name == "main") | .id' | head -1)
+          [ -n "$id" ] && echo "TF_VAR_existing_main_ruleset_id=$id" >> "$GITHUB_ENV"
+          pid=$(gh api "repos/$REPO/environments/github-pages/deployment-branch-policies" \
+                  --jq '.branch_policies[] | select(.type == "tag") | .id' 2>/dev/null | head -1 || true)
+          [ -n "$pid" ] && echo "TF_VAR_existing_pages_tag_policy_id=$pid" >> "$GITHUB_ENV"
+          echo "ruleset main: ${id:-chưa có}; luật tag github-pages: ${pid:-chưa có}"
+
+      - name: Plan
+        id: plan
+        if: env.HAS_SECRETS == 'true'
+        run: |
+          terraform init
+          set +e
+          terraform plan -no-color -detailed-exitcode -out=tfplan > "$RUNNER_TEMP/plan.txt" 2>&1
+          code=$?
+          set -e
+          cat "$RUNNER_TEMP/plan.txt"
+          echo "exitcode=$code" >> "$GITHUB_OUTPUT"
+          # 0: không có gì thay đổi, 2: có thay đổi, khác: lỗi
+          {
+            echo "### Terraform plan (cấu hình GitHub)"
+            echo '```'
+            grep -E "^(Plan:|No changes|Error|Warning|  # )" "$RUNNER_TEMP/plan.txt" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" != 0 ] && [ "$code" != 2 ]; then exit 1; fi
+
+      - name: Comment plan lên PR
+        if: github.event_name == 'pull_request' && steps.plan.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          CODE: ${{ steps.plan.outputs.exitcode }}
+        run: |
+          marker='<!-- terraform-github-plan -->'
+          {
+            echo "$marker"
+            echo "### Terraform plan: cấu hình GitHub"
+            if [ "$CODE" = 0 ]; then echo "Không có thay đổi."; else echo "Merge PR này sẽ apply các thay đổi dưới đây."; fi
+            echo
+            echo '<details><summary>Chi tiết plan</summary>'
+            echo
+            echo '```'
+            sed -n '/Terraform will perform\|No changes\|Terraform used the selected/,$p' "$RUNNER_TEMP/plan.txt" | head -c 60000
+            echo '```'
+            echo '</details>'
+          } > "$RUNNER_TEMP/comment.md"
+          old=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -1)
+          if [ -n "$old" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$old" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          else
+            gh pr comment "$PR" --repo "$REPO" --body-file "$RUNNER_TEMP/comment.md"
+          fi
+
+      - name: Apply
+        if: >-
+          steps.plan.outputs.exitcode == '2' && github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.apply))
+        run: terraform apply -no-color tfplan
+
+      - name: Báo drift
+        if: >-
+          steps.plan.outcome == 'success' &&
+          (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.apply))
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CODE: ${{ steps.plan.outputs.exitcode }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Cấu hình GitHub bị lệch so với Terraform"
+          issue=$(gh issue list --repo "$REPO" --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ "$CODE" = 2 ]; then
+            {
+              echo "Lần kiểm tra $RUN_URL thấy cài đặt trên GitHub khác với code trong \`infra/terraform/github\`."
+              echo "Có người đã sửa tay trên web. Chọn một trong hai: sửa code cho khớp (PR mới), hoặc chạy workflow"
+              echo "Terraform GitHub trên main và chọn ô apply để đưa cài đặt về như code."
+              echo
+              echo '```'
+              sed -n '/Terraform will perform/,$p' "$RUNNER_TEMP/plan.txt" | head -c 60000
+              echo '```'
+            } > "$RUNNER_TEMP/drift.md"
+            if [ -n "$issue" ]; then
+              gh issue comment "$issue" --repo "$REPO" --body-file "$RUNNER_TEMP/drift.md"
+            else
+              gh issue create --repo "$REPO" --title "$title" --body-file "$RUNNER_TEMP/drift.md"
+            fi
+            echo "::error::Cấu hình GitHub bị lệch, xem issue \"$title\""
+            exit 1
+          elif [ -n "$issue" ]; then
+            gh issue close "$issue" --repo "$REPO" --comment "Lần kiểm tra $RUN_URL: cài đặt đã khớp với code."
+          fi
