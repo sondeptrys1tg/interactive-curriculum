@@ -68,8 +68,8 @@ Terraform cần một file state ghi lại những gì nó đang quản lý, và
 
    | Quyền | Mức | Dùng cho |
    |---|---|---|
-   | Administration | Read and write | Ruleset, quyền Actions, environment, cảnh báo lỗ hổng |
-   | Environments | Read and write | Luật tag của `github-pages` |
+   | Administration | Read and write | Ruleset, quyền Actions, tạo/sửa environment và luật tag, cảnh báo lỗ hổng |
+   | Actions | Read-only | Đọc environment `github-pages` và luật tag của nó (GitHub xếp việc đọc environment vào quyền Actions) |
    | Pages | Read and write | Cài đặt Pages |
    | Issues | Read and write | Nhãn |
    | Secrets | Read-only | Kiểm tra tên secret |
@@ -77,7 +77,7 @@ Terraform cần một file state ghi lại những gì nó đang quản lý, và
 
 4. Bấm **Generate token** và copy token.
 
-Nếu plan báo `403 Resource not accessible by personal access token`, sửa token và thêm quyền mà thông báo lỗi nêu.
+Nếu plan báo `403 Resource not accessible by personal access token`, sửa token và thêm quyền còn thiếu. Không cần tạo token mới: vào **Fine-grained tokens**, chọn token, bấm **Edit**, thêm quyền rồi **Update**. Secret `TF_GITHUB_TOKEN` giữ nguyên.
 
 ### 3. Đưa token vào repo
 

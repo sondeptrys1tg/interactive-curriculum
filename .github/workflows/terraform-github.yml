@@ -76,12 +76,18 @@ jobs:
           GH_TOKEN: ${{ secrets.TF_GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
-          id=$(gh api "repos/$REPO/rulesets" --jq '.[] | select(.name == "main") | .id' | head -1)
-          [ -n "$id" ] && echo "TF_VAR_existing_main_ruleset_id=$id" >> "$GITHUB_ENV"
+          # gh in nội dung lỗi ra stdout khi API từ chối, nên chỉ nhận kết quả là số.
+          id=$(gh api "repos/$REPO/rulesets" --jq '.[] | select(.name == "main") | .id' 2>/dev/null | head -1 || true)
           pid=$(gh api "repos/$REPO/environments/github-pages/deployment-branch-policies" \
                   --jq '.branch_policies[] | select(.type == "tag") | .id' 2>/dev/null | head -1 || true)
-          [ -n "$pid" ] && echo "TF_VAR_existing_pages_tag_policy_id=$pid" >> "$GITHUB_ENV"
-          echo "ruleset main: ${id:-chưa có}; luật tag github-pages: ${pid:-chưa có}"
+          [[ "$id" =~ ^[0-9]+$ ]] || id=""
+          [[ "$pid" =~ ^[0-9]+$ ]] || pid=""
+          if [ -n "$id" ]; then echo "TF_VAR_existing_main_ruleset_id=$id" >> "$GITHUB_ENV"; fi
+          if [ -n "$pid" ]; then echo "TF_VAR_existing_pages_tag_policy_id=$pid" >> "$GITHUB_ENV"; fi
+          echo "ruleset main: ${id:-không tìm thấy}; luật tag github-pages: ${pid:-không tìm thấy}"
+          if [ -z "$pid" ]; then
+            echo "::warning::Không đọc được luật tag của github-pages. Token TF_GITHUB_TOKEN cần quyền Actions: Read-only (xem README)."
+          fi
 
       - name: Plan
         id: plan
