@@ -43,3 +43,6 @@ updates:
     directory: /
     schedule: { interval: weekly }
     groups: { actions: { patterns: ["*"] } }
+  - package-ecosystem: terraform
+    directory: /infra/terraform/github
+    schedule: { interval: weekly }

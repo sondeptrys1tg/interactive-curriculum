@@ -7,3 +7,10 @@ __pycache__/
 .env
 changes.json
 site/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+crash.log
