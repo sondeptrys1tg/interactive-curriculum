@@ -1,51 +1,64 @@
 # Thiết kế pipeline
 
+Tài liệu này mô tả các giai đoạn CI/CD. Bức tranh toàn hệ thống (bên liên quan, các khối, triển khai, thuộc tính chất lượng) ở [architecture.md](architecture.md); lý do của từng lựa chọn ở [adr/](adr/).
+
 ## Ý tưởng chính
 
-Nhóm có 3 phần làm song song: web (Dev), AI và DevOps. Pipeline được thiết kế để mỗi phần **được kiểm tra độc lập**, nhưng **luôn biết sớm** khi các phần không còn ghép được với nhau. Có 3 cơ chế giữ cho việc này:
+Nhóm có 3 phần làm song song: web (Dev), AI và DevOps. Pipeline được thiết kế để mỗi phần **được kiểm tra độc lập**, nhưng **luôn biết sớm** khi các phần không còn ghép được với nhau:
 
-1. **Monorepo + CI theo thư mục**: một repo, nhưng CI chỉ chạy phần có thay đổi. Dev không phải chờ test AI, và ngược lại.
-2. **Hợp đồng API** (`contracts/ai-api.yaml`): là điểm ghép duy nhất giữa web và AI. AI bị CI kiểm tra là đúng hợp đồng. Web phát triển với AI giả sinh từ chính hợp đồng đó.
-3. **Ghép liên tục**: sau mỗi lần merge, toàn hệ thống được dựng bằng Docker Compose và chạy smoke test. Nhờ vậy lỗi ghép lộ ra trong ngày, không phải đợi đến tuần cuối.
+1. **Monorepo + CI theo thư mục**: CI chỉ chạy phần có thay đổi, gom về một check bắt buộc `ci-ok` ([ADR 0002](adr/0002-monorepo-ci-ok.md)).
+2. **Hợp đồng API** (`contracts/ai-api.yaml`): điểm ghép duy nhất giữa web và AI. AI bị CI kiểm tra là đúng hợp đồng; web phát triển với AI giả sinh từ hợp đồng.
+3. **Ghép liên tục**: sau mỗi lần merge, web + AI được dựng bằng Docker Compose và chạy smoke test.
+4. **Curriculum-as-Code**: dữ liệu chương trình đào tạo đi qua cùng quy trình PR, kiểm tra và phát hành như code ([ADR 0001](adr/0001-curriculum-as-code.md)).
 
 ## Các giai đoạn
 
 ```
- Pull Request ─────────────────────────────────────────────────────────────┐
-   changes ─┬─ web:        npm ci → lint → test → build → docker build      │
-            ├─ ai:         pip → ruff → pytest → docker build               │  ci.yml
-            ├─ contract:   gọi AI theo hợp đồng, kiểm response              │
-            └─ curriculum: validate.py (+ ví dụ sai phải bị chặn)           │
-   ci-ok  ← gom kết quả, là check bắt buộc để merge                         │
- ───────────────────────────────────────────────────────────────────────────┘
+ Issue form ──► curriculum-requests.yml ──► PR yeu-cau/<n>            (người không biết Git)
+                                               │
+ Pull Request ─────────────────────────────────┴──────────────────────────────┐
+   changes ─┬─ web:          npm ci → lint → test → build → docker build       │
+            ├─ ai:           pip → ruff → pytest → docker build                │
+            ├─ contract:     gọi AI theo hợp đồng, kiểm response               │  ci.yml
+            ├─ curriculum:   validate.py + Rego (so 2 bản), ví dụ sai phải đỏ, │
+            │                comment đánh giá tác động lên PR                  │
+            ├─ publish-e2e:  dựng thử PDF, báo cáo, tin tức, RSS, WordPress    │
+            └─ delivery:     Compose + Mailpit + chat giả, test e2e có tiêm lỗi │
+   ci-ok  ← gom kết quả, check bắt buộc của ruleset main                        │
+ ──────────────────────────────────────────────────────────────────────────────┘
         │ merge vào main
-        ▼
- Integration ──────────────────────────────────────────────────────────────┐
-   docker compose up --wait → smoke-test.sh (web → ai)                      │  integration.yml
-   qua → build & push image ghcr.io/<repo>/{web,ai}:<sha> → Trivy scan      │
- ───────────────────────────────────────────────────────────────────────────┘
-        │ (giai đoạn sau)
-        ▼
- CD ───────────────────────────────────────────────────────────────────────┐
-   staging: tự deploy image :<sha> mới nhất (VPS + Compose, hoặc k3s/Argo CD)
-   production: khi gắn tag vX.Y.Z, có bước duyệt tay (GitHub Environments)  │
- ───────────────────────────────────────────────────────────────────────────┘
+        ├──► integration.yml: compose up → smoke test → push GHCR → Trivy
+        ├──► terraform-github.yml (nếu sửa infra/terraform/github): apply
+        └──► curriculum-autotag.yml: version đổi → tag <ngành>-<phiên bản>
+                   │
+                   ▼
+ curriculum-publish.yml ──────────────────────────────────────────────────────┐
+   build:   validate → changelog → impact → export JSON/HTML → report → news   │
+            → PDF                                                               │
+   deploy:  GitHub Pages (environment github-pages, chỉ tag *-*.*)             │
+   release: GitHub Release kèm báo cáo                                         │
+   wordpress: tự bỏ qua khi chưa có secret                                     │
+   notify:  Teams, Telegram, email từng người bị ảnh hưởng (notify.py)         │
+ ──────────────────────────────────────────────────────────────────────────────┘
 
- Gắn tag cs-2026.2 ──► curriculum-publish.yml: validate → changelog → (sau này) build web/PDF → deploy → thông báo
+ Thứ Hai 8h: terraform-github.yml plan → lệch thì mở issue drift
 ```
 
 ## Lộ trình
 
-| Giai đoạn | Việc của DevOps | Việc của Dev/AI | Xong khi |
-|---|---|---|---|
-| **0. Khung** (bây giờ) | Tạo repo, đẩy khung này lên, bật branch protection, CODEOWNERS | Đọc README, chốt hợp đồng API bản đầu | PR thử chạy `ci-ok` xanh |
-| **1. Làm riêng** | Nhập dữ liệu curriculum thật; thêm Postgres vào Compose | Dev thay web giữ chỗ, dùng AI giả. AI thay logic giữ chỗ | Mỗi phần có CI xanh với code thật |
-| **2. Ghép** | Smoke test đi qua luồng thật (kéo thả → submit → nhận xét) | Sửa lệch hợp đồng nếu có | Integration xanh trên main |
-| **3. CD** | Staging tự deploy; production theo tag có duyệt | | Có URL staging cho cả nhóm thử |
-| **4. Publish curriculum** | Build web/PDF, deploy, gửi thông báo qua hàng đợi | Web hiển thị môn mở kỳ này | Demo được luồng publish |
+| Giai đoạn | Việc | Trạng thái |
+|---|---|---|
+| 0. Khung | Monorepo, CI theo thư mục, `ci-ok`, ruleset `main` | Xong |
+| 1. Curriculum-as-Code | Dữ liệu thật 4 ngành, validate + Rego, đánh giá tác động, phát hành lên Pages, thông báo chọn lọc | Xong |
+| 2. Người không biết Git | Issue form, bot mở PR, tự gắn tag | Xong |
+| 3. Cấu hình dưới dạng code | Terraform cho cài đặt GitHub, drift hằng tuần | Xong |
+| 4. Gửi tin tin cậy | Dịch vụ outbox + Redis Streams, test e2e | Xong phần dịch vụ; chưa nối vào publish |
+| 5. Chạy trên máy chủ | Terraform + Ansible cho VPS, CD staging có rollback, Grafana, SLO | Chưa làm |
+| 6. Đo lường | Số liệu kiểu DORA cho phát hành curriculum, so với quy trình thủ công | Chưa làm |
+| 7. Ghép với Dev, AI | Web dùng JSON trên Pages và bộ luật; Postgres cho kế hoạch học; staging chung | Chờ Dev, AI |
 
 ## Khi stack thật khác bản giữ chỗ
 
 - **Web chuyển sang Next.js/React + backend riêng**: nếu tách frontend và backend thành 2 thư mục, thêm một filter và một job vào `ci.yml` theo mẫu job `web`, rồi thêm service vào Compose.
 - **Thêm database**: thêm service `postgres` vào Compose với healthcheck. Migration chạy như một bước trước smoke test.
-- **AI cần GPU hoặc mô hình nặng**: runner miễn phí của GitHub không có GPU. Hãy để CI chỉ test logic với mô hình nhỏ hoặc mock, còn mô hình thật được tải lúc deploy.
+- **AI cần GPU hoặc mô hình nặng**: runner miễn phí của GitHub không có GPU. Để CI chỉ test logic với mô hình nhỏ hoặc mock, còn mô hình thật được tải lúc deploy.
