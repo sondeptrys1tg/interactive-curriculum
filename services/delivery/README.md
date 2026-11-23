@@ -1,0 +1,124 @@
+# Dịch vụ gửi thông báo (Delivery Service)
+
+Hiện tại `curriculum/tools/notify.py` gửi email, Telegram và Teams ngay trong job publish trên GitHub Actions. Cách này đủ dùng cho vài người nhận, nhưng có bốn điểm yếu:
+
+- Gửi lỗi giữa chừng thì không biết ai đã nhận, ai chưa.
+- Chạy lại workflow thì gửi lại cho tất cả.
+- Không có nhật ký gửi.
+- Danh sách người nhận nằm trong `subscribers.yaml` ở repo, và người nhận không tự hủy được.
+
+Dịch vụ này tách phần gửi ra một backend riêng. CI chỉ báo "đã phát hành cs-2026.5", còn dịch vụ lo việc gửi cho tới khi xong.
+
+```
+CI publish ──(CloudEvent ký HMAC)──► API ──► Postgres: events, deliveries (outbox), subscribers
+                                                   │
+                                     relay ◄───────┘  tin tới hạn → Redis Streams, mỗi kênh một stream
+                                       │
+                ┌──────────────────────┼──────────────────────┐
+           worker-email          worker-telegram          worker-teams
+           (SMTP)                (Bot API, 25 tin/giây)    (webhook)
+                └───────── kết quả ghi lại Postgres: sent, thử lại sau, hoặc dead ─┘
+```
+
+## Đảm bảo gì
+
+| Tình huống | Cách xử lý | Kiểm chứng trong `tests/e2e.py` |
+|---|---|---|
+| CI gửi lại cùng sự kiện (chạy lại workflow) | Sự kiện có `id` (mặc định là tag). Trùng `id` thì trả `duplicate`, không tạo tin mới | Có |
+| Cùng tag nhưng `id` khác | Mỗi tin có `idem_key = <tag>\|<kênh>\|<người nhận>` là khóa UNIQUE, nên không tạo tin trùng | Có: 0 tin mới |
+| Kênh lỗi tạm thời (500, 429, mất mạng) | Thử lại với backoff mũ có jitter. Với 429 thì chờ đúng `retry_after` của Telegram. Tối đa `MAX_ATTEMPTS` lần | Có: 3 lỗi 500 → vẫn gửi đủ |
+| Lỗi vĩnh viễn (chat_id sai, email bị từ chối) | Chuyển `dead` ngay, ghi lý do. Quản trị có thể gửi lại bằng `POST /events/{id}/retry` | Có |
+| Worker chết giữa chừng | Tin chưa ACK nằm trong pending list của Redis. Worker khởi động lại lấy lại bằng `XAUTOCLAIM` | Có: SIGKILL worker email, 0 tin mất |
+| Hai worker cùng lấy một tin | Khóa dòng `FOR UPDATE SKIP LOCKED` trong lúc gửi. Tin đã `sent` thì bỏ qua | Có: 0 thư trùng |
+| Redis mất dữ liệu, relay chết | Postgres là nguồn sự thật. Tin nằm ở `queued` quá `QUEUED_TIMEOUT_SECONDS` được đẩy lại | Đọc code `app/relay.py` |
+| Người nhận không muốn nhận | Mỗi email có link chọn kênh và link hủy. Token riêng cho từng người | Có |
+
+Đây là đảm bảo **ít nhất một lần** (at-least-once). Nếu worker chết đúng sau khi SMTP nhận thư mà chưa kịp ghi `sent`, thư đó có thể được gửi lần hai. Hai bản có cùng `Message-ID`, nên hộp thư thường gộp lại. Trong các lần chạy thử, số thư trùng là 0.
+
+## Chạy thử ở máy (không cần tài khoản thật)
+
+Cần Docker và Python 3.12. Chạy từ thư mục `services/delivery`:
+
+```bash
+docker compose -f compose.yaml -f compose.test.yaml up -d --build --wait
+pip install -r requirements-dev.txt
+pytest -q                 # 25 test đơn vị
+python tests/e2e.py       # kịch bản đầy đủ, khoảng 15 giây
+```
+
+Bản test thay kênh thật bằng hai dịch vụ giả:
+
+- Email vào **Mailpit**. Xem các thư ở http://localhost:8025.
+- Telegram và Teams vào `tests/mock_chat.py`, có thể bật lỗi theo ý muốn.
+
+Sau khi chạy có thể xem thêm:
+
+- http://localhost:8080/docs: tài liệu API (OpenAPI).
+- http://localhost:8080/metrics: số liệu cho Prometheus.
+
+Tắt và xóa dữ liệu: `docker compose -f compose.yaml -f compose.test.yaml down -v`
+
+Kết quả một lần chạy ở máy (CI ghi kết quả của mỗi lần vào Summary của job `delivery`):
+
+| Chỉ số | Giá trị |
+|---|---|
+| Đợt phát hành cs-2026.2 với 334 người nhận giả lập | 205 tin (200 email, 4 Telegram, 1 Teams), 208 lần thử, xong trong 3,6 giây |
+| Kill worker email sau khi gửi khoảng 40/200 thư | 0 thư mất, 0 thư trùng, gửi xong khoảng 4,5 giây sau khi kill |
+| Độ trễ email p50 / p95 (worker giới hạn 80 thư/giây) | 2,8 giây / 5,5 giây |
+
+## API
+
+| Đường dẫn | Ai gọi | Việc làm |
+|---|---|---|
+| `POST /events` | CI publish | Nhận sự kiện CloudEvents 1.0, type `org.interactive-curriculum.release.published`. Header `X-Signature-256: sha256=<HMAC của body bằng DELIVERY_SECRET>`. Trả về 202 kèm số tin đã tạo |
+| `GET /events/{id}` | Quản trị | Số tin theo kênh và trạng thái, `done` khi mọi tin đã `sent` hoặc `dead` |
+| `POST /events/{id}/retry` | Quản trị | Gửi lại các tin `dead` |
+| `GET /deliveries?event=&status=` | Quản trị | Danh sách tin. Địa chỉ được che (`s***@gmail.com`) |
+| `POST /subscribers/import` | Quản trị | Nạp người nhận, cùng dạng `subscribers.yaml`. Giữ nguyên lựa chọn kênh và trạng thái hủy của người cũ |
+| `GET/POST /preferences?token=` | Người nhận | Trang tự chọn kênh: email, Telegram cá nhân |
+| `GET /unsubscribe?token=` | Người nhận | Hủy nhận tin |
+| `GET /healthz`, `GET /metrics` | Giám sát | Kiểm tra sống, số liệu Prometheus |
+
+API quản trị cần header `Authorization: Bearer <ADMIN_TOKEN>`. Nếu chưa đặt `ADMIN_TOKEN` thì các API này tắt (trả 403).
+
+`send_event.py` là công cụ dòng lệnh chỉ dùng thư viện chuẩn. CI sẽ dùng nó để gửi sự kiện:
+
+```bash
+DELIVERY_SECRET=... python send_event.py event --url https://<dịch vụ>/events --program cs --version 2026.5 \
+    --changes changes.json --report compare.json --site-url ... --article-url ...
+ADMIN_TOKEN=... python send_event.py import --url https://<dịch vụ>/subscribers/import ../../curriculum/subscribers.yaml
+```
+
+Mã thoát là 0 khi dịch vụ nhận sự kiện, 2 khi không nhận. Mã 2 cho phép workflow publish chuyển sang gửi trực tiếp như hiện nay.
+
+## Chọn người nhận
+
+Dịch vụ dùng lại hàm `personal_emails` của `curriculum/tools/notify.py`. Image copy file đó vào khi build, nên logic chọn người nhận chỉ có một bản:
+
+- sinh viên có môn bị đổi (trực tiếp);
+- sinh viên có môn bị kéo theo qua chuỗi tiên quyết (gián tiếp);
+- giảng viên phụ trách các môn đó.
+
+Khác biệt duy nhất: dịch vụ lấy danh sách người nhận từ Postgres và tôn trọng kênh mà từng người đã chọn.
+
+## Cấu hình
+
+Xem `.env.example`. Copy thành `.env` rồi `docker compose up -d --build`. Kênh nào chưa có cấu hình thì tin của kênh đó nằm chờ, không mất.
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `DELIVERY_SECRET` | (trống: từ chối mọi sự kiện) | Khóa HMAC dùng chung với secret của GitHub Actions |
+| `ADMIN_TOKEN` | (trống: tắt API quản trị) | Token cho API quản trị |
+| `PUBLIC_URL` | `http://localhost:8080` | Dùng để tạo link chọn kênh và link hủy trong email |
+| `SMTP_*`, `MAIL_FROM` | | Giống secret của workflow publish |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TEAMS_WEBHOOK_URL` | | Giống secret của workflow publish |
+| `MAX_ATTEMPTS` | 8 | Số lần thử tối đa trước khi chuyển `dead` |
+| `BACKOFF_BASE_SECONDS`, `BACKOFF_MAX_SECONDS` | 2, 600 | Thời gian chờ giữa các lần thử: base·2^(n−1), tối đa 600 giây |
+| `CLAIM_IDLE_MS` | 60000 | Sau bao lâu thì worker khác lấy lại tin của worker đã chết |
+| `EMAIL_RATE_PER_SEC`, `TELEGRAM_RATE_PER_SEC` | 0 (không giới hạn), 25 | Giới hạn tốc độ gửi để không bị nhà cung cấp chặn |
+
+## Bước tiếp theo
+
+1. **(PR này)** Dịch vụ chạy bằng Compose, có test end-to-end trong CI.
+2. Workflow publish gọi dịch vụ bằng `send_event.py`. Nếu dịch vụ không trả lời thì gửi trực tiếp như cũ.
+3. Đưa dịch vụ lên VPS bằng Terraform và Ansible, thêm Prometheus và Grafana đọc `/metrics`, rồi đo tải bằng k6.

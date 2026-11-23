@@ -1,0 +1,49 @@
+{
+  "program": "CS",
+  "from_version": "2026.1",
+  "to_version": "2026.2",
+  "risk": "trung bình",
+  "reasons": [
+    "1 môn khác phụ thuộc vào môn bị đổi",
+    "1 sinh viên bị ảnh hưởng gián tiếp"
+  ],
+  "changes": [
+    {
+      "type": "moved",
+      "course": "IT013IU",
+      "from_term": 3,
+      "to_term": 4
+    },
+    {
+      "type": "moved",
+      "course": "IT089IU",
+      "from_term": 4,
+      "to_term": 3
+    }
+  ],
+  "affected_courses": [
+    "IT013IU",
+    "IT089IU"
+  ],
+  "downstream_courses": [
+    {
+      "course": "IT017IU",
+      "term": 6
+    }
+  ],
+  "term_credits": [],
+  "new_issues": [],
+  "fixed_issues": [],
+  "students": {
+    "direct": 1,
+    "indirect": 1
+  },
+  "validation": [],
+  "details_changes": [],
+  "tag": "cs-2026.2",
+  "previous_tag": "cs-2026.1",
+  "name": "Computer Science",
+  "first_release": false,
+  "commit": "",
+  "date": "2026-11-18"
+}

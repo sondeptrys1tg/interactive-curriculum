@@ -31,7 +31,8 @@ tools/apply_request.py        áp dụng yêu cầu gửi qua form GitHub Issue 
 tools/import_syllabus.py      nạp đề cương môn từ Program Specification của khoa (bản văn bản của PDF)
 tools/handbook.py             tài liệu chương trình theo mẫu Program Specification, mỗi môn một trang COURSE SYLLABUS
 tools/pdf.py                  in tài liệu và báo cáo thay đổi ra PDF bằng Chrome headless
-tools/wordpress.py            đăng bài viết + PDF + trang chương trình lên website WordPress (REST API)
+tools/news.py                 tin tức mỗi lần phát hành trên Pages, RSS, JSON Feed, khung nhúng cho website khác
+tools/wordpress.py            đăng bài viết + PDF + trang chương trình lên website WordPress (REST API), tùy chọn
 tools/notify.py               gửi thông báo Teams, Telegram, Zalo, email cho sinh viên bị ảnh hưởng
 subscribers.yaml              người nhận thông báo (giả lập)
 ```
@@ -159,14 +160,35 @@ python tools/report.py --out site --tag cs-2026.3 --release-notes notes.md  # th
    - so sánh với tag trước của cùng ngành, ghi changelog và đánh giá tác động vào trang tóm tắt của lần chạy, lưu `changes.json` và `impact.json`;
    - `tools/export.py` build trang web và JSON cho cả 4 ngành, deploy lên **GitHub Pages**;
    - `tools/handbook.py` + `tools/pdf.py` xuất **PDF diễn giải từng môn** (`pdf/<ngành>.pdf` trên Pages) và PDF báo cáo thay đổi, cả hai được đính kèm vào **GitHub Release** của tag;
-   - `tools/wordpress.py` đăng **bài viết** của phiên bản (tóm tắt thay đổi, lộ trình, nút tải PDF) lên **WordPress**, tải PDF vào Media và cập nhật trang cố định `chuong-trinh-<ngành>`;
-   - `tools/notify.py` gửi tin tóm tắt (kèm link bài viết, PDF) vào **MS Teams**, **Telegram**, **Zalo**, và **email riêng theo từng người** (danh sách trong `subscribers.yaml`). Mỗi email chỉ ghi những thay đổi liên quan tới người nhận:
+   - `tools/news.py` viết **bài tin** của phiên bản trên Pages (`tin-tuc/<tag>.html`: tóm tắt thay đổi, số sinh viên bị ảnh hưởng, lộ trình, nút tải PDF), cùng **RSS** (`feed.xml`, `feed-<ngành>.xml`), **JSON Feed** (`news.json`) và **khung nhúng** (`embed.html`, `embed-<ngành>.html`) để website khác lấy tin, xem mục "Tin tức và nhúng vào website khác";
+   - (tùy chọn) `tools/wordpress.py` đăng bài viết lên **WordPress** nếu có secret `WP_*`, tải PDF vào Media và cập nhật trang cố định `chuong-trinh-<ngành>`;
+   - `tools/notify.py` gửi tin tóm tắt (kèm link bài viết WordPress, không có thì link bài tin trên Pages, và PDF) vào **MS Teams**, **Telegram**, **Zalo**, và **email riêng theo từng người** (danh sách trong `subscribers.yaml`). Mỗi email chỉ ghi những thay đổi liên quan tới người nhận:
      - **sinh viên** có môn bị đổi trong kế hoạch học, hoặc có môn bị kéo theo (môn cần một môn vừa bị đổi);
      - **giảng viên** (`teachers`, kèm các môn đang phụ trách) có môn bị đổi kỳ, đổi quan hệ, bị kéo theo, hoặc đổi đề cương.
 
      Thông tin môn bị kéo theo và đề cương đổi lấy từ `bundle.py compare tag:<tag trước> tag:<tag này>`.
 
 Vẫn gắn tag tay được, ví dụ khi phát hành lại một phiên bản cũ, nhưng tag phải nằm trên main và khớp `version`. Nếu tag đã có thì auto-tag bỏ qua.
+
+### Tin tức và nhúng vào website khác
+
+Thay cho WordPress, mỗi lần phát hành có một bài tin trên GitHub Pages, không cần secret hay server. Bài cũ được dựng lại từ git mỗi lần build nên không mất. Trang công khai chỉ ghi số sinh viên, không ghi tên hay email.
+
+| File trên Pages | Dùng để |
+| --- | --- |
+| `tin-tuc/index.html`, `tin-tuc/<tag>.html` | Danh sách bài và từng bài tin. Bài cũ có dòng báo đã có phiên bản mới hơn. |
+| `feed.xml`, `feed-<ngành>.xml` | RSS 2.0. Dán link vào block RSS của WordPress, block RSS của Moodle, dịch vụ tự động hóa (Zapier, Make) hoặc app đọc tin. |
+| `embed.html`, `embed-<ngành>.html` | 5 bài mới nhất, nền trong suốt, link mở tab mới. Nhúng bằng iframe vào website bất kỳ, kể cả Google Sites. |
+| `news.json` | JSON Feed 1.1 cho app web hoặc hệ thống khác. Trường `_curriculum` có ngành, phiên bản, mức ảnh hưởng, số thay đổi, số sinh viên. |
+
+Mã nhúng (trang `tin-tuc/index.html` có sẵn bản đúng địa chỉ để copy):
+
+```html
+<iframe src="https://<user>.github.io/<repo>/embed-cs.html" title="Tin tức chương trình đào tạo"
+        style="width:100%;height:420px;border:0" loading="lazy"></iframe>
+```
+
+CI (`publish-e2e`) kiểm tra RSS đọc được, xếp mới nhất trước, feed từng ngành không lẫn ngành khác, JSON Feed đủ bài, và bài tin không chứa địa chỉ email.
 
 ### Các bên gửi sẵn file JSON
 
@@ -253,6 +275,7 @@ python tools/export.py --data data --out site          # mở site/index.html
 python tools/report.py --data data --out site
 python tools/handbook.py --data data --out site        # mở site/handbook/cs.html
 python tools/pdf.py --data data --site site            # site/pdf/cs.pdf, cần Chrome hoặc Chromium
+python tools/news.py --data data --out site             # mở site/tin-tuc/index.html, site/embed.html
 python tools/wordpress.py --data data --site site --tag cs-2026.3 --dry-run
 python tools/notify.py --program cs --version 2026.1 --subscribers subscribers.yaml --dry-run
 ```

@@ -1,0 +1,23 @@
+{
+  "program": "CS",
+  "from_version": "2026.1",
+  "to_version": "2026.2",
+  "changes": [
+    {
+      "type": "moved",
+      "course": "IT013IU",
+      "from_term": 3,
+      "to_term": 4
+    },
+    {
+      "type": "moved",
+      "course": "IT089IU",
+      "from_term": 4,
+      "to_term": 3
+    }
+  ],
+  "affected_courses": [
+    "IT013IU",
+    "IT089IU"
+  ]
+}

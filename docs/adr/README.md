@@ -1,0 +1,28 @@
+# Quyết định kiến trúc (ADR)
+
+Mỗi file ghi một quyết định lớn: bối cảnh lúc quyết, lựa chọn, các phương án bị loại và cái giá phải trả. Quyết định đổi thì viết ADR mới và đánh dấu ADR cũ là "Bị thay bởi", không sửa nội dung cũ.
+
+| Số | Quyết định | Trạng thái |
+|---|---|---|
+| [0001](0001-curriculum-as-code.md) | Chương trình đào tạo là dữ liệu YAML trong Git, phát hành bằng tag | Chấp nhận |
+| [0002](0002-monorepo-ci-ok.md) | Một repo cho cả nhóm, CI theo thư mục, một check bắt buộc `ci-ok` | Chấp nhận |
+| [0003](0003-phat-hanh-tinh-tren-pages.md) | Phát hành thành trang tĩnh trên GitHub Pages, không dùng WordPress làm kênh chính | Chấp nhận |
+| [0004](0004-luat-python-va-rego.md) | Luật kiểm tra viết bằng cả Python và Rego, CI so hai bản | Chấp nhận |
+| [0005](0005-issue-form-cho-nguoi-khong-dung-git.md) | Người không biết Git sửa qua issue form, bot mở PR | Chấp nhận |
+| [0006](0006-outbox-va-redis-streams.md) | Dịch vụ gửi tin dùng outbox trong Postgres và Redis Streams | Chấp nhận, chưa nối vào publish |
+| [0007](0007-terraform-cho-cau-hinh-github.md) | Cài đặt repo GitHub quản lý bằng Terraform, state trên HCP Terraform | Chấp nhận |
+| [0008](0008-chua-dung-kubernetes.md) | Chưa dùng Kubernetes; một VPS chạy Compose | Chấp nhận |
+
+Mẫu cho ADR mới:
+
+```markdown
+# NNNN. Tên quyết định
+
+- Trạng thái: Đề xuất | Chấp nhận | Bị thay bởi NNNN
+- Ngày: YYYY-MM-DD
+
+## Bối cảnh
+## Quyết định
+## Phương án đã cân nhắc
+## Hệ quả
+```

@@ -1,28 +1,80 @@
 # Interactive Curriculum
 
-Repo chung của nhóm 3 người làm khóa luận "chương trình đào tạo tương tác". Sinh viên lập và nộp kế hoạch học (kéo thả, có kiểm tra tiên quyết và tín chỉ), giảng viên mở môn theo kỳ, dữ liệu 4 ngành CS, CE, NE, DS dùng chung một danh mục môn.
+Repo chung của nhóm 3 người làm khóa luận "chương trình đào tạo tương tác" (HCMIU, 4 ngành CS, CE, NE, DS).
 
-Mỗi người làm trong thư mục của mình với CI riêng. Các phần ghép với nhau qua hợp đồng API và Docker Compose.
+- **Sinh viên** lập và nộp kế hoạch học bằng kéo thả, có kiểm tra tiên quyết và tín chỉ (web của Dev, AI góp ý).
+- **Khoa và phòng đào tạo** sửa chương trình đào tạo mà không cần biết Git; mỗi lần sửa được kiểm tra tự động, phát hành thành trang web, PDF, tin tức, và chỉ báo cho đúng những người bị ảnh hưởng (phần DevOps).
+
+Phần DevOps đang chạy thật trên GitHub. Web và AI vẫn là khung mẫu, chờ hai bạn còn lại đưa code thật vào.
+
+## Hệ thống hoạt động thế nào
+
+Chương trình đào tạo được lưu như code: mỗi ngành là một file YAML trong `curriculum/data/programs/`, danh mục môn ở `curriculum/data/catalog.yaml`. Một lần thay đổi đi qua 6 bước, tất cả đều nằm trên GitHub:
+
+```mermaid
+flowchart LR
+  A["Người sửa<br/>(issue form trên web<br/>hoặc PR)"] --> B["Bot mở PR<br/>yeu-cau/&lt;n&gt;"]
+  B --> C{"CI: validate,<br/>Rego, đánh giá<br/>tác động"}
+  C -- đỏ --> A
+  C -- xanh, merge --> D["Auto-tag<br/>&lt;ngành&gt;-&lt;phiên bản&gt;"]
+  D --> E["Publish"]
+  E --> P["GitHub Pages<br/>web, JSON, PDF,<br/>tin tức, RSS"]
+  E --> R["GitHub Release<br/>+ báo cáo thay đổi"]
+  E --> N["Thông báo<br/>Teams, Telegram,<br/>email từng người"]
+```
+
+1. **Gửi yêu cầu.** Người không biết Git mở một trong 3 issue form (sửa đề cương môn, đổi kỳ học, phát hành phiên bản). Người biết Git sửa YAML và mở PR như bình thường. Bên ngoài muốn gửi cả một phiên bản thì tải file Excel trên Pages về sửa rồi upload vào `curriculum/bundles/`; CI chỉ kiểm tra và báo cáo, chưa phát hành (xem `curriculum/bundles/README.md`).
+2. **Bot tạo PR.** `curriculum-requests.yml` đọc issue, dùng `tools/apply_request.py` sửa YAML và mở PR `yeu-cau/<số issue>`. Yêu cầu sai thì bot comment lỗi vào issue.
+3. **CI kiểm tra.** `ci.yml` chạy `validate.py` và bộ luật Rego (tiên quyết, 14-24 tín chỉ kỳ chính, tối đa 12 kỳ hè, điều kiện luận văn), so hai bộ luật phải ra cùng kết quả, rồi comment lên PR: môn bị kéo theo qua chuỗi tiên quyết, tín chỉ từng kỳ trước/sau, sinh viên bị ảnh hưởng trực tiếp và gián tiếp, mức rủi ro. Check `ci-ok` phải xanh mới merge được.
+4. **Merge và gắn tag.** Ruleset của `main` bắt buộc qua PR. Khi merge, `curriculum-autotag.yml` thấy `version` của ngành đổi thì gắn tag `<ngành>-<phiên bản>` (ví dụ `cs-2026.5`) và gọi publish.
+5. **Publish.** `curriculum-publish.yml` chạy 5 job: `build` (validate lại, changelog, đánh giá tác động, xuất JSON, báo cáo, tin tức, PDF) → `deploy` (GitHub Pages, environment `github-pages` chỉ nhận tag dạng `*-*.*`) → `release` (ghi GitHub Release) và `wordpress` (tự bỏ qua khi chưa cấu hình) → `notify`.
+6. **Thông báo.** `tools/notify.py` gửi tin chung vào Teams và Telegram, rồi gửi email riêng: sinh viên bị ảnh hưởng trực tiếp, sinh viên bị ảnh hưởng gián tiếp, giảng viên dạy môn bị đổi. Ai không liên quan thì không nhận tin.
+
+Phiên bản đã phát hành: `cs-2026.5`, `ce-2026.3`, `ne-2026.3`, `ds-2026.3`.
+
+Chi tiết kiến trúc (sơ đồ C4, luồng chạy, triển khai, thuộc tính chất lượng) ở [docs/architecture.md](docs/architecture.md). Lý do của từng lựa chọn lớn ở [docs/adr/](docs/adr/).
+
+## Các phần trong repo
 
 | Phần | Người phụ trách | Thư mục | Hiện trạng | Đọc trước |
 |---|---|---|---|---|
 | Web (frontend + backend) | Dev | `apps/web/` | Khung mẫu Node.js, chờ app thật | [apps/web/README.md](apps/web/README.md) |
 | Dịch vụ AI | AI | `services/ai/` | Khung mẫu FastAPI, chờ mô hình thật | [services/ai/README.md](services/ai/README.md) |
-| Hợp đồng API web ↔ AI | Dev + AI | `contracts/ai-api.yaml` | Bản đầu, cần Dev và AI cùng chốt | Mục "Hợp đồng API" bên dưới |
-| Curriculum-as-Code | DevOps | `curriculum/` | Chạy thật: 4 ngành đã phát hành bản 2026.3 | [curriculum/README.md](curriculum/README.md) |
-| Hạ tầng, CI/CD | DevOps | `infra/`, `scripts/`, `.github/` | Chạy thật | [docs/pipeline.md](docs/pipeline.md) |
+| Hợp đồng API web ↔ AI | Dev + AI | `contracts/ai-api.yaml` | Bản nháp, cần Dev và AI cùng chốt | Mục "Hợp đồng API" bên dưới |
+| Curriculum-as-Code | DevOps | `curriculum/` | Chạy thật: dữ liệu, luật kiểm tra, công cụ phát hành | [curriculum/README.md](curriculum/README.md) |
+| Dịch vụ gửi thông báo | DevOps | `services/delivery/` | Chạy bằng Compose, test end-to-end trong CI. Publish **chưa** gọi tới, vẫn gửi thẳng bằng `notify.py` | [services/delivery/README.md](services/delivery/README.md) |
+| Cấu hình repo GitHub | DevOps | `infra/terraform/github/` | Ruleset, Pages, environment, quyền Actions dưới dạng Terraform. Plan trên PR, apply khi merge, kiểm tra drift mỗi thứ Hai | [infra/terraform/github/README.md](infra/terraform/github/README.md) |
+| Ghép hệ thống, CI/CD | DevOps | `infra/compose/`, `scripts/`, `.github/` | Chạy thật | [docs/pipeline.md](docs/pipeline.md) |
+| Máy chủ WordPress (tùy chọn) | DevOps | `infra/vps/` | Có sẵn script, chưa dùng (tin tức đang đăng trên Pages) | [infra/vps/setup.sh](infra/vps/setup.sh) |
 
-## Dữ liệu chương trình đào tạo đã có sẵn
+### Dịch vụ gửi thông báo (`services/delivery/`)
 
-Phần curriculum đã chạy, nên Dev và AI **không cần tự nhập dữ liệu môn học**. Mỗi lần DevOps phát hành, dữ liệu được đưa lên GitHub Pages dưới dạng JSON:
+Đây là bản tin cậy của bước 6, để thay `notify.py` khi số người nhận lớn hoặc kênh gửi hay lỗi:
 
-| URL | Nội dung |
+- API nhận sự kiện phát hành dạng CloudEvents, ký HMAC (`X-Signature-256`).
+- Mỗi tin là một dòng trong bảng outbox của Postgres, khóa chống trùng `tag|kênh|người nhận`. Gửi lại bao nhiêu lần cũng không trùng.
+- Relay ghi xong vào Postgres mới đẩy sang Redis Streams, mỗi kênh một stream và một worker.
+- Worker gửi lỗi tạm thời (429, 5xx, mất mạng) thì thử lại với backoff; lỗi vĩnh viễn hoặc quá số lần thì chuyển sang trạng thái `dead`, gửi lại được qua API.
+- Có trang để người nhận tự chọn kênh hoặc hủy nhận, và `/metrics` cho Prometheus.
+
+Test trong CI dựng toàn bộ bằng Compose với Mailpit và Telegram/Teams giả có tiêm lỗi: 334 người nhận, giết worker giữa chừng, kết quả 0 tin mất, 0 tin trùng.
+
+## Dữ liệu trên GitHub Pages
+
+Dev và AI **không cần tự nhập dữ liệu môn học**. Mỗi lần phát hành, dữ liệu được đưa lên `https://sondeptrys1tg.github.io/interactive-curriculum/`:
+
+| Đường dẫn | Nội dung |
 |---|---|
-| `https://sondeptrys1tg.github.io/interactive-curriculum/catalog.json` | Danh mục 95 môn: mã (ví dụ `IT116IU`), tên, tín chỉ lý thuyết + thực hành |
-| `https://sondeptrys1tg.github.io/interactive-curriculum/<ngành>.json` | `cs`, `ce`, `ne`, `ds`: lộ trình từng kỳ, nhóm tự chọn, quan hệ môn, quy định tín chỉ |
-| `https://sondeptrys1tg.github.io/interactive-curriculum/reports/<tag>.json` | Báo cáo thay đổi của mỗi lần phát hành (ví dụ `cs-2026.3`) |
+| `catalog.json` | Danh mục môn: mã (ví dụ `IT116IU`), tên, tín chỉ lý thuyết + thực hành |
+| `<ngành>.json`, `<ngành>.html` | `cs`, `ce`, `ne`, `ds`: lộ trình từng kỳ, nhóm tự chọn, quan hệ môn, quy định tín chỉ |
+| `reports/<tag>.json`, `reports/<tag>.html` | Báo cáo thay đổi của mỗi lần phát hành |
+| `pdf/<ngành>.pdf` | Chương trình đào tạo kèm diễn giải từng môn |
+| `xlsx/<ngành>.xlsx` | File Excel của phiên bản hiện tại, để người không viết code tải về sửa rồi gửi lại |
+| `tin-tuc/<tag>.html` | Bài tin của mỗi lần phát hành |
+| `feed.xml`, `feed-<ngành>.xml`, `news.json` | RSS 2.0 và JSON Feed để trang khoa, Moodle hoặc app khác tự lấy tin |
+| `embed.html`, `embed-<ngành>.html` | Danh sách tin gọn để nhúng bằng iframe |
 
-Nguồn gốc là các file YAML trong `curriculum/data/`, lấy từ HCMIU SCSE Handbook 2026-2027 và đã được đối chiếu tay. Luật kiểm tra kế hoạch (tiên quyết, 14-24 tín chỉ mỗi kỳ chính, tối đa 12 kỳ hè, điều kiện luận văn) nằm ở `curriculum/tools/validate.py` và `curriculum/policy/curriculum.rego`. Web và AI nên dùng lại bộ luật này thay vì tự viết lại. Xem phần "Dùng dữ liệu và luật curriculum" trong README của từng phần.
+Nguồn gốc là các file YAML trong `curriculum/data/`, lấy từ HCMIU SCSE Handbook 2026-2027 và đã đối chiếu tay. Luật kiểm tra kế hoạch nằm ở `curriculum/tools/validate.py` và `curriculum/policy/curriculum.rego`. Web và AI nên dùng lại bộ luật này thay vì tự viết lại.
 
 ## Quy tắc để làm riêng mà vẫn ghép được
 
@@ -43,7 +95,7 @@ Mỗi phần chỉ cần giữ đúng **"hợp đồng CI"** của mình. Bên t
 
 - Muốn đổi định dạng request hoặc response thì sửa file này trước, trong một Pull Request riêng mà cả Dev và AI cùng duyệt.
 - Khi AI chưa xong, Dev chạy AI giả sinh từ hợp đồng (Prism), nên không phải chờ AI.
-- **Việc cần chốt sớm:** hợp đồng hiện vẫn là bản nháp ban đầu. `program` chỉ có `IT, CS, DS`, ví dụ dùng mã môn giả như `MTH101`. Cần đổi sang 4 ngành `CS, CE, NE, DS` và mã môn thật (`IT116IU`, ...).
+- **Việc cần chốt sớm:** `program` mới chỉ có `IT, CS, DS` và ví dụ dùng mã môn giả như `MTH101`. Cần đổi sang 4 ngành `CS, CE, NE, DS` và mã môn thật (`IT116IU`, ...).
 
 ## Chạy ở máy
 
@@ -52,8 +104,9 @@ Mỗi phần chỉ cần giữ đúng **"hợp đồng CI"** của mình. Bên t
 cd apps/web && npm ci && npm test
 cd services/ai && pip install -r requirements-dev.txt && pytest
 cd curriculum && pip install -r requirements.txt && python tools/validate.py --data data
+cd services/delivery && docker compose -f compose.yaml -f compose.test.yaml up -d --build --wait && python tests/e2e.py
 
-# Ghép cả hệ thống (cần Docker) và kiểm tra nhanh
+# Ghép web + AI (cần Docker) và kiểm tra nhanh
 docker compose -f infra/compose/docker-compose.yml up --build --wait -d
 bash scripts/smoke-test.sh
 docker compose -f infra/compose/docker-compose.yml down
@@ -62,20 +115,26 @@ docker compose -f infra/compose/docker-compose.yml down
 AI_URL=http://ai-mock:8000 docker compose -f infra/compose/docker-compose.yml --profile mock up --no-deps web ai-mock
 ```
 
-## CI làm gì
+Trên Windows, đặt `PYTHONUTF8=1` trước khi chạy các công cụ trong `curriculum/tools`.
+
+## Các workflow
 
 | Workflow | Khi nào chạy | Việc làm |
 |---|---|---|
-| `ci.yml` | Mọi Pull Request, merge vào main | Chỉ chạy phần có thay đổi: web (lint, test, build, docker build), ai (ruff, pytest, docker build), contract (AI khớp hợp đồng), curriculum (validate, Rego, comment đánh giá tác động). Job `ci-ok` gom kết quả. |
-| `integration.yml` | Merge vào main, 2h sáng mỗi ngày, bấm tay | Ghép web + ai bằng Compose, chạy smoke test. Qua thì đẩy image lên GHCR (`ghcr.io/sondeptrys1tg/interactive-curriculum/{web,ai}`) và quét lỗ hổng bằng Trivy. |
-| `curriculum-publish.yml` | Gắn tag `<ngành>-<phiên bản>`, ví dụ `cs-2026.3` | Validate, đánh giá tác động, báo cáo thay đổi, deploy GitHub Pages, ghi GitHub Release, báo Teams, Telegram và email cho sinh viên bị ảnh hưởng. |
+| `ci.yml` | Mọi PR, merge vào main | Chỉ chạy phần có thay đổi: web, ai, contract (AI khớp hợp đồng), curriculum (validate, Rego, comment đánh giá tác động), publish-e2e (dựng thử PDF, báo cáo, tin tức, RSS và đăng bài lên một WordPress chạy bằng Docker), delivery (dựng dịch vụ gửi thông báo, chạy test end-to-end). Job `ci-ok` gom kết quả và là check bắt buộc. |
+| `curriculum-requests.yml` | Issue có nhãn `yeu-cau-curriculum` | Biến issue form thành PR `yeu-cau/<n>`, hoặc comment lỗi vào issue. |
+| `curriculum-bundles.yml` | PR sửa `curriculum/bundles/*.json` hoặc `*.xlsx` | Bên ngoài gửi cả một phiên bản bằng JSON (`schema/bundle.schema.json`) hoặc file Excel (`tools/excel.py` chuyển sang JSON, lỗi báo theo sheet và dòng): kiểm tra, dựng PDF và báo cáo so sánh, comment lên PR. |
+| `curriculum-autotag.yml` | Merge vào main có đổi `version` | Gắn tag `<ngành>-<phiên bản>` và gọi publish. |
+| `curriculum-publish.yml` | Tag `<ngành>-<phiên bản>` | Build, deploy Pages, GitHub Release, (WordPress), thông báo. |
+| `integration.yml` | Merge vào main, 2h sáng mỗi ngày, bấm tay | Ghép web + ai bằng Compose, smoke test, đẩy image lên GHCR, quét Trivy. |
+| `terraform-github.yml` | PR hoặc merge sửa `infra/terraform/github/`, 8h sáng thứ Hai, bấm tay | Plan và comment lên PR; merge thì apply; hằng tuần so cài đặt thật với code, lệch thì mở issue. |
 
 ## Quy trình làm việc hằng ngày
 
 1. Kéo `main` mới nhất trước khi tạo nhánh: `git checkout main && git pull`.
 2. Tạo nhánh ngắn theo phần mình: `web/login-page`, `ai/plan-review-model`, `devops/compose-db`, ...
 3. Mở Pull Request sớm (draft cũng được). CI chỉ chạy cho phần bạn sửa.
-4. Merge khi `ci-ok` xanh. Không push thẳng vào `main`: ruleset của `main` bắt buộc qua PR và `ci-ok`.
-5. Sau khi merge, Integration ghép thử toàn hệ thống. Run đỏ thì xem log trong tab Actions.
+4. Merge khi `ci-ok` xanh. Không push thẳng vào `main`.
+5. Phát hành curriculum bằng cách tăng `version` trong file ngành và merge. Không tự gắn tag bằng tay, và không gắn tag lên commit chưa vào `main`.
 
-Khi cả nhóm đã vào repo, DevOps sẽ thay username thật vào `.github/CODEOWNERS` và bật lại yêu cầu 1 người duyệt, để PR sửa thư mục nào thì người phụ trách thư mục đó duyệt.
+Khi cả nhóm đã vào repo, DevOps sẽ thay username thật vào `.github/CODEOWNERS` và bật lại yêu cầu 1 người duyệt.

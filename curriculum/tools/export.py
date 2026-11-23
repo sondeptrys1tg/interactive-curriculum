@@ -9,6 +9,7 @@ Kết quả:
     site/<ngành>.html        lộ trình từng kỳ, nhóm tự chọn, quan hệ môn
     site/<ngành>.json        cùng nội dung, kèm thông tin môn đầy đủ
     site/catalog.json        danh mục môn
+Tin tức, RSS và khung nhúng do tools/news.py viết (chạy sau report.py).
 """
 import argparse
 import json
@@ -98,7 +99,9 @@ th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line
 def page(title, body):
     return (f"<!doctype html><html lang=\"vi\"><head><meta charset=\"utf-8\">"
             f"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-            f"<title>{escape(title)}</title><style>{STYLE}</style></head><body>{body}</body></html>\n")
+            f"<title>{escape(title)}</title><style>{STYLE}</style>"
+            f"<link rel=\"alternate\" type=\"application/rss+xml\" title=\"Tin tức chương trình đào tạo\" href=\"feed.xml\">"
+            f"</head><body>{body}</body></html>\n")
 
 
 def credit_text(c):
@@ -152,6 +155,7 @@ def render_index(programs, built_at):
                    f"<span class=\"cr\">{escape(p['version'])} · {p['rules']['total_credits']} TC</span></li>"
                    for p in programs)
     body = (f"<h1>Chương trình đào tạo</h1><p class=\"meta\">Cập nhật {built_at} · "
+            f"<a href=\"tin-tuc/index.html\">Tin tức</a> · <a href=\"feed.xml\">RSS</a> · "
             f"<a href=\"reports/index.html\">Lịch sử phát hành và báo cáo thay đổi</a></p>"
             f"<div class=\"term\"><ul>{rows}</ul></div>")
     return page("Chương trình đào tạo", body)
