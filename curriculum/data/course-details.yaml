@@ -621,7 +621,9 @@ courses:
     - Michael T. Goodrich and Roberto Tamassia, Data Structures and Algorithms in Java 6th, 2014
     - Cormen, Thomas H., et al. Introduction to algorithms. MIT press, 2009.
     - Lafore, Robert. Data structures and algorithms in Java. Sams publishing, 2017.
-    source: Đề cương IT013 (Algorithms and Data Structure), CS Program Specification CS - Full
+    - Sedgewick, Robert and Wayne, Kevin. Algorithms, 4th edition. Addison-Wesley, 2011.
+    source: 'Cập nhật qua yêu cầu #58 (trước đó: Đề cương IT013 (Algorithms and Data Structure), CS Program Specification
+      CS - Full)'
     status: official
   IT079IU:
     description: This course focuses on the design and implementation of database management systems
