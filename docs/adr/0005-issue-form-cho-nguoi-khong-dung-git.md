@@ -17,7 +17,7 @@ Người sửa chương trình thật là phòng đào tạo và khoa, không d�
 ## Phương án đã cân nhắc
 
 - **Sửa YAML trên giao diện web GitHub:** không cần code, nhưng người dùng phải hiểu cấu trúc YAML.
-- **Mẫu Excel:** quen thuộc hơn, đã làm thử (PR #47, đang tạm dừng); cần thêm bước chuyển Excel sang YAML.
+- **Mẫu Excel:** quen thuộc hơn với cả một phiên bản, nhưng mỗi lần sửa nhỏ phải gửi cả file. Đã thêm (PR #47) như kênh phụ cho bên ngoài gửi cả phiên bản: CI chuyển Excel sang JSON, kiểm tra và báo cáo, nhưng chưa ghi vào `data/`, nên issue form vẫn là đường phát hành chính.
 - **Trang quản trị riêng:** dễ dùng nhất, nhưng phải tự làm đăng nhập và phân quyền.
 
 ## Hệ quả

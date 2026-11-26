@@ -85,7 +85,7 @@ flowchart LR
 | Dữ liệu curriculum | YAML + JSON Schema | Nguồn sự thật duy nhất; mỗi ngành có `version`, đổi version là phát hành |
 | Luật kiểm tra | Python (`validate.py`) và Rego (`policy/curriculum.rego`) | Hai bản cài đặt cùng một bộ luật, CI so kết quả; Rego để sau này chạy trong trình duyệt (WASM) và backend |
 | Đánh giá tác động | `impact.py`, `diff.py`, `bundle.py compare` | Môn bị kéo theo qua chuỗi tiên quyết, sinh viên trực tiếp/gián tiếp, mức rủi ro |
-| Cổng cho người không biết Git | Issue forms + `apply_request.py` | Biến form thành PR có kiểm tra, không ai sửa YAML bằng tay |
+| Cổng cho người không biết Git | Issue forms + `apply_request.py`; file Excel + `excel.py` | Biến form thành PR có kiểm tra, không ai sửa YAML bằng tay; bên ngoài gửi cả phiên bản bằng Excel để xem báo cáo trước |
 | Phát hành | GitHub Actions, Pages, Releases | Xuất JSON, HTML, PDF, tin tức, RSS, báo cáo; chỉ deploy từ tag hợp lệ |
 | Thông báo hiện tại | `notify.py` | Gửi thẳng từ runner, không thử lại, không nhật ký bền |
 | Dịch vụ gửi tin | FastAPI, Postgres, Redis Streams | Outbox chống trùng, thử lại, hàng chết, tự quản lý đăng ký, `/metrics` |

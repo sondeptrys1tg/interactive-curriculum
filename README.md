@@ -23,7 +23,7 @@ flowchart LR
   E --> N["Thông báo<br/>Teams, Telegram,<br/>email từng người"]
 ```
 
-1. **Gửi yêu cầu.** Người không biết Git mở một trong 3 issue form (sửa đề cương môn, đổi kỳ học, phát hành phiên bản). Người biết Git sửa YAML và mở PR như bình thường.
+1. **Gửi yêu cầu.** Người không biết Git mở một trong 3 issue form (sửa đề cương môn, đổi kỳ học, phát hành phiên bản). Người biết Git sửa YAML và mở PR như bình thường. Bên ngoài muốn gửi cả một phiên bản thì tải file Excel trên Pages về sửa rồi upload vào `curriculum/bundles/`; CI chỉ kiểm tra và báo cáo, chưa phát hành (xem `curriculum/bundles/README.md`).
 2. **Bot tạo PR.** `curriculum-requests.yml` đọc issue, dùng `tools/apply_request.py` sửa YAML và mở PR `yeu-cau/<số issue>`. Yêu cầu sai thì bot comment lỗi vào issue.
 3. **CI kiểm tra.** `ci.yml` chạy `validate.py` và bộ luật Rego (tiên quyết, 14-24 tín chỉ kỳ chính, tối đa 12 kỳ hè, điều kiện luận văn), so hai bộ luật phải ra cùng kết quả, rồi comment lên PR: môn bị kéo theo qua chuỗi tiên quyết, tín chỉ từng kỳ trước/sau, sinh viên bị ảnh hưởng trực tiếp và gián tiếp, mức rủi ro. Check `ci-ok` phải xanh mới merge được.
 4. **Merge và gắn tag.** Ruleset của `main` bắt buộc qua PR. Khi merge, `curriculum-autotag.yml` thấy `version` của ngành đổi thì gắn tag `<ngành>-<phiên bản>` (ví dụ `cs-2026.5`) và gọi publish.
@@ -69,6 +69,7 @@ Dev và AI **không cần tự nhập dữ liệu môn học**. Mỗi lần phá
 | `<ngành>.json`, `<ngành>.html` | `cs`, `ce`, `ne`, `ds`: lộ trình từng kỳ, nhóm tự chọn, quan hệ môn, quy định tín chỉ |
 | `reports/<tag>.json`, `reports/<tag>.html` | Báo cáo thay đổi của mỗi lần phát hành |
 | `pdf/<ngành>.pdf` | Chương trình đào tạo kèm diễn giải từng môn |
+| `xlsx/<ngành>.xlsx` | File Excel của phiên bản hiện tại, để người không viết code tải về sửa rồi gửi lại |
 | `tin-tuc/<tag>.html` | Bài tin của mỗi lần phát hành |
 | `feed.xml`, `feed-<ngành>.xml`, `news.json` | RSS 2.0 và JSON Feed để trang khoa, Moodle hoặc app khác tự lấy tin |
 | `embed.html`, `embed-<ngành>.html` | Danh sách tin gọn để nhúng bằng iframe |
@@ -122,7 +123,7 @@ Trên Windows, đặt `PYTHONUTF8=1` trước khi chạy các công cụ trong `
 |---|---|---|
 | `ci.yml` | Mọi PR, merge vào main | Chỉ chạy phần có thay đổi: web, ai, contract (AI khớp hợp đồng), curriculum (validate, Rego, comment đánh giá tác động), publish-e2e (dựng thử PDF, báo cáo, tin tức, RSS và đăng bài lên một WordPress chạy bằng Docker), delivery (dựng dịch vụ gửi thông báo, chạy test end-to-end). Job `ci-ok` gom kết quả và là check bắt buộc. |
 | `curriculum-requests.yml` | Issue có nhãn `yeu-cau-curriculum` | Biến issue form thành PR `yeu-cau/<n>`, hoặc comment lỗi vào issue. |
-| `curriculum-bundles.yml` | PR sửa `curriculum/bundles/*.json` | Bên ngoài gửi JSON theo `schema/bundle.schema.json`: kiểm tra, dựng PDF và báo cáo so sánh, comment lên PR. |
+| `curriculum-bundles.yml` | PR sửa `curriculum/bundles/*.json` hoặc `*.xlsx` | Bên ngoài gửi cả một phiên bản bằng JSON (`schema/bundle.schema.json`) hoặc file Excel (`tools/excel.py` chuyển sang JSON, lỗi báo theo sheet và dòng): kiểm tra, dựng PDF và báo cáo so sánh, comment lên PR. |
 | `curriculum-autotag.yml` | Merge vào main có đổi `version` | Gắn tag `<ngành>-<phiên bản>` và gọi publish. |
 | `curriculum-publish.yml` | Tag `<ngành>-<phiên bản>` | Build, deploy Pages, GitHub Release, (WordPress), thông báo. |
 | `integration.yml` | Merge vào main, 2h sáng mỗi ngày, bấm tay | Ghép web + ai bằng Compose, smoke test, đẩy image lên GHCR, quét Trivy. |

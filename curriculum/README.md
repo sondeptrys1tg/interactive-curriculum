@@ -25,6 +25,7 @@ tools/report.py               báo cáo thay đổi mỗi lần phát hành: tra
 tools/fault_injection.py      thí nghiệm tiêm lỗi: đo tỉ lệ bắt lỗi, báo nhầm, độ khớp Python ↔ Rego
 tools/export.py               build trang web + JSON để deploy lên GitHub Pages
 tools/bundle.py               gói JSON một ngành (các bên gửi): kiểm tra, build PDF, so sánh hai phiên bản
+tools/excel.py                file Excel mẫu ↔ gói JSON cho người không viết code; lỗi báo theo sheet và dòng
 bundles/                      gói JSON các bên gửi (<ngành>-<phiên bản>.json), xem bundles/README.md
 tools/apply_request.py        áp dụng yêu cầu gửi qua form GitHub Issue (người không dùng Git)
 tools/import_syllabus.py      nạp đề cương môn từ Program Specification của khoa (bản văn bản của PDF)
@@ -196,6 +197,8 @@ Khi dữ liệu do bên khác chuẩn bị (phòng đào tạo, hệ thống kh�
 - `compare`: viết báo cáo thay đổi giữa hai phiên bản (HTML, PDF, JSON, Markdown). Báo cáo gồm thay đổi lộ trình, môn bị kéo theo, tín chỉ từng kỳ, lỗi mới, sinh viên bị ảnh hưởng và **môn đổi đề cương**. Phiên bản cũ có thể là một file JSON khác hoặc `tag:<tag>` đã phát hành.
 
 Đặt file vào `bundles/` qua giao diện web GitHub (Upload files → PR). Workflow `curriculum-bundles.yml` sẽ build và comment kết quả lên PR; chi tiết xem `bundles/README.md`.
+
+**Người không viết code dùng file Excel** thay cho JSON, theo kiểu IaC: file Excel là bản khai báo của một phiên bản, comment trên PR là bước *plan* (lỗi theo sheet và dòng, PDF, báo cáo thay đổi), merge là lưu phiên bản đã duyệt (chưa ghi vào `data/`, nên chưa tự publish). `tools/excel.py export` tạo file Excel từ dữ liệu hiện tại (mỗi lần publish cũng đăng `xlsx/<ngành>.xlsx` lên Pages), `tools/excel.py to-json` chuyển ngược lại. CI kiểm tra cả 4 ngành chuyển Excel → JSON → Excel không mất dữ liệu.
 
 ### Cho người không dùng Git: form trên GitHub
 

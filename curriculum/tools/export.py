@@ -115,7 +115,8 @@ def render_program(p, built_at):
              f"<h1>{escape(p['name'])}</h1>",
              (f"<p class=\"meta\">Phiên bản {escape(p['version'])} · {p['rules']['total_credits']} tín chỉ · "
               f"<a href=\"{escape(p['program'].lower())}.json\">JSON</a> · "
-              f"<a href=\"pdf/{escape(p['program'].lower())}.pdf\">PDF diễn giải từng môn</a> · cập nhật {built_at}</p>"),
+              f"<a href=\"pdf/{escape(p['program'].lower())}.pdf\">PDF diễn giải từng môn</a> · "
+              f"<a href=\"xlsx/{escape(p['program'].lower())}.xlsx\">File Excel để sửa</a> · cập nhật {built_at}</p>"),
              "<h2>Lộ trình</h2><div class=\"grid\">"]
     for t in p["terms"]:
         cls = "term summer" if t["kind"] == "summer" else "term"
