@@ -34,12 +34,18 @@ Nhóm có 3 phần làm song song: web (Dev), AI và DevOps. Pipeline được t
                    ▼
  curriculum-publish.yml ──────────────────────────────────────────────────────┐
    build:   validate → changelog → impact → export JSON/HTML → report → news   │
-            → PDF                                                               │
+            → PDF → manifest SHA-256 + chữ ký Sigstore → site.tar.gz           │
    deploy:  GitHub Pages (environment github-pages, chỉ tag *-*.*)             │
-   release: GitHub Release kèm báo cáo                                         │
-   wordpress: tự bỏ qua khi chưa có secret                                     │
-   notify:  Teams, Telegram, email từng người bị ảnh hưởng (notify.py)         │
+   verify:  đọc lại trang thật, từng file khớp manifest, đúng phiên bản        │
+   release: GitHub Release kèm báo cáo, trang đã build, manifest, chữ ký       │
+   wordpress: tự bỏ qua khi chưa có secret                    (verify xanh)    │
+   notify:  Teams, Telegram, email từng người bị ảnh hưởng     (verify xanh)    │
+   incident: verify đỏ → Release lỗi, issue sự cố, gọi rollback                │
  ──────────────────────────────────────────────────────────────────────────────┘
+        │ verify đỏ
+        ▼
+ curriculum-rollback.yml: Release tốt gần nhất → kiểm tra chữ ký + SHA-256
+   → deploy lại đúng file đó → kiểm tra trang → comment kết quả, thời gian khôi phục
 
  Thứ Hai 8h: terraform-github.yml plan → lệch thì mở issue drift
 ```
@@ -52,6 +58,7 @@ Nhóm có 3 phần làm song song: web (Dev), AI và DevOps. Pipeline được t
 | 1. Curriculum-as-Code | Dữ liệu thật 4 ngành, validate + Rego, đánh giá tác động, phát hành lên Pages, thông báo chọn lọc | Xong |
 | 2. Người không biết Git | Issue form, bot mở PR, tự gắn tag | Xong |
 | 3. Cấu hình dưới dạng code | Terraform cho cài đặt GitHub, drift hằng tuần | Xong |
+| 3b. Phát hành tin cậy | Manifest ký Sigstore, kiểm tra sau deploy, tự rollback (ADR 0009) | Xong |
 | 4. Gửi tin tin cậy | Dịch vụ outbox + Redis Streams, test e2e | Xong phần dịch vụ; chưa nối vào publish |
 | 5. Chạy trên máy chủ | Terraform + Ansible cho VPS, CD staging có rollback, Grafana, SLO | Chưa làm |
 | 6. Đo lường | Số liệu kiểu DORA cho phát hành curriculum, so với quy trình thủ công | Chưa làm |

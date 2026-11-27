@@ -32,6 +32,8 @@ tools/import_syllabus.py      nạp đề cương môn từ Program Specificatio
 tools/handbook.py             tài liệu chương trình theo mẫu Program Specification, mỗi môn một trang COURSE SYLLABUS
 tools/pdf.py                  in tài liệu và báo cáo thay đổi ra PDF bằng Chrome headless
 tools/news.py                 tin tức mỗi lần phát hành trên Pages, RSS, JSON Feed, khung nhúng cho website khác
+tools/release_manifest.py     manifest SHA-256 của mọi file trên trang (ký bằng Sigstore khi publish); check để so lại
+tools/verify_deploy.py        kiểm tra trang thật sau deploy: đúng bản, từng file khớp manifest, không lộ email
 tools/wordpress.py            đăng bài viết + PDF + trang chương trình lên website WordPress (REST API), tùy chọn
 tools/notify.py               gửi thông báo Teams, Telegram, Zalo, email cho sinh viên bị ảnh hưởng
 subscribers.yaml              người nhận thông báo (giả lập)
@@ -167,6 +169,15 @@ python tools/report.py --out site --tag cs-2026.3 --release-notes notes.md  # th
      - **giảng viên** (`teachers`, kèm các môn đang phụ trách) có môn bị đổi kỳ, đổi quan hệ, bị kéo theo, hoặc đổi đề cương.
 
      Thông tin môn bị kéo theo và đề cương đổi lấy từ `bundle.py compare tag:<tag trước> tag:<tag này>`.
+
+   Trước khi gửi bất cứ thông báo nào, publish còn **kiểm tra bản phát hành** ([ADR 0009](../docs/adr/0009-phat-hanh-ky-va-tu-rollback.md)):
+   - `tools/release_manifest.py` ghi SHA-256 của mọi file vào `release-manifest.json`, manifest được ký bằng Sigstore (danh tính là workflow publish trên đúng tag); trang đã build, manifest và chữ ký được đính vào GitHub Release;
+   - sau deploy, `tools/verify_deploy.py` đọc lại trang thật: đúng bản vừa ký, từng file khớp SHA-256, `<ngành>.json` đúng phiên bản, PDF là PDF, không có email;
+   - sai thì không gửi thông báo, Release bị đánh dấu lỗi (pre-release), mở issue "Sự cố phát hành <tag>" và `curriculum-rollback.yml` tự deploy lại **bản tốt gần nhất** từ Release (kiểm tra chữ ký và từng file trước khi deploy, kiểm tra lại trang sau đó), rồi ghi thời gian khôi phục vào issue.
+
+   Thử lỗi: **Actions → Curriculum publish → Run workflow**, chọn một tag ở "Use workflow from", chọn `hong-file`. Trang bị làm hỏng một file sau khi ký, kiểm tra sau deploy bắt được, không thông báo nào được gửi và trang tự về bản tốt. Sau đó chạy lại cùng tag với `khong` để đưa bản đó trở lại. Rollback bấm tay: **Actions → Curriculum rollback → Run workflow**.
+
+   Người ngoài tự kiểm tra một file: tải `release-manifest.json` trên Pages (hoặc `<tag>.manifest.json` trên Release), so SHA-256 của file mình cầm với dòng tương ứng; kiểm tra chữ ký bằng `python -m sigstore verify github --bundle <tag>.manifest.sigstore.json --cert-identity https://github.com/<chủ repo>/<repo>/.github/workflows/curriculum-publish.yml@refs/tags/<tag> --repository <chủ repo>/<repo> <tag>.manifest.json`.
 
 Vẫn gắn tag tay được, ví dụ khi phát hành lại một phiên bản cũ, nhưng tag phải nằm trên main và khớp `version`. Nếu tag đã có thì auto-tag bỏ qua.
 

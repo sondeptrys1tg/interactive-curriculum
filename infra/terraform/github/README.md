@@ -3,7 +3,7 @@
 Trước đây, các cài đặt quan trọng của pipeline được bấm tay trong **Settings** của repo, như:
 
 - ruleset bảo vệ `main` với check `ci-ok`;
-- GitHub Pages và luật tag `*-*.*` của environment `github-pages`;
+- GitHub Pages và luật deploy của environment `github-pages`: tag `*-*.*` (phát hành) và nhánh `main` (rollback);
 - quyền của `GITHUB_TOKEN` trong Actions.
 
 Bấm tay thì không ai biết ai đã sửa gì, và lỡ sửa sai cũng không có PR nào để xem lại. Thư mục này đưa các cài đặt đó vào code, giống cách `curriculum/` đưa chương trình đào tạo vào code:
@@ -20,6 +20,7 @@ Bấm tay thì không ai biết ai đã sửa gì, và lỡ sửa sai cũng khô
 | `github_repository_ruleset.main` | `main`: không xóa, không force-push, phải qua PR (0 người duyệt), check `ci-ok` phải xanh (chỉ nhận check do GitHub Actions báo) | Bấm tay ngày 18/10, Terraform import lại |
 | `github_repository_pages.site` | Pages build bằng GitHub Actions | Bấm tay, import |
 | `github_repository_environment.pages` + `..._deployment_policy.pages_tags` | Environment `github-pages` chỉ cho deploy từ tag khớp `*-*.*` | Bấm tay, import |
+| `..._deployment_policy.pages_rollback` | Cho workflow rollback (chạy trên `main`) deploy lại bản cũ đã ký | Tạo mới |
 | `github_workflow_repository_permissions.this` | Quyền mặc định của `GITHUB_TOKEN` (`write`), cho Actions tạo và duyệt PR (bot yêu cầu curriculum cần) | Bấm tay, import |
 | `github_repository_vulnerability_alerts.this`, `github_repository_dependabot_security_updates.this` | Bật cảnh báo lỗ hổng và PR vá lỗ hổng của Dependabot | Import |
 | `github_issue_label.curriculum_request` | Nhãn `yeu-cau-curriculum` mà 3 issue form gắn vào | **Chưa có**: issue form ghi nhãn này nhưng repo chưa tạo, nên GitHub bỏ qua. Terraform tạo mới |

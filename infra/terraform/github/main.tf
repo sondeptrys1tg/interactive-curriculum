@@ -64,6 +64,14 @@ resource "github_repository_environment_deployment_policy" "pages_tags" {
   tag_pattern = var.pages_tag_pattern
 }
 
+# Rollback (curriculum-rollback.yml) chạy trên main, không phải trên tag, nên main cũng được deploy.
+# Nó chỉ deploy lại file đã build của một bản cũ có manifest được ký, không build từ main.
+resource "github_repository_environment_deployment_policy" "pages_rollback" {
+  repository     = local.repo
+  environment    = github_repository_environment.pages.environment
+  branch_pattern = var.pages_rollback_branch
+}
+
 # ------------------------------------------------------------------ GitHub Actions
 
 resource "github_workflow_repository_permissions" "this" {
