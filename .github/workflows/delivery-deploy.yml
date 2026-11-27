@@ -1,0 +1,142 @@
+# CD cho Delivery Service lên máy Azure (docs/adr/0011-delivery-service-tren-azure.md).
+#   Merge vào main có đổi services/delivery, notify.py, diff.py hoặc infra/ansible:
+#     build image một lần → đẩy lên GHCR (tag = commit) → quét Trivy → Ansible cài và chạy trên máy
+#     → kiểm tra https://<VPS_HOST>/healthz từ ngoài vào. Bản mới không lên được thì Ansible tự chạy lại image cũ.
+#   Bấm tay, điền image_tag = một commit cũ: chạy lại đúng image đó (quay về bản cũ), không build.
+# Cần: biến VPS_HOST (tên miền máy, output fqdn của infra/terraform/azure), secret VPS_SSH_KEY,
+#   DELIVERY_POSTGRES_PASSWORD, DELIVERY_SECRET, DELIVERY_ADMIN_TOKEN (+ secret các kênh như publish).
+#   Chưa có VPS_HOST thì chỉ build image, không deploy.
+name: Delivery deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - services/delivery/**
+      - curriculum/tools/notify.py
+      - curriculum/tools/diff.py
+      - infra/ansible/**
+      - .github/workflows/delivery-deploy.yml
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Commit của image đã có trên GHCR để chạy lại (quay về bản cũ). Để trống: build từ commit đang chọn"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: delivery-deploy
+  cancel-in-progress: false
+
+jobs:
+  image:
+    if: ${{ !inputs.image_tag }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tên image
+        id: img
+        run: echo "ref=ghcr.io/${GITHUB_REPOSITORY,,}/delivery" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: services/delivery/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.img.outputs.ref }}:${{ github.sha }}
+            ${{ steps.img.outputs.ref }}:main
+          cache-from: type=gha,scope=delivery
+          cache-to: type=gha,mode=max,scope=delivery
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          image-ref: ${{ steps.img.outputs.ref }}:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "0"
+
+  chua-cau-hinh:
+    needs: image
+    if: ${{ !cancelled() && vars.VPS_HOST == '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "::notice::Chưa có biến VPS_HOST nên chỉ build image, không deploy. Xem infra/terraform/azure/README.md."
+
+  deploy:
+    needs: image
+    if: ${{ !cancelled() && vars.VPS_HOST != '' && (needs.image.result == 'success' || needs.image.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read # token ngắn hạn để máy chủ kéo image từ GHCR
+    environment:
+      name: delivery
+      url: https://${{ vars.VPS_HOST }}
+    defaults:
+      run:
+        working-directory: infra/ansible
+    env:
+      VPS_HOST: ${{ vars.VPS_HOST }}
+      VPS_USER: ${{ vars.VPS_USER || 'deploy' }}
+      TAG: ${{ inputs.image_tag || github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install ansible-core==2.22.0
+
+      - name: Khóa SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          if [ -n "$VPS_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -T 20 "$VPS_HOST" > ~/.ssh/known_hosts
+            echo "::warning::Chưa có secret VPS_KNOWN_HOSTS nên tin khóa máy chủ lần đầu thấy (ssh-keyscan). Xem README."
+          fi
+
+      - name: Ansible cài và chạy
+        env:
+          ANSIBLE_FORCE_COLOR: "1"
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ github.token }}
+          DELIVERY_POSTGRES_PASSWORD: ${{ secrets.DELIVERY_POSTGRES_PASSWORD }}
+          DELIVERY_SECRET: ${{ secrets.DELIVERY_SECRET }}
+          DELIVERY_ADMIN_TOKEN: ${{ secrets.DELIVERY_ADMIN_TOKEN }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/delivery:$TAG"
+          ansible-playbook -i "$VPS_HOST," -u "$VPS_USER" --private-key ~/.ssh/id_deploy site.yml -e "delivery_image=$image"
+
+      - name: Kiểm tra từ ngoài vào (HTTPS)
+        run: |
+          body=$(curl -fsS --retry 20 --retry-delay 6 --retry-all-errors "https://$VPS_HOST/healthz")
+          echo "$body"
+          {
+            echo "### Delivery Service đã chạy bản \`$TAG\`"
+            echo
+            echo "- Địa chỉ: https://$VPS_HOST (đặt biến repo \`DELIVERY_URL\` bằng địa chỉ này để publish gửi qua dịch vụ)"
+            echo "- /healthz: \`$body\`"
+          } >> "$GITHUB_STEP_SUMMARY"

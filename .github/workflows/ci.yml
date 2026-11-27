@@ -61,6 +61,7 @@ jobs:
               - services/delivery/**
               - curriculum/tools/notify.py
               - curriculum/tools/diff.py
+              - infra/ansible/**
 
   web:
     needs: changes
@@ -363,6 +364,43 @@ jobs:
       - name: Dọn stack
         if: always()
         run: docker compose -f compose.yaml -f compose.test.yaml down -v
+      - name: Ansible deploy trên chính runner (bản tốt phải lên, bản hỏng phải tự quay về bản tốt)
+        working-directory: infra/ansible
+        env:
+          DELIVERY_POSTGRES_PASSWORD: ci-postgres
+          DELIVERY_SECRET: ci-secret
+          DELIVERY_ADMIN_TOKEN: ci-admin
+        run: |
+          pip install ansible-core==2.22.0
+          ansible-playbook -i localhost, site.yml --syntax-check
+          play() { ansible-playbook -i localhost, -c local site.yml --tags delivery \
+                     -e delivery_pull=false -e delivery_domain=localhost "$@"; }
+          play -e delivery_image=ic-delivery:local
+          curl -fsSk --retry 10 --retry-delay 2 --retry-all-errors https://localhost/healthz
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/metrics)" = 404
+          sudo crontab -l | grep -q delivery-pg-backup
+          printf 'FROM ic-delivery:local\nENTRYPOINT ["sh", "-c", "exit 1"]\n' | docker build -q -t ic-delivery:broken -
+          if play -e delivery_image=ic-delivery:broken -e delivery_wait_timeout=60; then
+            echo "::error::Bản hỏng mà Ansible vẫn báo thành công"; exit 1
+          fi
+          test "$(sudo cat /opt/delivery/IMAGE)" = ic-delivery:local
+          sudo grep -q "^DELIVERY_IMAGE='ic-delivery:local'" /opt/delivery/.env
+          curl -fsSk https://localhost/healthz
+          {
+            echo "### Ansible (infra/ansible) trên runner"
+            echo "- Deploy ic-delivery:local qua Caddy HTTPS: /healthz ok, /metrics không mở ra ngoài, có lịch sao lưu Postgres"
+            echo "- Deploy bản hỏng: Ansible báo lỗi và tự chạy lại ic-delivery:local, /healthz vẫn ok"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Log khi Ansible lỗi
+        if: failure()
+        working-directory: /opt/delivery
+        run: sudo docker compose -f compose.yaml -f compose.prod.yaml logs --tail 100 || true
+      - name: Dọn bản chạy bằng Ansible
+        if: always()
+        run: |
+          if [ -d /opt/delivery ]; then
+            cd /opt/delivery && sudo docker compose -f compose.yaml -f compose.prod.yaml down -v || true
+          fi
 
   ci-ok:
     if: always()

@@ -1,0 +1,29 @@
+# Thư mục trên máy chủ chứa compose, Caddyfile, .env và file IMAGE (image đang chạy).
+delivery_dir: /opt/delivery
+# Image cần chạy, ví dụ ghcr.io/<chủ>/<repo>/delivery:<commit>. Bắt buộc.
+delivery_image: ""
+# Tên miền cho Caddy và cho link tự hủy trong email. Mặc định là host Ansible đang kết nối.
+delivery_domain: "{{ inventory_hostname }}"
+# Kéo image từ registry trước khi chạy (CI test dùng image build sẵn trên máy nên tắt).
+delivery_pull: true
+# Đăng nhập GHCR bằng token ngắn hạn của workflow (GITHUB_TOKEN), xong là đăng xuất.
+delivery_registry: ghcr.io
+delivery_registry_user: "{{ lookup('env', 'GHCR_USER') }}"
+delivery_registry_token: "{{ lookup('env', 'GHCR_TOKEN') }}"
+delivery_wait_timeout: 180
+
+# Nội dung file .env. Lấy từ biến môi trường của máy chạy Ansible (trong workflow là secret của GitHub).
+# Ba biến đầu bắt buộc; kênh nào để trống thì tin của kênh đó nằm chờ, không mất.
+delivery_env:
+  POSTGRES_PASSWORD: "{{ lookup('env', 'DELIVERY_POSTGRES_PASSWORD') }}"
+  DELIVERY_SECRET: "{{ lookup('env', 'DELIVERY_SECRET') }}"
+  ADMIN_TOKEN: "{{ lookup('env', 'DELIVERY_ADMIN_TOKEN') }}"
+  PUBLIC_URL: "https://{{ delivery_domain }}"
+  SMTP_HOST: "{{ lookup('env', 'SMTP_HOST') }}"
+  SMTP_PORT: "{{ lookup('env', 'SMTP_PORT') | default('587', true) }}"
+  SMTP_USER: "{{ lookup('env', 'SMTP_USER') }}"
+  SMTP_PASSWORD: "{{ lookup('env', 'SMTP_PASSWORD') }}"
+  MAIL_FROM: "{{ lookup('env', 'MAIL_FROM') }}"
+  TELEGRAM_BOT_TOKEN: "{{ lookup('env', 'TELEGRAM_BOT_TOKEN') }}"
+  TELEGRAM_CHAT_ID: "{{ lookup('env', 'TELEGRAM_CHAT_ID') }}"
+  TEAMS_WEBHOOK_URL: "{{ lookup('env', 'TEAMS_WEBHOOK_URL') }}"
