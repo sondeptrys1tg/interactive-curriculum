@@ -99,6 +99,13 @@ jobs:
           code=$?
           set -e
           cat "$RUNNER_TEMP/plan.txt"
+          # Data source trong khối check luôn được "đọc lại lúc apply", nên plan báo mã 2 dù không có gì
+          # để đổi. Chỉ tính là thay đổi khi có resource được tạo, sửa, xóa hoặc import.
+          if [ "$code" = 2 ]; then
+            n=$(terraform show -json tfplan | jq -f "$GITHUB_WORKSPACE/infra/terraform/github/changes.jq")
+            echo "Số resource thay đổi: $n"
+            if [ "$n" = 0 ]; then code=0; fi
+          fi
           echo "exitcode=$code" >> "$GITHUB_OUTPUT"
           # 0: không có gì thay đổi, 2: có thay đổi, khác: lỗi
           {

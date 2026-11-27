@@ -40,6 +40,7 @@ Cố ý **không** quản lý:
 | `main.tf` | Các tài nguyên ở bảng trên |
 | `imports.tf` | Khối `import`: lần chạy đầu nhận quản lý những gì đã bấm tay, không tạo trùng |
 | `outputs.tf` | Địa chỉ Pages, id ruleset |
+| `changes.jq` | Đếm resource thật sự thay đổi trong plan, bỏ qua data source của khối `check` (luôn "đọc lại lúc apply" nên làm plan báo có thay đổi giả) |
 | `../../../.github/workflows/terraform-github.yml` | Plan trên PR, apply khi merge, kiểm tra drift hằng tuần |
 
 ## Cài đặt một lần (khoảng 15 phút)
