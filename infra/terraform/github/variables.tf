@@ -28,6 +28,12 @@ variable "pages_tag_pattern" {
   default     = "*-*.*"
 }
 
+variable "pages_rollback_branch" {
+  description = "Nhánh được deploy GitHub Pages để rollback về bản phát hành cũ (workflow curriculum-rollback.yml)."
+  type        = string
+  default     = "main"
+}
+
 variable "workflow_token_permissions" {
   description = "Quyền mặc định của GITHUB_TOKEN: read hoặc write."
   type        = string

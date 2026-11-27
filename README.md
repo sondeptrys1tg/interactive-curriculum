@@ -27,10 +27,10 @@ flowchart LR
 2. **Bot tạo PR.** `curriculum-requests.yml` đọc issue, dùng `tools/apply_request.py` sửa YAML và mở PR `yeu-cau/<số issue>`. Yêu cầu sai thì bot comment lỗi vào issue.
 3. **CI kiểm tra.** `ci.yml` chạy `validate.py` và bộ luật Rego (tiên quyết, 14-24 tín chỉ kỳ chính, tối đa 12 kỳ hè, điều kiện luận văn), so hai bộ luật phải ra cùng kết quả, rồi comment lên PR: môn bị kéo theo qua chuỗi tiên quyết, tín chỉ từng kỳ trước/sau, sinh viên bị ảnh hưởng trực tiếp và gián tiếp, mức rủi ro. Check `ci-ok` phải xanh mới merge được.
 4. **Merge và gắn tag.** Ruleset của `main` bắt buộc qua PR. Khi merge, `curriculum-autotag.yml` thấy `version` của ngành đổi thì gắn tag `<ngành>-<phiên bản>` (ví dụ `cs-2026.5`) và gọi publish.
-5. **Publish.** `curriculum-publish.yml` chạy 5 job: `build` (validate lại, changelog, đánh giá tác động, xuất JSON, báo cáo, tin tức, PDF) → `deploy` (GitHub Pages, environment `github-pages` chỉ nhận tag dạng `*-*.*`) → `release` (ghi GitHub Release) và `wordpress` (tự bỏ qua khi chưa cấu hình) → `notify`.
+5. **Publish.** `curriculum-publish.yml`: `build` (validate lại, changelog, đánh giá tác động, xuất JSON, báo cáo, tin tức, PDF, rồi manifest SHA-256 của mọi file và chữ ký Sigstore) → `deploy` (GitHub Pages, environment `github-pages` chỉ nhận tag dạng `*-*.*`) → `verify` (đọc lại trang thật, từng file phải khớp manifest đã ký) → `release` (GitHub Release kèm trang đã build, manifest, chữ ký) và `wordpress` (tự bỏ qua khi chưa cấu hình) → `notify`. Nếu `verify` sai: không gửi thông báo, Release bị đánh dấu lỗi, mở issue sự cố và `curriculum-rollback.yml` tự deploy lại bản tốt gần nhất ([ADR 0009](docs/adr/0009-phat-hanh-ky-va-tu-rollback.md)).
 6. **Thông báo.** `tools/notify.py` gửi tin chung vào Teams và Telegram, rồi gửi email riêng: sinh viên bị ảnh hưởng trực tiếp, sinh viên bị ảnh hưởng gián tiếp, giảng viên dạy môn bị đổi. Ai không liên quan thì không nhận tin.
 
-Phiên bản đã phát hành: `cs-2026.5`, `ce-2026.3`, `ne-2026.3`, `ds-2026.3`.
+Phiên bản đã phát hành: `cs-2026.6`, `ce-2026.6`, `ne-2026.6`, `ds-2026.6`.
 
 Chi tiết kiến trúc (sơ đồ C4, luồng chạy, triển khai, thuộc tính chất lượng) ở [docs/architecture.md](docs/architecture.md). Lý do của từng lựa chọn lớn ở [docs/adr/](docs/adr/).
 
@@ -125,7 +125,8 @@ Trên Windows, đặt `PYTHONUTF8=1` trước khi chạy các công cụ trong `
 | `curriculum-requests.yml` | Issue có nhãn `yeu-cau-curriculum` | Biến issue form thành PR `yeu-cau/<n>`, hoặc comment lỗi vào issue. |
 | `curriculum-bundles.yml` | PR sửa `curriculum/bundles/*.json` hoặc `*.xlsx` | Bên ngoài gửi cả một phiên bản bằng JSON (`schema/bundle.schema.json`) hoặc file Excel (`tools/excel.py` chuyển sang JSON, lỗi báo theo sheet và dòng): kiểm tra, dựng PDF và báo cáo so sánh, comment lên PR. |
 | `curriculum-autotag.yml` | Merge vào main có đổi `version` | Gắn tag `<ngành>-<phiên bản>` và gọi publish. |
-| `curriculum-publish.yml` | Tag `<ngành>-<phiên bản>` | Build, deploy Pages, GitHub Release, (WordPress), thông báo. |
+| `curriculum-publish.yml` | Tag `<ngành>-<phiên bản>` | Build, ký manifest, deploy Pages, kiểm tra trang sau deploy, GitHub Release, (WordPress), thông báo. Kiểm tra sai thì mở issue sự cố và gọi rollback. Bấm tay chọn `hong-file` để thử. |
+| `curriculum-rollback.yml` | Publish kiểm tra sai, hoặc bấm tay | Deploy lại file đã build của bản tốt gần nhất (hoặc bản chỉ định) sau khi kiểm tra chữ ký và từng file, kiểm tra lại trang, ghi kết quả và thời gian khôi phục vào issue. |
 | `integration.yml` | Merge vào main, 2h sáng mỗi ngày, bấm tay | Ghép web + ai bằng Compose, smoke test, đẩy image lên GHCR, quét Trivy. |
 | `terraform-github.yml` | PR hoặc merge sửa `infra/terraform/github/`, 8h sáng thứ Hai, bấm tay | Plan và comment lên PR; merge thì apply; hằng tuần so cài đặt thật với code, lệch thì mở issue. |
 

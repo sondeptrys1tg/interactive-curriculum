@@ -268,6 +268,29 @@ jobs:
           assert not re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", html), "bài tin công khai không được chứa email"
           print(f"Tin tức OK: {len(items)} bài, mới nhất {links[0]}")
           PY
+      - name: Manifest và kiểm tra sau deploy (bản đúng phải qua, bản bị sửa phải đỏ)
+        run: |
+          V=$(python -c "import yaml; print(yaml.safe_load(open('data/programs/cs.yaml'))['version'])")
+          M=site/release-manifest.json
+          python tools/release_manifest.py build --site site --tag "cs-$V" --commit "$GITHUB_SHA" --out "$M"
+          python tools/release_manifest.py check --site site --manifest "$M"
+          python -m http.server 8765 --directory site > /dev/null 2>&1 &
+          SERVER=$!
+          for i in $(seq 1 20); do curl -sf -o /dev/null http://localhost:8765/ && break; sleep 0.5; done
+          python tools/verify_deploy.py --base-url http://localhost:8765/ --manifest "$M" --attempts 3 --wait 1
+          # Giả lập file bị hỏng sau khi ký: cả hai công cụ phải báo lỗi
+          cp site/cs.json "$RUNNER_TEMP/cs.json"
+          echo '{"loi_gia_lap": true}' > site/cs.json
+          if python tools/verify_deploy.py --base-url http://localhost:8765/ --manifest "$M" --attempts 1 --wait 0 \
+               --report "$RUNNER_TEMP/bad.json"; then
+            echo "::error::verify_deploy.py không phát hiện cs.json bị sửa"; exit 1
+          fi
+          jq -e '.failures | map(select(.path == "cs.json" and .check == "toan-ven")) | length == 1' "$RUNNER_TEMP/bad.json"
+          if python tools/release_manifest.py check --site site --manifest "$M"; then
+            echo "::error::release_manifest.py check không phát hiện cs.json bị sửa"; exit 1
+          fi
+          cp "$RUNNER_TEMP/cs.json" site/cs.json
+          kill "$SERVER"
       - uses: actions/upload-artifact@v7
         with:
           name: curriculum-pdf

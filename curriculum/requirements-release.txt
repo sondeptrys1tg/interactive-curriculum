@@ -1,0 +1,2 @@
+# Ký và kiểm tra chữ ký bản phát hành (Sigstore, không cần giữ khóa). Chỉ workflow publish và rollback cài.
+sigstore==4.6.0

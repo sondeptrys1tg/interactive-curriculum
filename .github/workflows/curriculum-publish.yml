@@ -2,6 +2,11 @@
 # validate → changelog + đánh giá tác động so với tag trước của cùng ngành → báo cáo thay đổi → build trang web + JSON
 # + PDF diễn giải từng môn → deploy lên GitHub Pages → GitHub Release (kèm PDF) → đăng bài lên WordPress
 # → gửi thông báo (Teams, Telegram, Zalo, email sinh viên bị ảnh hưởng) có link bài viết và PDF.
+#
+# Phát hành truy vết được và tự khôi phục (docs/adr/0009):
+#   build một lần → manifest SHA-256 mọi file + ký bằng Sigstore → deploy → kiểm tra trang thật so với manifest
+#   → đúng: Release, WordPress, thông báo · sai: không thông báo, đánh dấu Release lỗi, mở issue sự cố
+#   và gọi curriculum-rollback.yml deploy lại bản tốt gần nhất.
 name: Curriculum publish
 
 on:
@@ -9,6 +14,12 @@ on:
     tags: ["*-[0-9][0-9][0-9][0-9].*"]
   # Curriculum auto-tag gọi lại với --ref <tag> (tag do bot gắn không tự kích hoạt push).
   workflow_dispatch:
+    inputs:
+      loi_gia_lap:
+        description: "Chỉ để thử nghiệm: làm hỏng file trên trang sau khi ký, để xem kiểm tra sau deploy bắt lỗi và tự rollback"
+        type: choice
+        options: [khong, hong-file]
+        default: khong
 
 permissions:
   contents: read
@@ -20,6 +31,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # ký manifest bằng Sigstore (danh tính của workflow, không có khóa để lộ)
     defaults:
       run:
         working-directory: curriculum
@@ -98,6 +112,31 @@ jobs:
             curriculum/site/pdf/
             curriculum/site/reports/${{ github.ref_name }}.json
           if-no-files-found: ignore
+      - name: Manifest SHA-256 và chữ ký Sigstore
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          python tools/release_manifest.py build --site site --tag "$TAG" --commit "$GITHUB_SHA" \
+            --out site/release-manifest.json | tee -a "$GITHUB_STEP_SUMMARY"
+          pip install -r requirements-release.txt
+          python -m sigstore sign --bundle site/release-manifest.sigstore.json site/release-manifest.json
+          # Bản bất biến để rollback về sau: chính các file vừa build, kèm manifest và chữ ký
+          OUT="$RUNNER_TEMP/release-files"; mkdir -p "$OUT"
+          tar -czf "$OUT/$TAG.site.tar.gz" -C site .
+          cp site/release-manifest.json "$OUT/$TAG.manifest.json"
+          cp site/release-manifest.sigstore.json "$OUT/$TAG.manifest.sigstore.json"
+          echo "RELEASE_FILES=$OUT" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-files
+          path: ${{ env.RELEASE_FILES }}
+      - name: Lỗi giả lập (chỉ khi bấm tay chọn hong-file)
+        if: inputs.loi_gia_lap == 'hong-file'
+        env:
+          PROG: ${{ steps.tag.outputs.program }}
+        run: |
+          echo '{"loi_gia_lap": true}' > "site/$PROG.json"
+          echo "::warning::Đã làm hỏng site/$PROG.json sau khi ký. Kiểm tra sau deploy phải bắt được và rollback."
       - uses: actions/upload-pages-artifact@v5
         with:
           path: curriculum/site
@@ -117,9 +156,53 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v5
 
-  release:
-    # Ghi báo cáo vào GitHub Release của tag, kèm PDF. Nội dung người viết sẵn trên Release được giữ ở đầu.
+  verify:
+    # Đọc lại trang thật: đúng bản vừa ký chưa, từng file có khớp SHA-256 không, có lộ email không.
     needs: [build, deploy]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: curriculum
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: curriculum
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-files
+          path: release-files
+      - name: Chữ ký của manifest
+        env:
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          pip install -r requirements-release.txt
+          python -m sigstore verify github --bundle "release-files/$TAG.manifest.sigstore.json" \
+            --cert-identity "https://github.com/$REPO/.github/workflows/curriculum-publish.yml@$GITHUB_REF" \
+            --repository "$REPO" "release-files/$TAG.manifest.json"
+      - name: Kiểm tra trang sau deploy
+        env:
+          TAG: ${{ github.ref_name }}
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          python tools/verify_deploy.py --base-url "$PAGE_URL" --manifest "release-files/$TAG.manifest.json" \
+            --report verify.json --summary "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: verify-report
+          path: curriculum/verify.json
+          if-no-files-found: ignore
+
+  release:
+    # Ghi báo cáo vào GitHub Release của tag, kèm PDF, trang đã build, manifest và chữ ký.
+    # Nội dung người viết sẵn trên Release được giữ ở đầu. Kiểm tra sau deploy sai thì Release bị đánh dấu lỗi
+    # (pre-release) và không bao giờ được chọn làm bản rollback.
+    needs: [build, deploy, verify]
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -128,6 +211,10 @@ jobs:
         with:
           name: curriculum-changes
           path: .
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-files
+          path: release-files
       - name: Tạo hoặc cập nhật GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -145,11 +232,62 @@ jobs:
             gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md
           fi
           cp "site/pdf/$PROG.pdf" "$TAG.pdf"
-          gh release upload "$TAG" "$TAG.pdf" site/pdf/"$TAG"-thay-doi.pdf --clobber
+          gh release upload "$TAG" "$TAG.pdf" site/pdf/"$TAG"-thay-doi.pdf release-files/* --clobber
+      - name: Đánh dấu bản lỗi hoặc bản tốt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          VERIFY: ${{ needs.verify.result }}
+        run: |
+          if [ "$VERIFY" = success ]; then
+            gh release edit "$TAG" --prerelease=false --title "$TAG"
+          else
+            gh release edit "$TAG" --prerelease --title "$TAG (lỗi khi phát hành, đã rollback)"
+          fi
+
+  incident:
+    # Kiểm tra sau deploy sai: mở issue sự cố rồi gọi rollback. Thông báo cho sinh viên không được gửi.
+    needs: [build, deploy, verify, release]
+    if: ${{ !cancelled() && needs.deploy.result == 'success' && needs.verify.result == 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      actions: write # gọi workflow rollback
+    steps:
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: verify-report
+          path: .
+      - name: Mở issue sự cố và gọi rollback
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "Kiểm tra sau deploy của \`$TAG\` thất bại: trang đang phục vụ không khớp bản đã build và ký."
+            echo
+            echo "- Lần chạy: $RUN_URL"
+            echo "- Thông báo cho sinh viên và giảng viên: **không gửi**"
+            echo "- Release \`$TAG\` đã bị đánh dấu lỗi (pre-release), không dùng làm bản rollback"
+            echo "- Rollback tự động về bản tốt gần nhất: đang chạy, kết quả sẽ được comment vào đây"
+            echo
+            if [ -f verify.json ]; then
+              echo "| Kiểm tra | File | Chi tiết |"
+              echo "|---|---|---|"
+              jq -r '.failures[:30][] | "| \(.check) | \(.path // "") | \(.detail) |"' verify.json
+            fi
+          } > incident.md
+          url=$(gh issue create --title "Sự cố phát hành $TAG" --body-file incident.md)
+          echo "Issue sự cố: $url" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh workflow run curriculum-rollback.yml --ref main -f failed_tag="$TAG" -f incident="${url##*/}"
 
   wordpress:
     # Đăng bài viết + PDF lên website WordPress. Chưa có secret WP_* thì bỏ qua.
-    needs: [build, deploy]
+    needs: [build, deploy, verify]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -182,9 +320,9 @@ jobs:
           fi
 
   notify:
-    needs: [build, deploy, wordpress]
-    # Vẫn gửi thông báo khi đăng WordPress lỗi, chỉ thiếu link bài viết.
-    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
+    needs: [build, deploy, verify, wordpress]
+    # Chỉ gửi khi trang đã được kiểm tra đúng. Vẫn gửi khi đăng WordPress lỗi, chỉ thiếu link bài viết.
+    if: ${{ !cancelled() && needs.verify.result == 'success' }}
     runs-on: ubuntu-latest
     defaults:
       run:

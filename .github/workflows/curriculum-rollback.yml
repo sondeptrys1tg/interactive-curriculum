@@ -1,0 +1,157 @@
+# Rollback trang GitHub Pages về một bản phát hành tốt đã có (docs/adr/0009).
+#
+# Được gọi tự động khi kiểm tra sau deploy của curriculum-publish.yml thất bại, hoặc bấm tay:
+# Actions → Curriculum rollback → Run workflow (để trống "target_tag" để chọn bản tốt gần nhất).
+#
+# Không build lại, không sửa lịch sử Git: chỉ lấy đúng file đã build của bản cũ (asset <tag>.site.tar.gz trên
+# GitHub Release), kiểm tra chữ ký Sigstore của manifest và SHA-256 từng file, deploy, rồi kiểm tra lại trang thật.
+# Bản tốt = Release không phải pre-release (publish đánh dấu pre-release khi kiểm tra sau deploy sai) và có đủ asset.
+name: Curriculum rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_tag:
+        description: "Bản muốn quay về, ví dụ cs-2026.5. Để trống: bản tốt gần nhất"
+        required: false
+      failed_tag:
+        description: "Bản lỗi (để bỏ qua khi chọn bản tốt)"
+        required: false
+      incident:
+        description: "Số issue sự cố để ghi kết quả (để trống: mở issue mới)"
+        required: false
+      reason:
+        description: "Lý do (bấm tay)"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages # chung hàng đợi với publish: không deploy chồng lên nhau
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+      issues: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    defaults:
+      run:
+        working-directory: curriculum
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: curriculum
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-release.txt
+
+      - name: Chọn bản tốt
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          WANT: ${{ inputs.target_tag }}
+          FAILED: ${{ inputs.failed_tag }}
+        run: |
+          has_assets() {
+            gh release view "$1" --json assets --jq '.assets[].name' > assets.txt 2>/dev/null || return 1
+            grep -qx "$1.site.tar.gz" assets.txt && grep -qx "$1.manifest.json" assets.txt \
+              && grep -qx "$1.manifest.sigstore.json" assets.txt
+          }
+          if [ -n "$WANT" ]; then
+            if [ "$(gh release view "$WANT" --json isPrerelease --jq .isPrerelease 2>/dev/null)" != false ]; then
+              echo "::error::$WANT không có Release, hoặc là bản bị đánh dấu lỗi."; exit 1
+            fi
+            has_assets "$WANT" || { echo "::error::Release $WANT thiếu file trang đã build (bản phát hành trước khi có manifest)."; exit 1; }
+            TARGET="$WANT"
+          else
+            TARGET=""
+            for t in $(gh release list --limit 100 --exclude-drafts --exclude-pre-releases --json tagName,publishedAt \
+                         --jq 'sort_by(.publishedAt) | reverse | .[].tagName'); do
+              [ "$t" = "$FAILED" ] && continue
+              if has_assets "$t"; then TARGET="$t"; break; fi
+            done
+            if [ -z "$TARGET" ]; then
+              echo "::error::Không có bản tốt nào có đủ file đã build để rollback. Cần ít nhất một lần phát hành thành công sau khi có manifest."
+              exit 1
+            fi
+          fi
+          echo "tag=$TARGET" >> "$GITHUB_OUTPUT"
+          echo "Rollback về \`$TARGET\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Tải bản cũ, kiểm tra chữ ký và từng file
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ steps.target.outputs.tag }}
+        run: |
+          mkdir -p rb && cd rb
+          gh release download "$TAG" -p "$TAG.site.tar.gz" -p "$TAG.manifest.json" -p "$TAG.manifest.sigstore.json"
+          # Chỉ nhận manifest do chính workflow publish của repo này ký, trên đúng tag đó
+          python -m sigstore verify github --bundle "$TAG.manifest.sigstore.json" \
+            --cert-identity "https://github.com/$REPO/.github/workflows/curriculum-publish.yml@refs/tags/$TAG" \
+            --repository "$REPO" "$TAG.manifest.json"
+          mkdir site && tar -xzf "$TAG.site.tar.gz" -C site
+          cmp "$TAG.manifest.json" site/release-manifest.json
+          python ../tools/release_manifest.py check --site site --manifest "$TAG.manifest.json"
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: curriculum/rb/site
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+      - name: Kiểm tra trang sau rollback
+        env:
+          TAG: ${{ steps.target.outputs.tag }}
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          python tools/verify_deploy.py --base-url "$PAGE_URL" --manifest "rb/$TAG.manifest.json" \
+            --report verify-rollback.json --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Ghi kết quả vào issue sự cố
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.target.outputs.tag }}
+          FAILED: ${{ inputs.failed_tag }}
+          INCIDENT: ${{ inputs.incident }}
+          REASON: ${{ inputs.reason }}
+          OUTCOME: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          done_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          {
+            if [ "$OUTCOME" = success ]; then
+              echo "**Đã khôi phục.** Trang đang phục vụ bản \`$TAG\`, đã kiểm tra lại từng file so với manifest đã ký."
+            else
+              echo "**Rollback thất bại** (bản đích: \`${TAG:-chưa chọn được}\`). Cần người xử lý, xem lần chạy bên dưới."
+            fi
+            echo
+            echo "- Lần chạy: $RUN_URL"
+            echo "- Xong lúc: $done_at"
+            [ -n "$FAILED" ] && echo "- Bản lỗi: \`$FAILED\`"
+            [ -n "$REASON" ] && echo "- Lý do: $REASON"
+            if [ -n "$INCIDENT" ] && [ "$OUTCOME" = success ]; then
+              opened=$(gh issue view "$INCIDENT" --json createdAt --jq .createdAt)
+              mins=$(( ( $(date -u -d "$done_at" +%s) - $(date -u -d "$opened" +%s) ) / 60 ))
+              echo "- Thời gian khôi phục (từ lúc mở sự cố): khoảng $mins phút"
+            fi
+          } > result.md
+          if [ -n "$INCIDENT" ]; then
+            gh issue comment "$INCIDENT" --body-file result.md
+          else
+            gh issue create --title "Rollback trang về ${TAG:-bản tốt} (bấm tay)" --body-file result.md
+          fi

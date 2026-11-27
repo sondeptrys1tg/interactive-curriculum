@@ -12,6 +12,7 @@ Mỗi file ghi một quyết định lớn: bối cảnh lúc quyết, lựa ch�
 | [0006](0006-outbox-va-redis-streams.md) | Dịch vụ gửi tin dùng outbox trong Postgres và Redis Streams | Chấp nhận, chưa nối vào publish |
 | [0007](0007-terraform-cho-cau-hinh-github.md) | Cài đặt repo GitHub quản lý bằng Terraform, state trên HCP Terraform | Chấp nhận |
 | [0008](0008-chua-dung-kubernetes.md) | Chưa dùng Kubernetes; một VPS chạy Compose | Chấp nhận |
+| [0009](0009-phat-hanh-ky-va-tu-rollback.md) | Bản phát hành có manifest được ký, kiểm tra sau deploy và tự rollback | Chấp nhận |
 
 Mẫu cho ADR mới:
 
