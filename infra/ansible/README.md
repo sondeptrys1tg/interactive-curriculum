@@ -26,7 +26,7 @@ Biến Ansible (`-e`): `delivery_image` (bắt buộc), `delivery_domain` (mặc
 
 ```bash
 cd infra/ansible
-pip install ansible-core==2.22.0
+pip install ansible-core==2.21.6
 export DELIVERY_POSTGRES_PASSWORD=... DELIVERY_SECRET=... DELIVERY_ADMIN_TOKEN=...
 ansible-playbook -i "<VPS_HOST>," -u deploy --private-key id_deploy site.yml \
   -e delivery_image=ghcr.io/sondeptrys1tg/interactive-curriculum/delivery:<commit>

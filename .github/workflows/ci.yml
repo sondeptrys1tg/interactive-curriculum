@@ -383,7 +383,7 @@ jobs:
           DELIVERY_SECRET: ci-secret
           DELIVERY_ADMIN_TOKEN: ci-admin
         run: |
-          pip install ansible-core==2.22.0
+          pip install ansible-core==2.21.6
           ansible-playbook -i localhost, site.yml --syntax-check
           play() { ansible-playbook -i localhost, -c local site.yml --tags delivery \
                      -e delivery_pull=false -e delivery_domain=localhost "$@"; }
@@ -405,8 +405,10 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Log khi Ansible lỗi
         if: failure()
-        working-directory: /opt/delivery
-        run: sudo docker compose -f compose.yaml -f compose.prod.yaml logs --tail 100 || true
+        run: |
+          if [ -d /opt/delivery ]; then
+            cd /opt/delivery && sudo docker compose -f compose.yaml -f compose.prod.yaml logs --tail 100 || true
+          fi
       - name: Dọn bản chạy bằng Ansible
         if: always()
         run: |
