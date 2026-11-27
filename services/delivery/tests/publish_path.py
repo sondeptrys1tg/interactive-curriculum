@@ -42,7 +42,7 @@ def mailpit(method="GET", path="/api/v1/messages?limit=500"):
     req = urllib.request.Request(MAILPIT + path, method=method)
     with urllib.request.urlopen(req, timeout=20) as r:
         body = r.read()
-    return json.loads(body) if body else None
+    return json.loads(body) if method == "GET" else None   # DELETE trả về chữ "ok", không phải JSON
 
 
 def recipients():
