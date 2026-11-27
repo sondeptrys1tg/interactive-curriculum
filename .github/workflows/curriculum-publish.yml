@@ -339,7 +339,12 @@ jobs:
           name: curriculum-changes
           path: curriculum
       - name: Gửi thông báo
+        # Có biến DELIVERY_URL: gửi qua Delivery Service (chạy lại cùng tag không gửi trùng), dịch vụ không nhận
+        # thì gửi trực tiếp như trước. Chưa có DELIVERY_URL: gửi trực tiếp. Xem docs/adr/0010.
         env:
+          DELIVERY_URL: ${{ vars.DELIVERY_URL }}
+          DELIVERY_SECRET: ${{ secrets.DELIVERY_SECRET }}
+          DELIVERY_ADMIN_TOKEN: ${{ secrets.DELIVERY_ADMIN_TOKEN }}
           TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -358,14 +363,7 @@ jobs:
           PROG: ${{ needs.build.outputs.program }}
           VERSION: ${{ needs.build.outputs.version }}
           PAGE_URL: ${{ needs.deploy.outputs.page_url }}
-        run: |
-          # Không có WordPress thì tin nhắn và email gắn link bài tin trên Pages
-          ARTICLE_URL="${ARTICLE_URL:-${PAGE_URL}tin-tuc/${PROG}-${VERSION}.html}"
-          python tools/notify.py --program "$PROG" --version "$VERSION" \
-            --changes changes.json --report compare.json --subscribers subscribers.yaml \
-            --site-url "${PAGE_URL}${PROG}.html" --pdf-url "${PAGE_URL}pdf/${PROG}.pdf" \
-            --article-url "$ARTICLE_URL" | tee -a "$GITHUB_STEP_SUMMARY"
-          exit "${PIPESTATUS[0]}"
+        run: bash tools/send_notifications.sh
       - name: Lưu refresh token Zalo mới
         # Refresh token Zalo chỉ dùng một lần. Cần secret GH_SECRETS_TOKEN (fine-grained PAT, quyền Secrets: write).
         if: always()

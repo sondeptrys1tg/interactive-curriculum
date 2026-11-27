@@ -59,7 +59,7 @@ Nhóm có 3 phần làm song song: web (Dev), AI và DevOps. Pipeline được t
 | 2. Người không biết Git | Issue form, bot mở PR, tự gắn tag | Xong |
 | 3. Cấu hình dưới dạng code | Terraform cho cài đặt GitHub, drift hằng tuần | Xong |
 | 3b. Phát hành tin cậy | Manifest ký Sigstore, kiểm tra sau deploy, tự rollback (ADR 0009) | Xong |
-| 4. Gửi tin tin cậy | Dịch vụ outbox + Redis Streams, test e2e | Xong phần dịch vụ; chưa nối vào publish |
+| 4. Gửi tin tin cậy | Dịch vụ outbox + Redis Streams, test e2e; publish gửi qua dịch vụ khi có `DELIVERY_URL`, dự phòng gửi thẳng (ADR 0010) | Xong phần code; chờ máy chủ (giai đoạn 5) |
 | 5. Chạy trên máy chủ | Terraform + Ansible cho VPS, CD staging có rollback, Grafana, SLO | Chưa làm |
 | 6. Đo lường | Số liệu kiểu DORA cho phát hành curriculum, so với quy trình thủ công | Chưa làm |
 | 7. Ghép với Dev, AI | Web dùng JSON trên Pages và bộ luật; Postgres cho kế hoạch học; staging chung | Chờ Dev, AI |

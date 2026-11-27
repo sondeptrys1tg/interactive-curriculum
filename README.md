@@ -28,7 +28,7 @@ flowchart LR
 3. **CI kiểm tra.** `ci.yml` chạy `validate.py` và bộ luật Rego (tiên quyết, 14-24 tín chỉ kỳ chính, tối đa 12 kỳ hè, điều kiện luận văn), so hai bộ luật phải ra cùng kết quả, rồi comment lên PR: môn bị kéo theo qua chuỗi tiên quyết, tín chỉ từng kỳ trước/sau, sinh viên bị ảnh hưởng trực tiếp và gián tiếp, mức rủi ro. Check `ci-ok` phải xanh mới merge được.
 4. **Merge và gắn tag.** Ruleset của `main` bắt buộc qua PR. Khi merge, `curriculum-autotag.yml` thấy `version` của ngành đổi thì gắn tag `<ngành>-<phiên bản>` (ví dụ `cs-2026.5`) và gọi publish.
 5. **Publish.** `curriculum-publish.yml`: `build` (validate lại, changelog, đánh giá tác động, xuất JSON, báo cáo, tin tức, PDF, rồi manifest SHA-256 của mọi file và chữ ký Sigstore) → `deploy` (GitHub Pages, environment `github-pages` chỉ nhận tag dạng `*-*.*`) → `verify` (đọc lại trang thật, từng file phải khớp manifest đã ký) → `release` (GitHub Release kèm trang đã build, manifest, chữ ký) và `wordpress` (tự bỏ qua khi chưa cấu hình) → `notify`. Nếu `verify` sai: không gửi thông báo, Release bị đánh dấu lỗi, mở issue sự cố và `curriculum-rollback.yml` tự deploy lại bản tốt gần nhất ([ADR 0009](docs/adr/0009-phat-hanh-ky-va-tu-rollback.md)).
-6. **Thông báo.** `tools/notify.py` gửi tin chung vào Teams và Telegram, rồi gửi email riêng: sinh viên bị ảnh hưởng trực tiếp, sinh viên bị ảnh hưởng gián tiếp, giảng viên dạy môn bị đổi. Ai không liên quan thì không nhận tin.
+6. **Thông báo.** Tin chung vào Teams và Telegram, rồi email riêng: sinh viên bị ảnh hưởng trực tiếp, sinh viên bị ảnh hưởng gián tiếp, giảng viên dạy môn bị đổi. Ai không liên quan thì không nhận tin. `tools/send_notifications.sh` gửi qua Delivery Service khi có biến `DELIVERY_URL` (chạy lại không gửi trùng, có nhật ký), không có hoặc dịch vụ không nhận thì gửi thẳng bằng `tools/notify.py` ([ADR 0010](docs/adr/0010-publish-gui-qua-delivery-service.md)).
 
 Phiên bản đã phát hành: `cs-2026.6`, `ce-2026.6`, `ne-2026.6`, `ds-2026.6`.
 
@@ -42,7 +42,7 @@ Chi tiết kiến trúc (sơ đồ C4, luồng chạy, triển khai, thuộc tí
 | Dịch vụ AI | AI | `services/ai/` | Khung mẫu FastAPI, chờ mô hình thật | [services/ai/README.md](services/ai/README.md) |
 | Hợp đồng API web ↔ AI | Dev + AI | `contracts/ai-api.yaml` | Bản nháp, cần Dev và AI cùng chốt | Mục "Hợp đồng API" bên dưới |
 | Curriculum-as-Code | DevOps | `curriculum/` | Chạy thật: dữ liệu, luật kiểm tra, công cụ phát hành | [curriculum/README.md](curriculum/README.md) |
-| Dịch vụ gửi thông báo | DevOps | `services/delivery/` | Chạy bằng Compose, test end-to-end trong CI. Publish **chưa** gọi tới, vẫn gửi thẳng bằng `notify.py` | [services/delivery/README.md](services/delivery/README.md) |
+| Dịch vụ gửi thông báo | DevOps | `services/delivery/` | Chạy bằng Compose, test end-to-end trong CI. Publish gọi tới khi có biến `DELIVERY_URL`; chưa có máy chủ nên hiện vẫn gửi thẳng bằng `notify.py` | [services/delivery/README.md](services/delivery/README.md) |
 | Cấu hình repo GitHub | DevOps | `infra/terraform/github/` | Ruleset, Pages, environment, quyền Actions dưới dạng Terraform. Plan trên PR, apply khi merge, kiểm tra drift mỗi thứ Hai | [infra/terraform/github/README.md](infra/terraform/github/README.md) |
 | Ghép hệ thống, CI/CD | DevOps | `infra/compose/`, `scripts/`, `.github/` | Chạy thật | [docs/pipeline.md](docs/pipeline.md) |
 | Máy chủ WordPress (tùy chọn) | DevOps | `infra/vps/` | Có sẵn script, chưa dùng (tin tức đang đăng trên Pages) | [infra/vps/setup.sh](infra/vps/setup.sh) |
@@ -57,7 +57,7 @@ Chi tiết kiến trúc (sơ đồ C4, luồng chạy, triển khai, thuộc tí
 - Worker gửi lỗi tạm thời (429, 5xx, mất mạng) thì thử lại với backoff; lỗi vĩnh viễn hoặc quá số lần thì chuyển sang trạng thái `dead`, gửi lại được qua API.
 - Có trang để người nhận tự chọn kênh hoặc hủy nhận, và `/metrics` cho Prometheus.
 
-Test trong CI dựng toàn bộ bằng Compose với Mailpit và Telegram/Teams giả có tiêm lỗi: 334 người nhận, giết worker giữa chừng, kết quả 0 tin mất, 0 tin trùng.
+Test trong CI dựng toàn bộ bằng Compose với Mailpit và Telegram/Teams giả có tiêm lỗi: 334 người nhận, giết worker giữa chừng, kết quả 0 tin mất, 0 tin trùng. CI còn chạy đúng script gửi của publish trên stack đó: qua dịch vụ, chạy lại cùng tag không có email mới, tắt API thì chuyển sang gửi trực tiếp và vẫn đủ người nhận.
 
 ## Dữ liệu trên GitHub Pages
 

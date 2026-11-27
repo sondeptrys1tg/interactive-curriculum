@@ -9,10 +9,11 @@ Mỗi file ghi một quyết định lớn: bối cảnh lúc quyết, lựa ch�
 | [0003](0003-phat-hanh-tinh-tren-pages.md) | Phát hành thành trang tĩnh trên GitHub Pages, không dùng WordPress làm kênh chính | Chấp nhận |
 | [0004](0004-luat-python-va-rego.md) | Luật kiểm tra viết bằng cả Python và Rego, CI so hai bản | Chấp nhận |
 | [0005](0005-issue-form-cho-nguoi-khong-dung-git.md) | Người không biết Git sửa qua issue form, bot mở PR | Chấp nhận |
-| [0006](0006-outbox-va-redis-streams.md) | Dịch vụ gửi tin dùng outbox trong Postgres và Redis Streams | Chấp nhận, chưa nối vào publish |
+| [0006](0006-outbox-va-redis-streams.md) | Dịch vụ gửi tin dùng outbox trong Postgres và Redis Streams | Chấp nhận, nối vào publish ở 0010 |
 | [0007](0007-terraform-cho-cau-hinh-github.md) | Cài đặt repo GitHub quản lý bằng Terraform, state trên HCP Terraform | Chấp nhận |
 | [0008](0008-chua-dung-kubernetes.md) | Chưa dùng Kubernetes; một VPS chạy Compose | Chấp nhận |
 | [0009](0009-phat-hanh-ky-va-tu-rollback.md) | Bản phát hành có manifest được ký, kiểm tra sau deploy và tự rollback | Chấp nhận |
+| [0010](0010-publish-gui-qua-delivery-service.md) | Publish gửi thông báo qua Delivery Service, gửi thẳng làm dự phòng | Chấp nhận |
 
 Mẫu cho ADR mới:
 

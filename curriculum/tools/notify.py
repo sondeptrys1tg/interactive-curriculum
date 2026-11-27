@@ -21,6 +21,10 @@ Kênh nào chưa cấu hình (thiếu biến môi trường) thì bỏ qua, khô
         Refresh token chỉ dùng được một lần: token mới được ghi vào file ZALO_REFRESH_TOKEN_OUT
         (nếu đặt) để workflow lưu lại vào secret.
     ZALO_USER_IDS                          danh sách user id nhận tin tóm tắt, cách nhau dấu phẩy
+    SMTP_STARTTLS=0                        tắt STARTTLS (chỉ cho máy chủ thử như Mailpit trong CI)
+
+--channels giới hạn các kênh được gửi. Khi publish gửi qua Delivery Service (tools/send_notifications.sh),
+dịch vụ lo email, Telegram, Teams; notify.py chỉ còn gửi Zalo (--channels zalo).
 
 Cách dùng:
     python tools/notify.py --program cs --version 2026.2 --changes changes.json \\
@@ -130,6 +134,9 @@ def post_json(url, payload):
             raise RuntimeError(f"HTTP {r.status}")
 
 
+CHANNELS = ("teams", "telegram", "zalo", "email")
+
+
 class SMTPv4(smtplib.SMTP):
     """Chỉ kết nối qua IPv4. Runner GitHub Actions không có IPv6, mà khi mọi địa chỉ đều lỗi
     thì Python chỉ báo lỗi IPv6 "Network is unreachable", che mất lỗi thật của IPv4."""
@@ -190,8 +197,14 @@ def main():
     ap.add_argument("--site-url", default="")
     ap.add_argument("--article-url", default="", help="bài viết trên website (WordPress)")
     ap.add_argument("--pdf-url", default="", help="PDF diễn giải từng môn")
+    ap.add_argument("--channels", default=",".join(CHANNELS),
+                    help=f"các kênh được gửi, cách nhau dấu phẩy (mặc định: {','.join(CHANNELS)})")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
+    chans = {c.strip() for c in args.channels.split(",") if c.strip()}
+    unknown = chans - set(CHANNELS)
+    if unknown:
+        ap.error(f"kênh không có: {', '.join(sorted(unknown))}")
 
     changes = load_changes(args.changes)
     with open(args.subscribers, encoding="utf-8") as f:
@@ -213,14 +226,18 @@ def main():
     env = {k: v.strip() for k, v in os.environ.items()}
     failed = []
 
-    if env.get("TEAMS_WEBHOOK_URL"):
+    if "teams" not in chans:
+        print("MS Teams: không gửi ở đây (--channels).")
+    elif env.get("TEAMS_WEBHOOK_URL"):
         print("MS Teams: gửi tin tóm tắt.")
         if not args.dry_run and not retry(lambda: post_json(env["TEAMS_WEBHOOK_URL"], teams_payload(title, lines + links, args.site_url)), "Teams"):
             failed.append("Teams")
     else:
         print("MS Teams: bỏ qua (chưa có TEAMS_WEBHOOK_URL).")
 
-    if env.get("TELEGRAM_BOT_TOKEN") and env.get("TELEGRAM_CHAT_ID"):
+    if "telegram" not in chans:
+        print("Telegram: không gửi ở đây (--channels).")
+    elif env.get("TELEGRAM_BOT_TOKEN") and env.get("TELEGRAM_CHAT_ID"):
         print("Telegram: gửi tin tóm tắt.")
         url = f"https://api.telegram.org/bot{env['TELEGRAM_BOT_TOKEN']}/sendMessage"
         if not args.dry_run and not retry(lambda: post_json(url, {"chat_id": env["TELEGRAM_CHAT_ID"], "text": text}), "Telegram"):
@@ -231,7 +248,9 @@ def main():
     zalo_auth = env.get("ZALO_ACCESS_TOKEN") or all(env.get(k) for k in ("ZALO_APP_ID", "ZALO_APP_SECRET", "ZALO_REFRESH_TOKEN"))
     zalo_ids = [u.strip() for u in env.get("ZALO_USER_IDS", "").split(",") if u.strip()]
     zalo_students = [s for s in students if s.get("zalo_id")]
-    if zalo_auth and (zalo_ids or zalo_students):
+    if "zalo" not in chans:
+        print("Zalo: không gửi ở đây (--channels).")
+    elif zalo_auth and (zalo_ids or zalo_students):
         print(f"Zalo: gửi tin tóm tắt cho {len(zalo_ids)} người, tin riêng cho {len(zalo_students)} sinh viên bị ảnh hưởng.")
         if not args.dry_run:
             token = None
@@ -254,7 +273,9 @@ def main():
               "hoặc chưa có người nhận ZALO_USER_IDS / zalo_id).")
 
     smtp_keys = ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "MAIL_FROM")
-    if all(env.get(k) for k in smtp_keys) or args.dry_run:
+    if "email" not in chans:
+        print("Email: không gửi ở đây (--channels).")
+    elif all(env.get(k) for k in smtp_keys) or args.dry_run:
         print(f"Email: gửi riêng cho {len(emails)} người.")
         for person, kind, mine in emails:
             msg = EmailMessage()
@@ -272,7 +293,8 @@ def main():
 
             def send(msg=msg):
                 with SMTPv4(env["SMTP_HOST"], int(env.get("SMTP_PORT") or 587), timeout=30) as smtp:
-                    smtp.starttls()
+                    if env.get("SMTP_STARTTLS", "1") != "0":
+                        smtp.starttls()
                     smtp.login(env["SMTP_USER"], env["SMTP_PASSWORD"])
                     smtp.send_message(msg)
             if not retry(send, f"Email {person['email']}"):
