@@ -1,6 +1,6 @@
 # Dịch vụ gửi thông báo (Delivery Service)
 
-Hiện tại `curriculum/tools/notify.py` gửi email, Telegram và Teams ngay trong job publish trên GitHub Actions. Cách này đủ dùng cho vài người nhận, nhưng có bốn điểm yếu:
+Trước đây `curriculum/tools/notify.py` gửi email, Telegram và Teams ngay trong job publish trên GitHub Actions (nay vẫn là đường dự phòng). Cách này đủ dùng cho vài người nhận, nhưng có bốn điểm yếu:
 
 - Gửi lỗi giữa chừng thì không biết ai đã nhận, ai chưa.
 - Chạy lại workflow thì gửi lại cho tất cả.
@@ -120,5 +120,6 @@ Xem `.env.example`. Copy thành `.env` rồi `docker compose up -d --build`. Kê
 ## Bước tiếp theo
 
 1. **(PR này)** Dịch vụ chạy bằng Compose, có test end-to-end trong CI.
-2. Workflow publish gọi dịch vụ bằng `send_event.py`. Nếu dịch vụ không trả lời thì gửi trực tiếp như cũ.
-3. Đưa dịch vụ lên VPS bằng Terraform và Ansible, thêm Prometheus và Grafana đọc `/metrics`, rồi đo tải bằng k6.
+2. **(Xong, ADR 0010)** Workflow publish gọi dịch vụ bằng `send_event.py` qua `curriculum/tools/send_notifications.sh` khi có biến `DELIVERY_URL`, rồi `send_event.py wait` chờ gửi xong. Dịch vụ không trả lời thì gửi trực tiếp như cũ. `tests/publish_path.py` kiểm tra cả ba đường trong CI.
+3. **(Xong code, ADR 0011)** Chạy trên máy Azure: Terraform tạo máy (`infra/terraform/azure`), Ansible cài và deploy (`infra/ansible`), `compose.prod.yaml` dùng image trên GHCR và Caddy HTTPS, workflow `delivery-deploy.yml` deploy sau mỗi merge và tự quay về image cũ khi bản mới hỏng. Cách tạo tài khoản và máy: [infra/terraform/azure/README.md](../../infra/terraform/azure/README.md).
+4. Thêm Prometheus và Grafana đọc `/metrics`, rồi đo tải bằng k6.

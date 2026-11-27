@@ -1,0 +1,9 @@
+# Người nhận giả lập cho tests/publish_path.py (cùng dạng curriculum/subscribers.yaml, email không có thật).
+students:
+  - { id: P-SV001, name: Sinh vien Mot, email: sv001@publish.test, program: CS, plan: [IT013IU, IT079IU, IT091IU, IT159IU] }
+  - { id: P-SV002, name: Sinh vien Hai, email: sv002@publish.test, program: CS, plan: [IT076IU, IT092IU, IT017IU] }
+  - { id: P-SV003, name: Sinh vien Ba, email: sv003@publish.test, program: CE, plan: [IT067IU, IT128IU, IT115IU] }
+teachers:
+  - { id: P-GV001, name: Giang vien Mot, email: gv001@publish.test, courses: [IT013IU, IT017IU] }
+  - { id: P-GV002, name: Giang vien Hai, email: gv002@publish.test, courses: [IT089IU, IT091IU] }
+  - { id: P-GV003, name: Giang vien Ba, email: gv003@publish.test, courses: [IT093IU] }

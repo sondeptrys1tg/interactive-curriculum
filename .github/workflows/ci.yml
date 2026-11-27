@@ -61,6 +61,8 @@ jobs:
               - services/delivery/**
               - curriculum/tools/notify.py
               - curriculum/tools/diff.py
+              - curriculum/tools/send_notifications.sh
+              - curriculum/subscribers.yaml
               - infra/ansible/**
 
   web:
@@ -356,6 +358,16 @@ jobs:
             echo "### Dịch vụ gửi thông báo: kết quả end-to-end"
             echo '```json'
             cat "$RUNNER_TEMP/delivery-e2e.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Đường gửi của publish (qua dịch vụ, chạy lại không trùng, dịch vụ tắt thì gửi trực tiếp)
+        run: |
+          pip install -r ../../curriculum/requirements.txt
+          python tests/publish_path.py --out "$RUNNER_TEMP/publish-path.json"
+          {
+            echo "### Đường gửi thông báo của publish"
+            echo '```json'
+            cat "$RUNNER_TEMP/publish-path.json"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Log khi lỗi

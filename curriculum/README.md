@@ -36,6 +36,7 @@ tools/release_manifest.py     manifest SHA-256 của mọi file trên trang (ký
 tools/verify_deploy.py        kiểm tra trang thật sau deploy: đúng bản, từng file khớp manifest, không lộ email
 tools/wordpress.py            đăng bài viết + PDF + trang chương trình lên website WordPress (REST API), tùy chọn
 tools/notify.py               gửi thông báo Teams, Telegram, Zalo, email cho sinh viên bị ảnh hưởng
+tools/send_notifications.sh   bước gửi của publish: qua Delivery Service nếu có DELIVERY_URL, không thì notify.py
 subscribers.yaml              người nhận thông báo (giả lập)
 ```
 
@@ -164,6 +165,7 @@ python tools/report.py --out site --tag cs-2026.3 --release-notes notes.md  # th
    - `tools/handbook.py` + `tools/pdf.py` xuất **PDF diễn giải từng môn** (`pdf/<ngành>.pdf` trên Pages) và PDF báo cáo thay đổi, cả hai được đính kèm vào **GitHub Release** của tag;
    - `tools/news.py` viết **bài tin** của phiên bản trên Pages (`tin-tuc/<tag>.html`: tóm tắt thay đổi, số sinh viên bị ảnh hưởng, lộ trình, nút tải PDF), cùng **RSS** (`feed.xml`, `feed-<ngành>.xml`), **JSON Feed** (`news.json`) và **khung nhúng** (`embed.html`, `embed-<ngành>.html`) để website khác lấy tin, xem mục "Tin tức và nhúng vào website khác";
    - (tùy chọn) `tools/wordpress.py` đăng bài viết lên **WordPress** nếu có secret `WP_*`, tải PDF vào Media và cập nhật trang cố định `chuong-trinh-<ngành>`;
+   - `tools/send_notifications.sh` gửi qua **Delivery Service** nếu có biến repo `DELIVERY_URL` (cùng secret `DELIVERY_SECRET`, `DELIVERY_ADMIN_TOKEN`), chờ dịch vụ gửi xong và ghi số tin đã gửi, thất bại theo kênh vào Summary; chạy lại cùng tag không gửi trùng. Không có `DELIVERY_URL`, hoặc dịch vụ không nhận, thì gửi thẳng bằng `tools/notify.py` như dưới đây ([ADR 0010](../docs/adr/0010-publish-gui-qua-delivery-service.md)). Zalo luôn gửi thẳng;
    - `tools/notify.py` gửi tin tóm tắt (kèm link bài viết WordPress, không có thì link bài tin trên Pages, và PDF) vào **MS Teams**, **Telegram**, **Zalo**, và **email riêng theo từng người** (danh sách trong `subscribers.yaml`). Mỗi email chỉ ghi những thay đổi liên quan tới người nhận:
      - **sinh viên** có môn bị đổi trong kế hoạch học, hoặc có môn bị kéo theo (môn cần một môn vừa bị đổi);
      - **giảng viên** (`teachers`, kèm các môn đang phụ trách) có môn bị đổi kỳ, đổi quan hệ, bị kéo theo, hoặc đổi đề cương.

@@ -74,8 +74,8 @@ flowchart LR
   forms --> req --> data
   data --> ci --> tag --> pub
   pub --> pages & rel
-  pub -- "hiện tại: notify.py gửi thẳng" --> ext["Teams, Telegram, SMTP"]
-  pub -. "dự kiến: send_event.py" .-> api
+  pub -- "dự phòng: notify.py gửi thẳng" --> ext["Teams, Telegram, SMTP"]
+  pub -- "có DELIVERY_URL: send_event.py" --> api
   api --> pg --> relay --> rs --> wk --> ext
   tf --> hcp
 ```
@@ -87,7 +87,7 @@ flowchart LR
 | Đánh giá tác động | `impact.py`, `diff.py`, `bundle.py compare` | Môn bị kéo theo qua chuỗi tiên quyết, sinh viên trực tiếp/gián tiếp, mức rủi ro |
 | Cổng cho người không biết Git | Issue forms + `apply_request.py`; file Excel + `excel.py` | Biến form thành PR có kiểm tra, không ai sửa YAML bằng tay; bên ngoài gửi cả phiên bản bằng Excel để xem báo cáo trước |
 | Phát hành | GitHub Actions, Pages, Releases | Xuất JSON, HTML, PDF, tin tức, RSS, báo cáo; chỉ deploy từ tag hợp lệ |
-| Thông báo hiện tại | `notify.py` | Gửi thẳng từ runner, không thử lại, không nhật ký bền |
+| Thông báo | `send_notifications.sh`, `notify.py` | Gửi qua dịch vụ khi có `DELIVERY_URL`, chờ kết quả theo kênh; dịch vụ không nhận thì `notify.py` gửi thẳng từ runner (không nhật ký bền) |
 | Dịch vụ gửi tin | FastAPI, Postgres, Redis Streams | Outbox chống trùng, thử lại, hàng chết, tự quản lý đăng ký, `/metrics` |
 | Cấu hình nền tảng | Terraform (`integrations/github`), HCP Terraform | Ruleset, Pages, environment, quyền token dưới dạng code, phát hiện drift |
 | Web, AI | Node.js, FastAPI (khung mẫu) | Nhóm Dev và AI; ghép qua `contracts/ai-api.yaml` và JSON trên Pages |
@@ -124,10 +124,10 @@ Nếu CI đỏ, PR không merge được và bot ghi lỗi; không có gì đư�
 |---|---|---|
 | Kiểm tra, phát hành | Runner GitHub-hosted | Giữ nguyên |
 | Trang web, dữ liệu | GitHub Pages | Giữ nguyên |
-| Dịch vụ gửi tin | Chỉ chạy trong CI (Compose) | 1 VPS (Azure for Students), Terraform tạo máy, Ansible cài Docker và Compose, Caddy HTTPS |
+| Dịch vụ gửi tin | 1 máy Azure for Students (B1s, Ubuntu 24.04): Terraform tạo máy, Ansible cài Docker, Compose, Caddy HTTPS; CI chạy cùng playbook trên runner ([ADR 0011](adr/0011-delivery-service-tren-azure.md)) | Giữ nguyên |
 | Quan sát | Log của Actions, step summary | Prometheus, Grafana, OpenTelemetry trên cùng VPS |
-| State hạ tầng | HCP Terraform, workspace `interactive-curriculum-github` | Thêm workspace cho VPS |
-| Image | GHCR (web, ai), quét Trivy | Thêm image `delivery` |
+| State hạ tầng | HCP Terraform, workspace `interactive-curriculum-github` và `interactive-curriculum-azure` | Giữ nguyên |
+| Image | GHCR (web, ai, `delivery` theo commit), quét Trivy | Giữ nguyên |
 
 Kubernetes không dùng: một máy chạy Compose đủ cho vài nghìn tin mỗi lần phát hành (xem [ADR 0008](adr/0008-chua-dung-kubernetes.md)).
 
@@ -159,6 +159,6 @@ Mỗi kịch bản viết theo dạng: tác nhân, tình huống, phản ứng m
 ## 8. Lộ trình tiến hóa
 
 1. **Bây giờ:** mọi thứ trên GitHub, chi phí 0.
-2. **Kế tiếp:** publish gọi dịch vụ gửi tin (có đường lùi gửi thẳng); dịch vụ chạy trên 1 VPS tạo bằng Terraform + Ansible; Grafana và SLO; số liệu kiểu DORA cho phát hành.
+2. **Kế tiếp:** publish gọi dịch vụ gửi tin (có đường lùi gửi thẳng) và dịch vụ chạy trên 1 máy Azure tạo bằng Terraform + Ansible (đã có code); Grafana và SLO; số liệu kiểu DORA cho phát hành.
 3. **Khi nhiều khoa dùng:** workflow dùng lại được (reusable workflow) và repo mẫu cho mỗi khoa; bộ luật thành artifact có phiên bản; API đọc dữ liệu có phiên bản cho web.
 4. **Chỉ khi cần nhiều máy:** cân nhắc Kubernetes và GitOps.
