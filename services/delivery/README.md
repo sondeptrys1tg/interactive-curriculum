@@ -1,6 +1,6 @@
 # Dịch vụ gửi thông báo (Delivery Service)
 
-Hiện tại `curriculum/tools/notify.py` gửi email, Telegram và Teams ngay trong job publish trên GitHub Actions. Cách này đủ dùng cho vài người nhận, nhưng có bốn điểm yếu:
+Trước đây `curriculum/tools/notify.py` gửi email, Telegram và Teams ngay trong job publish trên GitHub Actions (nay vẫn là đường dự phòng). Cách này đủ dùng cho vài người nhận, nhưng có bốn điểm yếu:
 
 - Gửi lỗi giữa chừng thì không biết ai đã nhận, ai chưa.
 - Chạy lại workflow thì gửi lại cho tất cả.
@@ -120,5 +120,5 @@ Xem `.env.example`. Copy thành `.env` rồi `docker compose up -d --build`. Kê
 ## Bước tiếp theo
 
 1. **(PR này)** Dịch vụ chạy bằng Compose, có test end-to-end trong CI.
-2. Workflow publish gọi dịch vụ bằng `send_event.py`. Nếu dịch vụ không trả lời thì gửi trực tiếp như cũ.
+2. **(Xong, ADR 0010)** Workflow publish gọi dịch vụ bằng `send_event.py` qua `curriculum/tools/send_notifications.sh` khi có biến `DELIVERY_URL`, rồi `send_event.py wait` chờ gửi xong. Dịch vụ không trả lời thì gửi trực tiếp như cũ. `tests/publish_path.py` kiểm tra cả ba đường trong CI.
 3. Đưa dịch vụ lên VPS bằng Terraform và Ansible, thêm Prometheus và Grafana đọc `/metrics`, rồi đo tải bằng k6.

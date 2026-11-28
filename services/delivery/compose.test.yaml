@@ -26,9 +26,11 @@ services:
 
   mailpit:
     image: axllent/mailpit:v1.34.0
-    ports: ["8025:8025"]
+    ports: ["8025:8025", "1025:1025"]  # 1025: tests/publish_path.py gửi trực tiếp từ máy chạy test
     environment:
       MP_MAX_MESSAGES: "20000"
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"       # notify.py luôn đăng nhập SMTP
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
 
   mock-chat:
     image: python:3.15-slim
