@@ -14,6 +14,7 @@ Mỗi file ghi một quyết định lớn: bối cảnh lúc quyết, lựa ch�
 | [0008](0008-chua-dung-kubernetes.md) | Chưa dùng Kubernetes; một VPS chạy Compose | Chấp nhận |
 | [0009](0009-phat-hanh-ky-va-tu-rollback.md) | Bản phát hành có manifest được ký, kiểm tra sau deploy và tự rollback | Chấp nhận |
 | [0010](0010-publish-gui-qua-delivery-service.md) | Publish gửi thông báo qua Delivery Service, gửi thẳng làm dự phòng | Chấp nhận |
+| [0011](0011-delivery-service-tren-azure.md) | Delivery Service chạy trên một máy Azure, dựng bằng Terraform, cài bằng Ansible | Chấp nhận |
 
 Mẫu cho ADR mới:
 

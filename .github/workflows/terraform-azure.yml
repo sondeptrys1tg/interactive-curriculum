@@ -1,0 +1,142 @@
+# Máy chủ Azure cho Delivery Service dưới dạng code (infra/terraform/azure, docs/adr/0011).
+#   Pull Request: plan, ghi kết quả thành comment trên PR.
+#   Merge vào main: apply đúng bản plan vừa tạo, in tên miền của máy (fqdn) ra Summary.
+#   Bấm tay: plan; chọn ô "apply" thì apply luôn (ví dụ sau khi xóa nhầm resource trên portal).
+# Đăng nhập Azure bằng OIDC: không lưu mật khẩu Azure nào trên GitHub.
+# Cần: biến AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, VPS_SSH_PUBLIC_KEY, TF_CLOUD_ORGANIZATION
+#   và secret TF_API_TOKEN (dùng chung với Terraform GitHub). Chưa đủ thì chỉ chạy fmt + validate.
+name: Terraform Azure
+
+on:
+  pull_request:
+    paths:
+      - infra/terraform/azure/**
+      - .github/workflows/terraform-azure.yml
+  push:
+    branches: [main]
+    paths:
+      - infra/terraform/azure/**
+      - .github/workflows/terraform-azure.yml
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Apply luôn nếu plan có thay đổi (chỉ có tác dụng khi chạy trên main)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: terraform-azure
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC với Azure
+      pull-requests: write # comment plan
+    defaults:
+      run:
+        working-directory: infra/terraform/azure
+    env:
+      TF_IN_AUTOMATION: "1"
+      TF_INPUT: "0"
+      TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_ORGANIZATION }}
+      TF_WORKSPACE: ${{ vars.TF_AZURE_WORKSPACE || 'interactive-curriculum-azure' }}
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_ssh_public_key: ${{ vars.VPS_SSH_PUBLIC_KEY }}
+      # Tùy chọn: tài khoản sinh viên đôi khi chỉ được tạo máy ở vài vùng hoặc hết loại máy B1s.
+      TF_VAR_location: ${{ vars.AZURE_LOCATION || 'southeastasia' }}
+      TF_VAR_vm_size: ${{ vars.AZURE_VM_SIZE || 'Standard_B1s' }}
+      HAS_CONFIG: >-
+        ${{ secrets.TF_API_TOKEN != '' && vars.TF_CLOUD_ORGANIZATION != '' && vars.AZURE_CLIENT_ID != '' &&
+            vars.AZURE_TENANT_ID != '' && vars.AZURE_SUBSCRIPTION_ID != '' && vars.VPS_SSH_PUBLIC_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+
+      - name: Định dạng và cú pháp
+        run: |
+          terraform fmt -check -recursive -diff
+          terraform init -backend=false
+          terraform validate
+
+      - name: Chưa cấu hình
+        if: env.HAS_CONFIG != 'true'
+        run: echo "::notice::Chưa đủ biến Azure/HCP Terraform nên chỉ kiểm tra cú pháp. Xem infra/terraform/azure/README.md."
+
+      - name: Plan
+        id: plan
+        if: env.HAS_CONFIG == 'true'
+        run: |
+          terraform init
+          set +e
+          terraform plan -no-color -detailed-exitcode -out=tfplan > "$RUNNER_TEMP/plan.txt" 2>&1
+          code=$?
+          set -e
+          cat "$RUNNER_TEMP/plan.txt"
+          echo "exitcode=$code" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Terraform plan (máy chủ Azure)"
+            echo '```'
+            grep -E "^(Plan:|No changes|Error|Warning|  # )" "$RUNNER_TEMP/plan.txt" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" != 0 ] && [ "$code" != 2 ]; then exit 1; fi
+
+      - name: Comment plan lên PR
+        if: github.event_name == 'pull_request' && steps.plan.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          CODE: ${{ steps.plan.outputs.exitcode }}
+        run: |
+          marker='<!-- terraform-azure-plan -->'
+          {
+            echo "$marker"
+            echo "### Terraform plan: máy chủ Azure"
+            if [ "$CODE" = 0 ]; then echo "Không có thay đổi."; else echo "Merge PR này sẽ apply các thay đổi dưới đây."; fi
+            echo
+            echo '<details><summary>Chi tiết plan</summary>'
+            echo
+            echo '```'
+            sed -n '/Terraform will perform\|No changes\|Terraform used the selected/,$p' "$RUNNER_TEMP/plan.txt" | head -c 60000
+            echo '```'
+            echo '</details>'
+          } > "$RUNNER_TEMP/comment.md"
+          old=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -1)
+          if [ -n "$old" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$old" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          else
+            gh pr comment "$PR" --repo "$REPO" --body-file "$RUNNER_TEMP/comment.md"
+          fi
+
+      - name: Apply
+        if: >-
+          steps.plan.outputs.exitcode == '2' && github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.apply))
+        run: terraform apply -no-color tfplan
+
+      - name: Tên miền của máy
+        if: steps.plan.outcome == 'success' && github.ref == 'refs/heads/main'
+        run: |
+          fqdn=$(terraform output -raw fqdn 2>/dev/null || true)
+          if [ -z "$fqdn" ]; then exit 0; fi
+          {
+            echo "### Máy chủ Delivery Service"
+            echo
+            echo "- Tên miền: \`$fqdn\` (đặt làm biến repo \`VPS_HOST\`)"
+            echo "- SSH: \`$(terraform output -raw ssh)\`"
+            echo "- Sau khi deploy xong: biến repo \`DELIVERY_URL\` = \`https://$fqdn\`"
+          } >> "$GITHUB_STEP_SUMMARY"

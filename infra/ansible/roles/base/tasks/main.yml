@@ -1,0 +1,70 @@
+- name: Cập nhật danh sách gói và nâng cấp
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+    upgrade: safe
+
+- name: Gói nền
+  ansible.builtin.apt:
+    name: [ca-certificates, curl, ufw, fail2ban, unattended-upgrades]
+    state: present
+
+- name: Tự cài bản vá bảo mật
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+    mode: "0644"
+
+- name: Kiểm tra swap
+  ansible.builtin.stat:
+    path: /swapfile
+  register: swapfile
+
+- name: Tạo {{ base_swap_mb }} MiB swap (máy 1 GiB RAM cần thêm cho Postgres, Redis và 5 tiến trình Python)
+  when: not swapfile.stat.exists and base_swap_mb | int > 0
+  block:
+    - name: Cấp phát file swap
+      ansible.builtin.command: fallocate -l {{ base_swap_mb }}M /swapfile
+      changed_when: true
+    - name: Quyền file swap
+      ansible.builtin.file:
+        path: /swapfile
+        mode: "0600"
+    - name: Định dạng và bật swap
+      ansible.builtin.shell: mkswap /swapfile && swapon /swapfile
+      changed_when: true
+
+- name: Bật swap khi khởi động lại
+  when: base_swap_mb | int > 0
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    line: /swapfile none swap sw 0 0
+
+- name: Tham số kernel cho Redis và swap
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/90-delivery.conf
+    content: |
+      vm.overcommit_memory = 1
+      vm.swappiness = 10
+    mode: "0644"
+  notify: Áp dụng sysctl
+
+- name: Tường lửa chỉ mở SSH, HTTP, HTTPS
+  ansible.builtin.shell: |
+    set -e
+    ufw default deny incoming
+    ufw default allow outgoing
+    ufw allow 22/tcp
+    ufw allow 80/tcp
+    ufw allow 443/tcp
+    ufw --force enable
+  register: ufw
+  changed_when: "'Rules updated' in ufw.stdout"
+
+- name: fail2ban chặn dò mật khẩu SSH
+  ansible.builtin.service:
+    name: fail2ban
+    state: started
+    enabled: true

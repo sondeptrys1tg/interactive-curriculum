@@ -121,4 +121,5 @@ Xem `.env.example`. Copy thành `.env` rồi `docker compose up -d --build`. Kê
 
 1. **(PR này)** Dịch vụ chạy bằng Compose, có test end-to-end trong CI.
 2. **(Xong, ADR 0010)** Workflow publish gọi dịch vụ bằng `send_event.py` qua `curriculum/tools/send_notifications.sh` khi có biến `DELIVERY_URL`, rồi `send_event.py wait` chờ gửi xong. Dịch vụ không trả lời thì gửi trực tiếp như cũ. `tests/publish_path.py` kiểm tra cả ba đường trong CI.
-3. Đưa dịch vụ lên VPS bằng Terraform và Ansible, thêm Prometheus và Grafana đọc `/metrics`, rồi đo tải bằng k6.
+3. **(Xong code, ADR 0011)** Chạy trên máy Azure: Terraform tạo máy (`infra/terraform/azure`), Ansible cài và deploy (`infra/ansible`), `compose.prod.yaml` dùng image trên GHCR và Caddy HTTPS, workflow `delivery-deploy.yml` deploy sau mỗi merge và tự quay về image cũ khi bản mới hỏng. Cách tạo tài khoản và máy: [infra/terraform/azure/README.md](../../infra/terraform/azure/README.md).
+4. Thêm Prometheus và Grafana đọc `/metrics`, rồi đo tải bằng k6.

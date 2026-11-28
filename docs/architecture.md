@@ -124,10 +124,10 @@ Nếu CI đỏ, PR không merge được và bot ghi lỗi; không có gì đư�
 |---|---|---|
 | Kiểm tra, phát hành | Runner GitHub-hosted | Giữ nguyên |
 | Trang web, dữ liệu | GitHub Pages | Giữ nguyên |
-| Dịch vụ gửi tin | Chỉ chạy trong CI (Compose) | 1 VPS (Azure for Students), Terraform tạo máy, Ansible cài Docker và Compose, Caddy HTTPS |
+| Dịch vụ gửi tin | 1 máy Azure for Students (B1s, Ubuntu 24.04): Terraform tạo máy, Ansible cài Docker, Compose, Caddy HTTPS; CI chạy cùng playbook trên runner ([ADR 0011](adr/0011-delivery-service-tren-azure.md)) | Giữ nguyên |
 | Quan sát | Log của Actions, step summary | Prometheus, Grafana, OpenTelemetry trên cùng VPS |
-| State hạ tầng | HCP Terraform, workspace `interactive-curriculum-github` | Thêm workspace cho VPS |
-| Image | GHCR (web, ai), quét Trivy | Thêm image `delivery` |
+| State hạ tầng | HCP Terraform, workspace `interactive-curriculum-github` và `interactive-curriculum-azure` | Giữ nguyên |
+| Image | GHCR (web, ai, `delivery` theo commit), quét Trivy | Giữ nguyên |
 
 Kubernetes không dùng: một máy chạy Compose đủ cho vài nghìn tin mỗi lần phát hành (xem [ADR 0008](adr/0008-chua-dung-kubernetes.md)).
 
@@ -159,6 +159,6 @@ Mỗi kịch bản viết theo dạng: tác nhân, tình huống, phản ứng m
 ## 8. Lộ trình tiến hóa
 
 1. **Bây giờ:** mọi thứ trên GitHub, chi phí 0.
-2. **Kế tiếp:** publish gọi dịch vụ gửi tin (có đường lùi gửi thẳng); dịch vụ chạy trên 1 VPS tạo bằng Terraform + Ansible; Grafana và SLO; số liệu kiểu DORA cho phát hành.
+2. **Kế tiếp:** publish gọi dịch vụ gửi tin (có đường lùi gửi thẳng) và dịch vụ chạy trên 1 máy Azure tạo bằng Terraform + Ansible (đã có code); Grafana và SLO; số liệu kiểu DORA cho phát hành.
 3. **Khi nhiều khoa dùng:** workflow dùng lại được (reusable workflow) và repo mẫu cho mỗi khoa; bộ luật thành artifact có phiên bản; API đọc dữ liệu có phiên bản cho web.
 4. **Chỉ khi cần nhiều máy:** cân nhắc Kubernetes và GitOps.

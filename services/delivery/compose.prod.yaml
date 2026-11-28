@@ -1,0 +1,51 @@
+# Ghép với compose.yaml để chạy trên máy chủ (Ansible, infra/ansible, copy hai file này lên máy):
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d --wait
+# Khác bản chạy ở máy:
+#   - dùng image đã build sẵn trên GHCR (DELIVERY_IMAGE), không build trên máy chủ;
+#   - API chỉ nghe ở 127.0.0.1, bên ngoài vào qua Caddy (HTTPS tự động, Let's Encrypt);
+#   - POSTGRES_PASSWORD bắt buộc phải đặt.
+# Mọi biến lấy từ file .env cạnh hai file này (Ansible tạo từ secret của GitHub).
+
+services:
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?đặt POSTGRES_PASSWORD}
+
+  # build: !reset bỏ phần build của compose.yaml (máy chủ không có mã nguồn), chỉ chạy image.
+  api:
+    image: ${DELIVERY_IMAGE:?đặt DELIVERY_IMAGE, ví dụ ghcr.io/<chủ>/<repo>/delivery:<commit>}
+    build: !reset null
+    ports: !override ["127.0.0.1:8080:8080"]
+
+  relay:
+    image: ${DELIVERY_IMAGE:?đặt DELIVERY_IMAGE, ví dụ ghcr.io/<chủ>/<repo>/delivery:<commit>}
+    build: !reset null
+
+  worker-email:
+    image: ${DELIVERY_IMAGE:?đặt DELIVERY_IMAGE, ví dụ ghcr.io/<chủ>/<repo>/delivery:<commit>}
+    build: !reset null
+
+  worker-telegram:
+    image: ${DELIVERY_IMAGE:?đặt DELIVERY_IMAGE, ví dụ ghcr.io/<chủ>/<repo>/delivery:<commit>}
+    build: !reset null
+
+  worker-teams:
+    image: ${DELIVERY_IMAGE:?đặt DELIVERY_IMAGE, ví dụ ghcr.io/<chủ>/<repo>/delivery:<commit>}
+    build: !reset null
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?đặt DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

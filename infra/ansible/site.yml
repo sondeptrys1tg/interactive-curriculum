@@ -1,0 +1,17 @@
+# Cài và chạy Delivery Service trên máy chủ do infra/terraform/azure tạo.
+#
+#   ansible-playbook -i "<VPS_HOST>," -u deploy site.yml -e delivery_image=ghcr.io/<chủ>/<repo>/delivery:<commit>
+#
+# Ba role, chạy riêng được bằng --tags:
+#   base      cập nhật hệ điều hành, tường lửa (22, 80, 443), fail2ban, 2 GiB swap, tự cập nhật bảo mật
+#   docker    Docker Engine + Compose từ kho chính thức của Docker
+#   delivery  copy compose, tạo .env từ biến môi trường (secret của GitHub), kéo image, chạy, kiểm tra /healthz;
+#             bản mới không lên được thì tự quay về image đang chạy trước đó
+# Secret đọc từ biến môi trường của máy chạy Ansible, xem roles/delivery/defaults/main.yml.
+- name: Delivery Service
+  hosts: all
+  become: true
+  roles:
+    - { role: base, tags: [base] }
+    - { role: docker, tags: [docker] }
+    - { role: delivery, tags: [delivery] }

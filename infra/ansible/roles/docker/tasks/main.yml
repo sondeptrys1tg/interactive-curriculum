@@ -1,0 +1,35 @@
+- name: Kho gói Docker (khóa ký tải từ Docker)
+  ansible.builtin.deb822_repository:
+    name: docker
+    types: [deb]
+    uris: https://download.docker.com/linux/ubuntu
+    suites: ["{{ ansible_distribution_release }}"]
+    components: [stable]
+    architectures: ["{{ 'arm64' if ansible_architecture == 'aarch64' else 'amd64' }}"]
+    signed_by: https://download.docker.com/linux/ubuntu/gpg
+
+- name: Docker Engine và Compose
+  ansible.builtin.apt:
+    name: [docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin, docker-compose-plugin]
+    state: present
+    update_cache: true
+
+- name: Docker chạy khi khởi động
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Giới hạn log của container (tránh đầy ổ)
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    content: |
+      {"log-driver": "json-file", "log-opts": {"max-size": "10m", "max-file": "3"}}
+    mode: "0644"
+  register: daemon_json
+
+- name: Khởi động lại Docker khi đổi cấu hình
+  when: daemon_json.changed
+  ansible.builtin.service:
+    name: docker
+    state: restarted

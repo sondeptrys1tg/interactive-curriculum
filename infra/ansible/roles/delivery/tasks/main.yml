@@ -1,0 +1,138 @@
+- name: Kiểm tra biến bắt buộc
+  ansible.builtin.assert:
+    that:
+      - delivery_image | length > 0
+      - delivery_env.POSTGRES_PASSWORD | length > 0
+      - delivery_env.DELIVERY_SECRET | length > 0
+      - delivery_env.ADMIN_TOKEN | length > 0
+      - delivery_env.values() | map('string') | select('search', "'") | list | length == 0
+    fail_msg: >-
+      Thiếu delivery_image, DELIVERY_POSTGRES_PASSWORD, DELIVERY_SECRET hoặc DELIVERY_ADMIN_TOKEN,
+      hoặc có giá trị chứa dấu nháy đơn.
+    quiet: true
+
+- name: Thư mục dịch vụ
+  ansible.builtin.file:
+    path: "{{ delivery_dir }}"
+    state: directory
+    mode: "0750"
+
+- name: Compose và Caddyfile
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../services/delivery/{{ item }}"
+    dest: "{{ delivery_dir }}/{{ item }}"
+    mode: "0644"
+  loop: [compose.yaml, compose.prod.yaml, Caddyfile]
+
+- name: Image đang chạy (để quay về nếu bản mới lỗi)
+  ansible.builtin.slurp:
+    src: "{{ delivery_dir }}/IMAGE"
+  register: current_image_file
+  failed_when: false
+
+- name: Ghi nhớ image cũ
+  ansible.builtin.set_fact:
+    delivery_previous_image: "{{ (current_image_file.content | b64decode | trim) if current_image_file.content is defined else '' }}"
+
+- name: Deploy, kiểm tra, quay về bản cũ nếu lỗi
+  block:
+    - name: File .env (chỉ root đọc được)
+      ansible.builtin.template:
+        src: env.j2
+        dest: "{{ delivery_dir }}/.env"
+        mode: "0600"
+      no_log: true
+
+    - name: Đăng nhập registry bằng token ngắn hạn
+      when: delivery_pull | bool and delivery_registry_token | length > 0
+      ansible.builtin.command:
+        cmd: docker login {{ delivery_registry }} -u {{ delivery_registry_user }} --password-stdin
+        stdin: "{{ delivery_registry_token }}"
+      changed_when: false
+      no_log: true
+
+    - name: Kéo image
+      when: delivery_pull | bool
+      ansible.builtin.command:
+        cmd: docker compose -f compose.yaml -f compose.prod.yaml pull --quiet
+        chdir: "{{ delivery_dir }}"
+      changed_when: true
+
+    - name: Chạy dịch vụ và chờ healthcheck
+      ansible.builtin.command:
+        cmd: >-
+          docker compose -f compose.yaml -f compose.prod.yaml up -d --remove-orphans
+          --wait --wait-timeout {{ delivery_wait_timeout }}
+        chdir: "{{ delivery_dir }}"
+      changed_when: true
+
+    - name: Kiểm tra /healthz
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8080/healthz
+        return_content: true
+        use_proxy: false
+      register: health
+      until: health.status == 200 and ((health.content | default('{}') | from_json).ok | default(false))
+      retries: 20
+      delay: 3
+
+    - name: Ghi image đang chạy
+      ansible.builtin.copy:
+        dest: "{{ delivery_dir }}/IMAGE"
+        content: "{{ delivery_image }}\n"
+        mode: "0644"
+
+  rescue:
+    - name: Log của bản lỗi
+      ansible.builtin.command:
+        cmd: docker compose -f compose.yaml -f compose.prod.yaml logs --tail 50 --no-color
+        chdir: "{{ delivery_dir }}"
+      changed_when: false
+      failed_when: false
+      register: bad_logs
+
+    - name: In log
+      ansible.builtin.debug:
+        var: bad_logs.stdout_lines
+
+    - name: Quay về image cũ
+      when: delivery_previous_image | length > 0 and delivery_previous_image != delivery_image
+      block:
+        - name: Đổi DELIVERY_IMAGE trong .env về bản cũ
+          ansible.builtin.lineinfile:
+            path: "{{ delivery_dir }}/.env"
+            regexp: "^DELIVERY_IMAGE="
+            line: "DELIVERY_IMAGE='{{ delivery_previous_image }}'"
+
+        - name: Chạy lại bản cũ
+          ansible.builtin.command:
+            cmd: >-
+              docker compose -f compose.yaml -f compose.prod.yaml up -d --remove-orphans
+              --wait --wait-timeout {{ delivery_wait_timeout }}
+            chdir: "{{ delivery_dir }}"
+          changed_when: true
+
+    - name: Báo lỗi
+      ansible.builtin.fail:
+        msg: >-
+          Bản {{ delivery_image }} không chạy được.
+          {{ ('Đã quay về ' ~ delivery_previous_image ~ '.') if (delivery_previous_image | length > 0 and delivery_previous_image != delivery_image) else 'Chưa có bản cũ để quay về.' }}
+
+  always:
+    - name: Đăng xuất registry
+      when: delivery_pull | bool and delivery_registry_token | length > 0
+      ansible.builtin.command: docker logout {{ delivery_registry }}
+      changed_when: false
+      failed_when: false
+
+- name: Sao lưu Postgres mỗi đêm (giữ 7 bản, trên chính máy này)
+  ansible.builtin.cron:
+    name: delivery-pg-backup
+    hour: "19" # 2h sáng giờ Việt Nam (máy chạy giờ UTC)
+    minute: "30"
+    job: >-
+      mkdir -p {{ delivery_dir }}/backup &&
+      cd {{ delivery_dir }} &&
+      docker compose -f compose.yaml -f compose.prod.yaml exec -T postgres pg_dump -U delivery delivery
+      | gzip > backup/delivery-$(date +\%F).sql.gz &&
+      find backup -name 'delivery-*.sql.gz' -mtime +7 -delete

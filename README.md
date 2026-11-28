@@ -42,9 +42,10 @@ Chi tiết kiến trúc (sơ đồ C4, luồng chạy, triển khai, thuộc tí
 | Dịch vụ AI | AI | `services/ai/` | Khung mẫu FastAPI, chờ mô hình thật | [services/ai/README.md](services/ai/README.md) |
 | Hợp đồng API web ↔ AI | Dev + AI | `contracts/ai-api.yaml` | Bản nháp, cần Dev và AI cùng chốt | Mục "Hợp đồng API" bên dưới |
 | Curriculum-as-Code | DevOps | `curriculum/` | Chạy thật: dữ liệu, luật kiểm tra, công cụ phát hành | [curriculum/README.md](curriculum/README.md) |
-| Dịch vụ gửi thông báo | DevOps | `services/delivery/` | Chạy bằng Compose, test end-to-end trong CI. Publish gọi tới khi có biến `DELIVERY_URL`; chưa có máy chủ nên hiện vẫn gửi thẳng bằng `notify.py` | [services/delivery/README.md](services/delivery/README.md) |
+| Dịch vụ gửi thông báo | DevOps | `services/delivery/` | Chạy bằng Compose, test end-to-end trong CI. Publish gọi tới khi có biến `DELIVERY_URL`; chưa đặt biến này thì gửi thẳng bằng `notify.py` | [services/delivery/README.md](services/delivery/README.md) |
 | Cấu hình repo GitHub | DevOps | `infra/terraform/github/` | Ruleset, Pages, environment, quyền Actions dưới dạng Terraform. Plan trên PR, apply khi merge, kiểm tra drift mỗi thứ Hai | [infra/terraform/github/README.md](infra/terraform/github/README.md) |
 | Ghép hệ thống, CI/CD | DevOps | `infra/compose/`, `scripts/`, `.github/` | Chạy thật | [docs/pipeline.md](docs/pipeline.md) |
+| Máy chủ Delivery Service | DevOps | `infra/terraform/azure/`, `infra/ansible/` | Terraform tạo máy Azure, Ansible cài và chạy, `delivery-deploy.yml` deploy sau mỗi merge, tự quay về image cũ khi bản mới hỏng. Chờ tạo tài khoản Azure | [infra/terraform/azure/README.md](infra/terraform/azure/README.md) |
 | Máy chủ WordPress (tùy chọn) | DevOps | `infra/vps/` | Có sẵn script, chưa dùng (tin tức đang đăng trên Pages) | [infra/vps/setup.sh](infra/vps/setup.sh) |
 
 ### Dịch vụ gửi thông báo (`services/delivery/`)

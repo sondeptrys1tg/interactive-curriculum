@@ -1,0 +1,8 @@
+# Dùng với compose.prod.yaml. Caddy tự xin và gia hạn chứng chỉ HTTPS cho tên miền trong biến DOMAIN
+# (Let's Encrypt; DOMAIN=localhost thì dùng chứng chỉ nội bộ, cho test trong CI).
+{$DOMAIN} {
+	encode gzip
+	# /metrics chỉ cho Prometheus đọc trong mạng nội bộ của compose (bước G3), không mở ra Internet.
+	respond /metrics 404
+	reverse_proxy api:8080
+}
