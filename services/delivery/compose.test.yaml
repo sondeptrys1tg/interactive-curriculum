@@ -1,4 +1,5 @@
-# Ghép với compose.yaml để thử ở máy và trong CI: email vào Mailpit, Telegram và Teams vào máy chủ giả có tiêm lỗi.
+# Ghép với compose.yaml để thử ở máy và trong CI: email vào Mailpit, Telegram và Teams vào máy chủ giả có tiêm lỗi,
+# LMS và trang Pages giả (tests/mock_lms.py) có công tắc sập.
 #   docker compose -f compose.yaml -f compose.test.yaml up -d --build --wait
 #   python tests/e2e.py
 x-test-env: &test-env
@@ -19,6 +20,12 @@ x-test-env: &test-env
   BACKOFF_BASE_SECONDS: "0.5"
   BACKOFF_MAX_SECONDS: "5"
   QUEUED_TIMEOUT_SECONDS: "30"
+  LMS_URL: http://mock-lms:9100
+  LMS_TOKEN: test-lms
+  SYNC_RECHECK_SECONDS: "3"
+  SYNC_BACKOFF_BASE_SECONDS: "0.5"
+  SYNC_BACKOFF_MAX_SECONDS: "3"
+  SYNC_TIMEOUT_SECONDS: "2"
 
 services:
   postgres:
@@ -42,6 +49,16 @@ services:
       interval: 2s
       retries: 20
 
+  mock-lms:
+    image: python:3.15-slim
+    command: ["python", "/mock/mock_lms.py"]
+    volumes: ["./tests/mock_lms.py:/mock/mock_lms.py:ro"]
+    ports: ["9100:9100"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9100/health')"]
+      interval: 2s
+      retries: 20
+
   api:
     environment: *test-env
   relay:
@@ -55,4 +72,6 @@ services:
       <<: *test-env
       RATE_PER_SEC: "0"
   worker-teams:
+    environment: *test-env
+  sync:
     environment: *test-env

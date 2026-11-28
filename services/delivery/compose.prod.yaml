@@ -33,6 +33,10 @@ services:
     image: ${DELIVERY_IMAGE:?đặt DELIVERY_IMAGE, ví dụ ghcr.io/<chủ>/<repo>/delivery:<commit>}
     build: !reset null
 
+  sync:
+    image: ${DELIVERY_IMAGE:?đặt DELIVERY_IMAGE, ví dụ ghcr.io/<chủ>/<repo>/delivery:<commit>}
+    build: !reset null
+
   caddy:
     image: caddy:2.10-alpine
     restart: unless-stopped

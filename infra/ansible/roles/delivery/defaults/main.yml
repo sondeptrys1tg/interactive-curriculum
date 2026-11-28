@@ -27,3 +27,6 @@ delivery_env:
   TELEGRAM_BOT_TOKEN: "{{ lookup('env', 'TELEGRAM_BOT_TOKEN') }}"
   TELEGRAM_CHAT_ID: "{{ lookup('env', 'TELEGRAM_CHAT_ID') }}"
   TEAMS_WEBHOOK_URL: "{{ lookup('env', 'TEAMS_WEBHOOK_URL') }}"
+  # Đồng bộ LMS (G4): để trống thì không có đích lms, worker sync chỉ kiểm tra trang Pages.
+  LMS_URL: "{{ lookup('env', 'LMS_URL') }}"
+  LMS_TOKEN: "{{ lookup('env', 'LMS_TOKEN') }}"
