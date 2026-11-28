@@ -370,6 +370,15 @@ jobs:
             cat "$RUNNER_TEMP/publish-path.json"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Đồng bộ LMS và Pages (LMS sập lúc phát hành, tự hồi phục, sửa lệch, sự kiện sai thứ tự)
+        run: |
+          python tests/sync_e2e.py --out "$RUNNER_TEMP/sync.json"
+          {
+            echo "### Đồng bộ hệ thống đích (G4)"
+            echo '```json'
+            cat "$RUNNER_TEMP/sync.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Log khi lỗi
         if: failure()
         run: docker compose -f compose.yaml -f compose.test.yaml logs --tail 200

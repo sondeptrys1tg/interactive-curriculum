@@ -7,6 +7,8 @@
     POST /subscribers/import        (quản trị) nạp người nhận, giữ nguyên lựa chọn kênh của họ
     GET  /preferences?token=...     trang tự chọn kênh nhận tin;  POST /preferences lưu lựa chọn
     GET  /unsubscribe?token=...     hủy nhận tin
+    GET  /sync                      (quản trị) trạng thái đồng bộ từng hệ thống đích (LMS, Pages) theo ngành
+    GET  /sync/log                  (quản trị) nhật ký đồng bộ;  POST /sync/reconcile  đối soát ngay
     GET  /healthz, GET /metrics     kiểm tra sống, số liệu Prometheus
 
 Chạy: uvicorn app.main:app --host 0.0.0.0 --port 8080
@@ -25,7 +27,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
-from . import db, messages
+from . import db, messages, sync
 from .config import Config
 from .queue import GROUP, stream
 from .security import SIGNATURE_HEADER, mask, same_token, verify
@@ -109,8 +111,9 @@ async def receive_event(request: Request):
             "address text, subject text, body text) ON CONFLICT (idem_key) DO NOTHING",
             (ev["id"], json.dumps(msgs)))
         created = cur.rowcount
-    return JSONResponse({"event": ev["id"], "duplicate": False, "created": created, "skipped": len(msgs) - created},
-                        status_code=202)
+        synced = sync.desire(conn, data, cfg)   # trạng thái mong muốn của LMS, Pages: cùng giao dịch với outbox
+    return JSONResponse({"event": ev["id"], "duplicate": False, "created": created, "skipped": len(msgs) - created,
+                         "sync_targets": synced}, status_code=202)
 
 
 @app.get("/events/{event_id}", dependencies=[Depends(admin)])
@@ -152,6 +155,52 @@ def list_deliveries(event: str | None = None, status: str | None = None, limit: 
     for r in rows:
         r["address"] = mask(r["address"]) if r["channel"] != "teams" else "webhook"
     return rows
+
+
+# ---------------------------------------------------------------- đồng bộ hệ thống đích (G4)
+
+
+@app.get("/sync", dependencies=[Depends(admin)])
+def sync_status(program: str | None = None, target: str | None = None):
+    q, args = ("SELECT target, program, tag, mode, expected_version, observed_version, status, attempts, applies, "
+               "drift_count, last_error, desired_at, synced_at, last_checked_at, next_check_at, "
+               "extract(epoch FROM synced_at - desired_at) AS converge_seconds FROM sync_targets WHERE true"), []
+    if program:
+        q, args = q + " AND program = %s", args + [program]
+    if target:
+        q, args = q + " AND target = %s", args + [target]
+    with pool().connection() as conn:
+        rows = conn.execute(q + " ORDER BY program, target", args).fetchall()
+    for r in rows:
+        for k in ("desired_at", "synced_at", "last_checked_at", "next_check_at"):
+            r[k] = r[k].isoformat() if r[k] else None
+        r["converge_seconds"] = round(float(r["converge_seconds"]), 1) if r["converge_seconds"] is not None else None
+    return {"in_sync": all(r["status"] == "in_sync" for r in rows), "targets": rows}
+
+
+@app.get("/sync/log", dependencies=[Depends(admin)])
+def sync_log(program: str | None = None, limit: int = 50):
+    q, args = "SELECT * FROM sync_log WHERE true", []
+    if program:
+        q, args = q + " AND program = %s", args + [program]
+    with pool().connection() as conn:
+        rows = conn.execute(q + " ORDER BY id DESC LIMIT %s", (*args, min(max(limit, 1), 500))).fetchall()
+    for r in rows:
+        r["at"] = r["at"].isoformat()
+    return rows
+
+
+@app.post("/sync/reconcile", dependencies=[Depends(admin)])
+def sync_now(program: str | None = None, target: str | None = None):
+    """Đối soát ngay, không chờ lịch (ví dụ vừa sửa LMS xong). Không đổi phiên bản mong muốn."""
+    q, args = "UPDATE sync_targets SET next_check_at = now() WHERE true", []
+    if program:
+        q, args = q + " AND program = %s", args + [program]
+    if target:
+        q, args = q + " AND target = %s", args + [target]
+    with pool().connection() as conn:
+        cur = conn.execute(q, args)
+    return {"scheduled": cur.rowcount}
 
 
 # ---------------------------------------------------------------- người nhận
@@ -272,6 +321,9 @@ def metrics():
             "(SELECT channel, extract(epoch FROM sent_at - created_at) AS s FROM deliveries "
             " WHERE status = 'sent' AND sent_at > now() - interval '1 day') t GROUP BY channel").fetchall()
         events = conn.execute("SELECT count(*) AS n FROM events").fetchone()["n"]
+        targets = conn.execute("SELECT target, program, status, drift_count, "
+                               "extract(epoch FROM synced_at - desired_at) AS converge, "
+                               "extract(epoch FROM now() - desired_at) AS age FROM sync_targets").fetchall()
     metric("delivery_messages", "Số tin theo kênh và trạng thái", "gauge",
            [({"channel": r["channel"], "status": r["status"]}, r["n"]) for r in rows])
     metric("delivery_attempts", "Tổng số lần thử gửi", "gauge",
@@ -287,5 +339,16 @@ def metrics():
         except redis.ResponseError:
             queue.append(({"channel": ch}, 0))
     metric("delivery_queue_unacked", "Tin worker đã nhận nhưng chưa xong", "gauge", queue)
+    status_count = {}
+    for t in targets:
+        key = (t["target"], t["status"])
+        status_count[key] = status_count.get(key, 0) + 1
+    metric("delivery_sync_targets", "Số cặp (đích, ngành) theo trạng thái đồng bộ", "gauge",
+           [({"target": k[0], "status": k[1]}, n) for k, n in sorted(status_count.items())])
+    metric("delivery_sync_drift", "Số lần đích tự lệch sau khi đã khớp (phiên bản hiện tại)", "gauge",
+           [({"target": t["target"], "program": t["program"]}, t["drift_count"]) for t in targets])
+    metric("delivery_sync_lag_seconds", "Đích chưa khớp: số giây từ lúc có phiên bản mới; đã khớp: thời gian hội tụ", "gauge",
+           [({"target": t["target"], "program": t["program"]},
+             round(float(t["converge"] if t["converge"] is not None else t["age"]), 1)) for t in targets])
     metric("delivery_scrape_timestamp_seconds", "Thời điểm lấy số liệu", "gauge", [({}, int(time.time()))])
     return "\n".join(out) + "\n"

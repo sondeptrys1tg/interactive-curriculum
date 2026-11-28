@@ -112,7 +112,7 @@ Tab **Secrets**:
 | `DELIVERY_SECRET` | Chuỗi ngẫu nhiên: khóa HMAC ký sự kiện publish gửi sang dịch vụ |
 | `DELIVERY_ADMIN_TOKEN` | Chuỗi ngẫu nhiên: token để nạp danh sách người nhận và xem trạng thái gửi |
 
-Tạo chuỗi ngẫu nhiên bằng `openssl rand -hex 32` (Cloud Shell có sẵn). Các secret kênh gửi (`SMTP_*`, `MAIL_FROM`, `TELEGRAM_*`, `TEAMS_WEBHOOK_URL`) đã có từ khi làm publish, workflow dùng lại. Azure chặn cổng 25, nên SMTP phải dùng 587 (Gmail và Brevo đều dùng 587).
+Tạo chuỗi ngẫu nhiên bằng `openssl rand -hex 32` (Cloud Shell có sẵn). Các secret kênh gửi (`SMTP_*`, `MAIL_FROM`, `TELEGRAM_*`, `TEAMS_WEBHOOK_URL`) đã có từ khi làm publish, workflow dùng lại. Khi có LMS thật để đồng bộ ([ADR 0012](../../../docs/adr/0012-dong-bo-va-doi-soat.md)), thêm variable `LMS_URL` và secret `LMS_TOKEN`; chưa có thì bỏ qua, dịch vụ chỉ kiểm tra trang Pages. Azure chặn cổng 25, nên SMTP phải dùng 587 (Gmail và Brevo đều dùng 587).
 
 ### 5. Tạo máy
 

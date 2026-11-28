@@ -1,4 +1,4 @@
-# Dịch vụ gửi thông báo: API + relay + một worker cho mỗi kênh, Postgres, Redis.
+# Dịch vụ gửi thông báo: API + relay + một worker cho mỗi kênh + worker đồng bộ (LMS, Pages), Postgres, Redis.
 #   docker compose up -d --build                                      (cần file .env, xem .env.example)
 #   docker compose -f compose.yaml -f compose.test.yaml up -d --build  (thử ở máy: Mailpit + Telegram/Teams giả)
 name: delivery
@@ -27,6 +27,10 @@ x-app: &app
     TEAMS_WEBHOOK_URL: ${TEAMS_WEBHOOK_URL:-}
     CLAIM_IDLE_MS: ${CLAIM_IDLE_MS:-60000}
     BACKOFF_BASE_SECONDS: ${BACKOFF_BASE_SECONDS:-2}
+    LMS_URL: ${LMS_URL:-}
+    LMS_TOKEN: ${LMS_TOKEN:-}
+    SYNC_PAGES: ${SYNC_PAGES:-1}
+    SYNC_RECHECK_SECONDS: ${SYNC_RECHECK_SECONDS:-300}
   depends_on:
     postgres: { condition: service_healthy }
     redis: { condition: service_healthy }
@@ -84,6 +88,10 @@ services:
   worker-teams:
     <<: *app
     command: ["python", "-m", "app.worker", "teams"]
+
+  sync:   # đối soát: đưa LMS và kiểm tra Pages về phiên bản mới nhất của mỗi ngành (app/sync.py)
+    <<: *app
+    command: ["python", "-m", "app.sync"]
 
 volumes:
   pgdata:

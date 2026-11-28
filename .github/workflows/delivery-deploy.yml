@@ -126,6 +126,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          LMS_URL: ${{ vars.LMS_URL }}
+          LMS_TOKEN: ${{ secrets.LMS_TOKEN }}
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}/delivery:$TAG"
           ansible-playbook -i "$VPS_HOST," -u "$VPS_USER" --private-key ~/.ssh/id_deploy site.yml -e "delivery_image=$image"

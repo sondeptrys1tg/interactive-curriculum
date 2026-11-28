@@ -18,6 +18,8 @@ CI publish ──(CloudEvent ký HMAC)──► API ──► Postgres: events, 
            worker-email          worker-telegram          worker-teams
            (SMTP)                (Bot API, 25 tin/giây)    (webhook)
                 └───────── kết quả ghi lại Postgres: sent, thử lại sau, hoặc dead ─┘
+
+           sync: đưa LMS về đúng phiên bản mới nhất, kiểm tra Pages (xem "Đồng bộ hệ thống đích")
 ```
 
 ## Đảm bảo gì
@@ -42,14 +44,16 @@ Cần Docker và Python 3.12. Chạy từ thư mục `services/delivery`:
 ```bash
 docker compose -f compose.yaml -f compose.test.yaml up -d --build --wait
 pip install -r requirements-dev.txt
-pytest -q                 # 25 test đơn vị
-python tests/e2e.py       # kịch bản đầy đủ, khoảng 15 giây
+pytest -q                 # test đơn vị
+python tests/e2e.py       # kịch bản gửi tin đầy đủ, khoảng 15 giây
+python tests/sync_e2e.py  # kịch bản đồng bộ: LMS sập lúc phát hành rồi tự hồi phục, khoảng 30 giây
 ```
 
 Bản test thay kênh thật bằng hai dịch vụ giả:
 
 - Email vào **Mailpit**. Xem các thư ở http://localhost:8025.
 - Telegram và Teams vào `tests/mock_chat.py`, có thể bật lỗi theo ý muốn.
+- LMS và trang Pages giả là `tests/mock_lms.py` (cổng 9100), có công tắc sập và lệnh giả sửa tay.
 
 Sau khi chạy có thể xem thêm:
 
@@ -65,6 +69,7 @@ Kết quả một lần chạy ở máy (CI ghi kết quả của mỗi lần v�
 | Đợt phát hành cs-2026.2 với 334 người nhận giả lập | 205 tin (200 email, 4 Telegram, 1 Teams), 208 lần thử, xong trong 3,6 giây |
 | Kill worker email sau khi gửi khoảng 40/200 thư | 0 thư mất, 0 thư trùng, gửi xong khoảng 4,5 giây sau khi kill |
 | Độ trễ email p50 / p95 (worker giới hạn 80 thư/giây) | 2,8 giây / 5,5 giây |
+| LMS sập lúc phát hành `ds-2026.31` (`tests/sync_e2e.py`, bản test kiểm tra lại mỗi 3 giây) | Thông báo vẫn gửi xong; LMS bị thử 4 lần trong lúc sập; khớp 3 giây sau khi sống lại, đẩy đúng 1 lần; sửa tay LMS bị phát hiện và sửa lại sau 3,5 giây |
 
 ## API
 
@@ -77,7 +82,10 @@ Kết quả một lần chạy ở máy (CI ghi kết quả của mỗi lần v�
 | `POST /subscribers/import` | Quản trị | Nạp người nhận, cùng dạng `subscribers.yaml`. Giữ nguyên lựa chọn kênh và trạng thái hủy của người cũ |
 | `GET/POST /preferences?token=` | Người nhận | Trang tự chọn kênh: email, Telegram cá nhân |
 | `GET /unsubscribe?token=` | Người nhận | Hủy nhận tin |
-| `GET /healthz`, `GET /metrics` | Giám sát | Kiểm tra sống, số liệu Prometheus |
+| `GET /sync?program=&target=` | Quản trị | Trạng thái đồng bộ của từng (đích, ngành): phiên bản mong muốn, đích đang có, số lần thử, lỗi gần nhất, thời gian hội tụ |
+| `GET /sync/log?program=` | Quản trị | Nhật ký đồng bộ: nhận phiên bản, lỗi, đẩy, khớp, phát hiện lệch, bỏ qua sự kiện cũ |
+| `POST /sync/reconcile?program=&target=` | Quản trị | Đối soát ngay, không chờ lịch |
+| `GET /healthz`, `GET /metrics` | Giám sát | Kiểm tra sống, số liệu Prometheus (có `delivery_sync_targets`, `delivery_sync_drift`, `delivery_sync_lag_seconds`) |
 
 API quản trị cần header `Authorization: Bearer <ADMIN_TOKEN>`. Nếu chưa đặt `ADMIN_TOKEN` thì các API này tắt (trả 403).
 
@@ -90,6 +98,33 @@ ADMIN_TOKEN=... python send_event.py import --url https://<dịch vụ>/subscrib
 ```
 
 Mã thoát là 0 khi dịch vụ nhận sự kiện, 2 khi không nhận. Mã 2 cho phép workflow publish chuyển sang gửi trực tiếp như hiện nay.
+
+## Đồng bộ hệ thống đích (LMS, Pages)
+
+Thông báo là việc gửi **một lần**. Còn LMS (Moodle, hệ thống đăng ký môn...) phải **luôn** có phiên bản mới nhất của mỗi ngành, kể cả khi nó sập đúng lúc phát hành, hoặc có người sửa tay sau đó. Worker `sync` (`app/sync.py`) lo việc này theo kiểu đối soát (reconciliation), giống cách Kubernetes hay Terraform đưa hệ thống về trạng thái mong muốn ([ADR 0012](../../docs/adr/0012-dong-bo-va-doi-soat.md)):
+
+```
+POST /events ──► sync_targets: (lms, cs) mong muốn 2026.7      cùng giao dịch với outbox
+                               (pages, cs) mong muốn 2026.7
+worker sync, lặp lại:  hỏi đích đang có bản nào ─► khớp: in_sync, kiểm tra lại sau SYNC_RECHECK_SECONDS
+                                                  ├► lệch: đẩy bản mong muốn rồi hỏi lại (đích push)
+                                                  ├► lệch: chỉ báo waiting (đích observe, như Pages)
+                                                  └► lỗi: failing, thử lại theo backoff, không bỏ cuộc
+```
+
+| Tình huống | Cách xử lý | Kiểm chứng trong `tests/sync_e2e.py` |
+|---|---|---|
+| LMS sập đúng lúc phát hành | Publish và thông báo vẫn chạy, không rollback. LMS ở `failing`, thử lại theo backoff mũ (thưa nhất `SYNC_BACKOFF_MAX_SECONDS`) | Có: thông báo gửi xong, LMS thử lại nhiều lần |
+| LMS sống lại | Lần thử kế tiếp đẩy bản mong muốn, LMS về `in_sync`, ghi `synced_at` | Có: khớp sau khoảng 3 giây, đẩy đúng 1 lần |
+| Có người sửa tay LMS | Lần kiểm tra định kỳ thấy lệch, đếm `drift_count`, đẩy lại | Có: `drift_count` = 1, LMS trở lại bản đúng |
+| Sự kiện cũ tới sau sự kiện mới | So phiên bản, bỏ qua bản cũ hơn, ghi `ignored` vào nhật ký. LMS không bị kéo lùi | Có |
+| Pages chưa lên bản mới (hoặc publish đã tự rollback) | Đích `pages` chỉ quan sát: báo `waiting`, không tự sửa vì đẩy Pages là việc của workflow publish | Có |
+| Worker sync chết giữa chừng | Dòng được nhận bằng cách dời `next_check_at` (lease 120 giây). Hết lease thì dòng tự tới hạn lại | Đọc code `claim()` |
+| Hai worker sync cùng chạy | `FOR UPDATE SKIP LOCKED` khi nhận dòng; kết quả chỉ ghi nếu phiên bản mong muốn chưa đổi | Đọc code `save()` |
+
+LMS thật: đặt `LMS_URL` và `LMS_TOKEN`. Hiện chỉ có một bộ chuyển đổi cho REST API tối thiểu (`GET/PUT /api/programs/<ngành>` có `version`), như `tests/mock_lms.py`. Moodle cần viết thêm một lớp trong `app/targets.py` (web service `core_course_*`). Không có `LMS_URL` thì worker chỉ kiểm tra Pages.
+
+**Circuit breaker (hàm tự viết số 3).** `app/sync.py` dùng `app/breaker.py` nếu có file này, mỗi đích một breaker. Giao diện cần có: `CircuitBreaker(failure_threshold, reset_timeout)`, `allow() -> bool`, `record_success()`, `record_failure()`, `state`. Breaker mở thì worker không gọi đích, chỉ ghi `mạch ngắt` vào `last_error` và hẹn lại. Chưa có file thì worker chạy như không có breaker. Ngưỡng đọc từ `BREAKER_FAILURE_THRESHOLD` (5) và `BREAKER_RESET_SECONDS` (30).
 
 ## Chọn người nhận
 
@@ -116,10 +151,16 @@ Xem `.env.example`. Copy thành `.env` rồi `docker compose up -d --build`. Kê
 | `BACKOFF_BASE_SECONDS`, `BACKOFF_MAX_SECONDS` | 2, 600 | Thời gian chờ giữa các lần thử: base·2^(n−1), tối đa 600 giây |
 | `CLAIM_IDLE_MS` | 60000 | Sau bao lâu thì worker khác lấy lại tin của worker đã chết |
 | `EMAIL_RATE_PER_SEC`, `TELEGRAM_RATE_PER_SEC` | 0 (không giới hạn), 25 | Giới hạn tốc độ gửi để không bị nhà cung cấp chặn |
+| `LMS_URL`, `LMS_TOKEN` | (trống: không có đích LMS) | LMS cần đồng bộ |
+| `SYNC_PAGES` | 1 | 0 thì không kiểm tra trang Pages |
+| `SYNC_RECHECK_SECONDS` | 300 | Đích đã khớp: bao lâu kiểm tra lại một lần (để bắt lệch) |
+| `SYNC_BACKOFF_BASE_SECONDS`, `SYNC_BACKOFF_MAX_SECONDS` | 5, 60 | Đích lỗi: thời gian chờ giữa các lần thử, thưa nhất 60 giây |
+| `SYNC_TIMEOUT_SECONDS` | 5 | Thời gian chờ mỗi lần gọi đích |
 
 ## Bước tiếp theo
 
-1. **(PR này)** Dịch vụ chạy bằng Compose, có test end-to-end trong CI.
+1. **(Xong)** Dịch vụ chạy bằng Compose, có test end-to-end trong CI.
 2. **(Xong, ADR 0010)** Workflow publish gọi dịch vụ bằng `send_event.py` qua `curriculum/tools/send_notifications.sh` khi có biến `DELIVERY_URL`, rồi `send_event.py wait` chờ gửi xong. Dịch vụ không trả lời thì gửi trực tiếp như cũ. `tests/publish_path.py` kiểm tra cả ba đường trong CI.
 3. **(Xong code, ADR 0011)** Chạy trên máy Azure: Terraform tạo máy (`infra/terraform/azure`), Ansible cài và deploy (`infra/ansible`), `compose.prod.yaml` dùng image trên GHCR và Caddy HTTPS, workflow `delivery-deploy.yml` deploy sau mỗi merge và tự quay về image cũ khi bản mới hỏng. Cách tạo tài khoản và máy: [infra/terraform/azure/README.md](../../infra/terraform/azure/README.md).
-4. Thêm Prometheus và Grafana đọc `/metrics`, rồi đo tải bằng k6.
+4. **(PR này, ADR 0012)** Đồng bộ và đối soát LMS, Pages: worker `sync`, bảng `sync_targets` và `sync_log`, `tests/sync_e2e.py`.
+5. Thêm Prometheus và Grafana đọc `/metrics`, rồi đo tải bằng k6.

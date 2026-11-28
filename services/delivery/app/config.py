@@ -34,6 +34,17 @@ class Config:
     queued_timeout: int = field(default_factory=lambda: int(env("QUEUED_TIMEOUT_SECONDS", "600")))
     rate_per_sec: float = field(default_factory=lambda: float(env("RATE_PER_SEC", "0")))
 
+    # Đồng bộ (app/sync.py). LMS_URL trống thì không có đích lms; SYNC_PAGES=0 thì không kiểm tra trang Pages.
+    lms_url: str = field(default_factory=lambda: env("LMS_URL").rstrip("/"))
+    lms_token: str = field(default_factory=lambda: env("LMS_TOKEN"))
+    sync_pages: bool = field(default_factory=lambda: env("SYNC_PAGES", "1") != "0")
+    sync_recheck: float = field(default_factory=lambda: float(env("SYNC_RECHECK_SECONDS", "300")))    # đã khớp: kiểm tra lại sau
+    sync_backoff_base: float = field(default_factory=lambda: float(env("SYNC_BACKOFF_BASE_SECONDS", "5")))
+    sync_backoff_max: float = field(default_factory=lambda: float(env("SYNC_BACKOFF_MAX_SECONDS", "60")))  # đích sập: thử lại thưa nhất
+    sync_timeout: float = field(default_factory=lambda: float(env("SYNC_TIMEOUT_SECONDS", "5")))
+    breaker_threshold: int = field(default_factory=lambda: int(env("BREAKER_FAILURE_THRESHOLD", "5")))
+    breaker_reset: float = field(default_factory=lambda: float(env("BREAKER_RESET_SECONDS", "30")))
+
     def channel_enabled(self, channel):
         if channel == "email":
             return bool(self.smtp_host)

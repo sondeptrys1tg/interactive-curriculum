@@ -19,6 +19,7 @@ Secret đọc từ biến môi trường của máy chạy Ansible (trong workfl
 | `DELIVERY_POSTGRES_PASSWORD`, `DELIVERY_SECRET`, `DELIVERY_ADMIN_TOKEN` | Có | Postgres, khóa HMAC của sự kiện publish, token quản trị |
 | `GHCR_USER`, `GHCR_TOKEN` | Khi kéo image private | Đăng nhập GHCR (workflow dùng `GITHUB_TOKEN` của job) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TEAMS_WEBHOOK_URL` | Không | Kênh gửi; kênh thiếu thì worker của kênh đó bỏ qua |
+| `LMS_URL`, `LMS_TOKEN` | Không | LMS cần đồng bộ (worker `sync`, ADR 0012); trống thì chỉ kiểm tra trang Pages |
 
 Biến Ansible (`-e`): `delivery_image` (bắt buộc), `delivery_domain` (mặc định là tên máy trong inventory), `delivery_pull` (`false` khi image đã có sẵn trong máy, như trong CI), `delivery_wait_timeout` (mặc định 180).
 

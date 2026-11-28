@@ -116,7 +116,7 @@ sequenceDiagram
   P->>N: Teams, Telegram, email từng người bị ảnh hưởng
 ```
 
-Nếu CI đỏ, PR không merge được và bot ghi lỗi; không có gì được phát hành. Nếu bước gửi tin lỗi, trang Pages vẫn đã lên; hiện tại phải chạy lại job `notify` bằng tay, khi dùng dịch vụ gửi tin thì chỉ gửi lại tin chưa thành công.
+Nếu CI đỏ, PR không merge được và bot ghi lỗi; không có gì được phát hành. Nếu bước gửi tin lỗi, trang Pages vẫn đã lên; hiện tại phải chạy lại job `notify` bằng tay, khi dùng dịch vụ gửi tin thì chỉ gửi lại tin chưa thành công. Nếu LMS sập, phát hành vẫn thành công; worker `sync` của dịch vụ gửi tin đưa LMS về đúng phiên bản khi nó sống lại ([ADR 0012](adr/0012-dong-bo-va-doi-soat.md)).
 
 ## 5. Triển khai
 
@@ -147,6 +147,7 @@ Mỗi kịch bản viết theo dạng: tác nhân, tình huống, phản ứng m
 | Q8 | Đúng người nhận | Đổi 2 môn của CS | Chỉ sinh viên và giảng viên liên quan nhận email | `cs-2026.2`: chỉ SV001 trực tiếp, SV002 gián tiếp |
 | Q9 | Cấu hình | Ai đó sửa tay ruleset trên web | Phát hiện trong 7 ngày, mở issue | Drift check thứ Hai |
 | Q10 | Bảo mật | Ai đó gửi sự kiện giả vào dịch vụ gửi tin | Bị từ chối 401 | Test chữ ký HMAC |
+| Q11 | Đồng bộ | LMS sập đúng lúc phát hành, sau đó có người sửa tay LMS | Không rollback; LMS tự khớp khi sống lại; lệch do sửa tay được sửa trong một chu kỳ kiểm tra | `tests/sync_e2e.py` trong CI: khớp 3 giây sau khi sống lại, đẩy đúng 1 lần ([ADR 0012](adr/0012-dong-bo-va-doi-soat.md)) |
 
 ## 7. Vấn đề xuyên suốt
 
