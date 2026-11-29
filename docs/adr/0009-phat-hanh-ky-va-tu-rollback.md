@@ -32,3 +32,13 @@ Ngoài ra không có cách nào để người ngoài (phòng đào tạo, kiể
 - Chữ ký ghi vào sổ công khai của Sigstore, trong đó có tên repo và workflow (không có nội dung file). Repo đang private nhưng Pages đã công khai tên repo nên chấp nhận được.
 - Bản phát hành trước khi có thay đổi này không có `site.tar.gz` nên không thể làm đích rollback; sau một lần phát hành thành công là có.
 - Publish chậm thêm khoảng một phút (ký, tải lại khoảng 70 file).
+
+## Sự cố đầu tiên (2026-11-29)
+
+Lần phát hành thật đầu tiên sau khi có quyết định này (`cs-2026.7`, `ce-2026.7`) bị báo lỗi, dù trang đã deploy đúng.
+
+- **Nguyên nhân:** job `verify` đặt `working-directory: curriculum` nhưng tải artifact `release-files` vào thư mục gốc repo. Bước `uses:` không theo `defaults.run.working-directory`, nên lệnh kiểm tra chữ ký không thấy `release-files/<tag>.manifest.json`. CI chưa bắt được vì publish chỉ chạy trên tag.
+- **Hệ thống phản ứng đúng như thiết kế:** không gửi thông báo, đánh dấu `ce-2026.7` là pre-release, mở issue sự cố (#81, #83), gọi rollback. Rollback báo "không có bản tốt có đủ file", vì chưa có bản nào phát hành thành công sau khi có manifest. Trang vẫn là bản vừa deploy, nội dung đúng.
+- **`cs-2026.7` bị hủy:** hai bản được merge cùng lúc. Run rollback vào cùng hàng đợi `pages` và thay chỗ run `cs-2026.7` đang chờ.
+- **Sửa:** đặt `path: curriculum/release-files`; thêm `scripts/check_workflow_paths.py` vào job `curriculum` của CI để bắt lỗi kiểu này trên mọi workflow.
+- **Bài học:** chạy publish trên một tag sẽ dùng workflow ở chính tag đó, nên bản sửa chỉ có tác dụng với tag mới. Phải phát hành từng ngành một, chờ xong mới phát hành ngành tiếp theo.
