@@ -25,6 +25,7 @@ import argparse
 import json
 import re
 import sys
+import warnings
 from pathlib import Path
 
 from openpyxl import Workbook, load_workbook
@@ -33,6 +34,10 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 import bundle as bundletool
 import validate as v
+
+# File đã mở và lưu lại bằng Excel ghi dropdown kiểu mở rộng (x14), openpyxl không đọc được phần đó và in cảnh báo.
+# Dropdown chỉ để nhập cho tiện, dữ liệu trong ô vẫn đọc đủ, nên bỏ cảnh báo để người dùng không tưởng file hỏng.
+warnings.filterwarnings("ignore", message="Data Validation extension is not supported", module="openpyxl")
 
 YES, NO = "Có", "Không"
 REL = {"prerequisite": "Tiên quyết", "previous": "Học trước", "corequisite": "Song hành"}
