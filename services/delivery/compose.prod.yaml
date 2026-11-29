@@ -38,7 +38,7 @@ services:
     build: !reset null
 
   caddy:
-    image: caddy:2.10-alpine
+    image: caddy:2.11-alpine
     restart: unless-stopped
     depends_on:
       api: { condition: service_healthy }
