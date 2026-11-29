@@ -47,7 +47,9 @@ jobs:
           cp bundles/*.json "$B"/ 2>/dev/null || true
           for x in bundles/*.xlsx; do
             [ -e "$x" ] || continue
-            python tools/excel.py to-json "$x" --out "$B/$(basename "$x" .xlsx).json" > /dev/null 2> "$B/$(basename "$x" .xlsx).err" || true
+            # Lỗi = mã thoát khác 0, không phải "có in ra stderr" (thư viện có thể in cảnh báo vô hại)
+            n="$B/$(basename "$x" .xlsx)"
+            if python tools/excel.py to-json "$x" --out "$n.json" > /dev/null 2> "$n.log"; then rm -f "$n.err"; else mv "$n.log" "$n.err"; fi
           done
           status=0
           {
