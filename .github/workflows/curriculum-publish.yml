@@ -173,7 +173,8 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: release-files
-          path: release-files
+          # Bước uses không theo defaults.run.working-directory: phải ghi rõ curriculum/ (scripts/check_workflow_paths.py)
+          path: curriculum/release-files
       - name: Chữ ký của manifest
         env:
           TAG: ${{ github.ref_name }}

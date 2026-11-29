@@ -56,6 +56,7 @@ jobs:
               - infra/compose/wordpress.yml
               - .github/workflows/curriculum-*.yml
               - .github/ISSUE_TEMPLATE/**
+              - scripts/check_workflow_paths.py
             delivery:
               - *shared
               - services/delivery/**
@@ -143,6 +144,8 @@ jobs:
           cache: pip
           cache-dependency-path: curriculum/requirements.txt
       - run: pip install -r requirements.txt
+      - name: Đường dẫn artifact trong các workflow (bước uses không theo working-directory)
+        run: python ../scripts/check_workflow_paths.py
       - run: python tools/validate.py --data data --format github
       - name: Build trang curriculum và thử thông báo (không gửi thật)
         run: |
