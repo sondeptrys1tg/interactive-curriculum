@@ -277,6 +277,29 @@ python tools/import_syllabus.py "CS Program Specification.txt" "IT Program Speci
 
 `infra/compose/wordpress.yml` dựng một website WordPress tại http://localhost:8080 và in ra Application Password cho tài khoản `publisher` (cách dùng ghi ở đầu file). CI job `publish-e2e` dựng đúng website này, đăng bài hai lần và kiểm tra: bài thứ hai cập nhật chứ không tạo trùng, bài có link PDF, file trên Media đúng là PDF. Đổi sang website thật của khoa chỉ cần đổi 3 secret `WP_*`.
 
+### WordPress của trường: cần xin gì, và khi website lỗi
+
+Gửi bộ phận quản trị website của trường:
+
+1. Một tài khoản riêng cho hệ thống, quyền **Editor** (không dùng tài khoản cá nhân).
+2. Một **Application Password** của tài khoản đó: Users → Profile → Application Passwords. Website phải chạy https.
+3. REST API phải mở: mở `<website>/?rest_route=/` thấy JSON là được. Một số plugin bảo mật (Wordfence, iThemes, Disable REST API) tắt mục này hoặc tắt Application Passwords.
+
+Rồi đặt secret `WP_URL`, `WP_USER`, `WP_APP_PASSWORD`, và nên đặt variable `WP_STATUS=draft` để khoa duyệt bài trước khi đăng. Trường không cấp tài khoản thì website vẫn hiện được tin bằng `feed.xml` (block RSS) hoặc `embed.html` (block Custom HTML, iframe).
+
+**Website lỗi lúc phát hành.** Job `wordpress` của publish đỏ, nhưng thông báo vẫn gửi (link bài trên Pages thay cho link WordPress). Workflow `wordpress-reconcile.yml` chạy mỗi 3 giờ, so website với bản phát hành mới nhất của từng ngành (`tools/wordpress.py --reconcile`, [ADR 0013](../docs/adr/0013-doi-soat-wordpress.md)):
+
+| Website đang | Workflow làm |
+|---|---|
+| Không trả lời | Ghi vào issue "WordPress lệch so với bản phát hành", 3 giờ sau thử lại |
+| Thiếu PDF, bài viết hoặc trang (sập lúc phát hành, có người xóa, bài vào thùng rác) | Đăng lại; nếu bài viết mới có link mới thì trang trỏ sang link đó |
+| Trang ghi phiên bản khác bản phát hành mới nhất | Cập nhật trang |
+| Bài hoặc trang bị sửa tay nhưng vẫn đúng phiên bản | Chỉ báo vào issue, **không ghi đè**, vì khoa có thể đã sửa chữ khi duyệt. Bấm tay workflow với ô `fix_drift` để ghi đè |
+
+Khớp hết thì issue tự đóng. Workflow không đổi trạng thái nháp/đã đăng của bài đã có. Dữ liệu và báo cáo lấy đúng như lúc phát hành (từ tag), PDF lấy từ GitHub Release; bản bị rollback (pre-release) không được tính là bản mới nhất.
+
+Lưu ý: trang `chuong-trinh-<ngành>` đăng trước khi có workflow này không có dấu phiên bản `data-curriculum-tag`, nên lần đối soát đầu có thể báo "sửa tay". Chạy workflow một lần với `fix_drift` là xong.
+
 ### WordPress thật trên VPS
 
 `infra/vps/` dựng WordPress có HTTPS tự động (Caddy + Let's Encrypt) trên một VPS Ubuntu. Không cần mua tên miền vì mặc định dùng `<IP>.sslip.io`. Copy thư mục lên VPS rồi chạy `bash setup.sh` bằng root. Script cài Docker, tạo swap, sinh mật khẩu, tạo tài khoản Editor `publisher` và in ra 3 secret `WP_*` để dán vào GitHub. Chạy lại không mất dữ liệu, nhưng sẽ cấp Application Password mới, nên phải cập nhật lại secret `WP_APP_PASSWORD`.

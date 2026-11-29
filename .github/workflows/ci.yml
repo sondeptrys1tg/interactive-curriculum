@@ -324,6 +324,43 @@ jobs:
           assert len(posts) == 2, f"có {len(posts)} bài (1 bài mẫu Hello world + 1 bài phiên bản)"
           print("WordPress OK:", b)
           PY
+      - name: Đối soát WordPress (bị xóa thì đăng lại, sửa tay thì chỉ báo, website sập thì mã 2)
+        env:
+          WP_URL: http://localhost:8080
+          WP_USER: publisher
+        run: |
+          W() { python tools/wordpress.py --data data --site site --tag "$TAG" --reconcile "$@"; }
+          expect() { want=$1; shift; set +e; W "$@" --out rc.json; got=$?; set -e
+                     [ "$got" = "$want" ] || { echo "::error::mong mã $want, được $got"; cat rc.json; exit 1; }; }
+          api() { curl -sf -u "$WP_USER:$WP_APP_PASSWORD" "$@"; }
+          R="$WP_URL/?rest_route="
+          id() { api "$R/wp/v2/$1&slug=$2&status=publish,draft" | jq -r '.[0].id'; }
+          POST="chuong-trinh-${TAG//./-}"
+          expect 0; jq -e '.state == "khop"' rc.json
+          # Website "mất" trang và PDF (sập lúc phát hành, có người xóa): đăng lại
+          api -X DELETE "$R/wp/v2/pages/$(id pages chuong-trinh-cs)&force=true" > /dev/null
+          api -X DELETE "$R/wp/v2/media/$(api "$R/wp/v2/media&slug=${TAG//./-}-pdf" | jq -r '.[0].id')&force=true" > /dev/null
+          expect 0; jq -e '.state == "da-sua" and (.actions | length) == 2' rc.json
+          # Bài viết bị sửa tay: chỉ báo (mã 3), không ghi đè; --fix-drift mới ghi đè
+          api -X POST "$R/wp/v2/posts/$(id posts "$POST")" -H 'Content-Type: application/json' \
+            -d '{"content":"<p>Khoa sửa chữ khi duyệt</p>"}' > /dev/null
+          expect 3; jq -e '.state == "lech"' rc.json
+          api "$R/wp/v2/posts/$(id posts "$POST")&context=edit" | jq -e '.content.raw | contains("Khoa sửa chữ")'
+          expect 0 --fix-drift; expect 0; jq -e '.state == "khop"' rc.json
+          # Trang bị đưa về bản cũ: cập nhật lên bản này
+          api -X POST "$R/wp/v2/pages/$(id pages chuong-trinh-cs)" -H 'Content-Type: application/json' \
+            -d '{"content":"<p data-curriculum-tag=\"cs-2026.1\">Phiên bản hiện hành: <strong>2026.1</strong></p>"}' > /dev/null
+          expect 0; jq -e '.actions[0] | contains("từ cs-2026.1")' rc.json
+          # Bài viết vào thùng rác: đăng lại, trang trỏ sang bài mới, lần sau khớp
+          api -X DELETE "$R/wp/v2/posts/$(id posts "$POST")" > /dev/null
+          expect 0; expect 0; jq -e '.state == "khop"' rc.json
+          # Website sập: mã 2, lần sau thử lại
+          (cd ../infra/compose && docker compose -f wordpress.yml stop wordpress)
+          expect 2; jq -e '.state == "khong-goi-duoc"' rc.json
+          (cd ../infra/compose && docker compose -f wordpress.yml start wordpress)
+          for i in $(seq 1 30); do curl -sf -o /dev/null "$R/" && break; sleep 2; done
+          expect 0
+          echo "- Đối soát WordPress: xóa trang và PDF thì đăng lại; sửa tay thì chỉ báo; trang bản cũ thì cập nhật; website sập thì chờ lần sau" >> "$GITHUB_STEP_SUMMARY"
       - name: Nhật ký WordPress khi lỗi
         if: failure()
         working-directory: infra/compose

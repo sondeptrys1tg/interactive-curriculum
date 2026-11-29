@@ -148,6 +148,7 @@ Mỗi kịch bản viết theo dạng: tác nhân, tình huống, phản ứng m
 | Q9 | Cấu hình | Ai đó sửa tay ruleset trên web | Phát hiện trong 7 ngày, mở issue | Drift check thứ Hai |
 | Q10 | Bảo mật | Ai đó gửi sự kiện giả vào dịch vụ gửi tin | Bị từ chối 401 | Test chữ ký HMAC |
 | Q11 | Đồng bộ | LMS sập đúng lúc phát hành, sau đó có người sửa tay LMS | Không rollback; LMS tự khớp khi sống lại; lệch do sửa tay được sửa trong một chu kỳ kiểm tra | `tests/sync_e2e.py` trong CI: khớp 3 giây sau khi sống lại, đẩy đúng 1 lần ([ADR 0012](adr/0012-dong-bo-va-doi-soat.md)) |
+| Q12 | Đồng bộ | Website WordPress của trường sập lúc phát hành, hoặc có người xóa bài, đưa trang về bản cũ | Thông báo vẫn gửi; trong 3 giờ website có lại bài, PDF, trang đúng bản; sửa tay đúng phiên bản thì báo issue, không ghi đè | Job `publish-e2e` của CI: xóa trang và PDF, sửa tay, trang bản cũ, thùng rác, tắt website ([ADR 0013](adr/0013-doi-soat-wordpress.md)) |
 
 ## 7. Vấn đề xuyên suốt
 
