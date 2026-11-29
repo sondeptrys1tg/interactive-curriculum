@@ -122,12 +122,13 @@ Trên Windows, đặt `PYTHONUTF8=1` trước khi chạy các công cụ trong `
 
 | Workflow | Khi nào chạy | Việc làm |
 |---|---|---|
-| `ci.yml` | Mọi PR, merge vào main | Chỉ chạy phần có thay đổi: web, ai, contract (AI khớp hợp đồng), curriculum (validate, Rego, comment đánh giá tác động), publish-e2e (dựng thử PDF, báo cáo, tin tức, RSS và đăng bài lên một WordPress chạy bằng Docker), delivery (dựng dịch vụ gửi thông báo, chạy test end-to-end). Job `ci-ok` gom kết quả và là check bắt buộc. |
+| `ci.yml` | Mọi PR, merge vào main | Chỉ chạy phần có thay đổi: web, ai, contract (AI khớp hợp đồng), curriculum (validate, Rego, comment đánh giá tác động), publish-e2e (dựng thử PDF, báo cáo, tin tức, RSS và đăng bài lên một WordPress chạy bằng Docker, rồi xóa, sửa tay, tắt website để thử đối soát), delivery (dựng dịch vụ gửi thông báo, chạy test end-to-end). Job `ci-ok` gom kết quả và là check bắt buộc. |
 | `curriculum-requests.yml` | Issue có nhãn `yeu-cau-curriculum` | Biến issue form thành PR `yeu-cau/<n>`, hoặc comment lỗi vào issue. |
 | `curriculum-bundles.yml` | PR sửa `curriculum/bundles/*.json` hoặc `*.xlsx` | Bên ngoài gửi cả một phiên bản bằng JSON (`schema/bundle.schema.json`) hoặc file Excel (`tools/excel.py` chuyển sang JSON, lỗi báo theo sheet và dòng): kiểm tra, dựng PDF và báo cáo so sánh, comment lên PR. |
 | `curriculum-autotag.yml` | Merge vào main có đổi `version` | Gắn tag `<ngành>-<phiên bản>` và gọi publish. |
 | `curriculum-publish.yml` | Tag `<ngành>-<phiên bản>` | Build, ký manifest, deploy Pages, kiểm tra trang sau deploy, GitHub Release, (WordPress), thông báo. Kiểm tra sai thì mở issue sự cố và gọi rollback. Bấm tay chọn `hong-file` để thử. |
 | `curriculum-rollback.yml` | Publish kiểm tra sai, hoặc bấm tay | Deploy lại file đã build của bản tốt gần nhất (hoặc bản chỉ định) sau khi kiểm tra chữ ký và từng file, kiểm tra lại trang, ghi kết quả và thời gian khôi phục vào issue. |
+| `wordpress-reconcile.yml` | Mỗi 3 giờ, bấm tay | So website WordPress với bản phát hành mới nhất của từng ngành: thiếu thì đăng lại, trang bản cũ thì cập nhật, bị sửa tay thì mở issue (ô `fix_drift` để ghi đè). Chưa có secret `WP_*` thì bỏ qua. |
 | `integration.yml` | Merge vào main, 2h sáng mỗi ngày, bấm tay | Ghép web + ai bằng Compose, smoke test, đẩy image lên GHCR, quét Trivy. |
 | `terraform-github.yml` | PR hoặc merge sửa `infra/terraform/github/`, 8h sáng thứ Hai, bấm tay | Plan và comment lên PR; merge thì apply; hằng tuần so cài đặt thật với code, lệch thì mở issue. |
 
