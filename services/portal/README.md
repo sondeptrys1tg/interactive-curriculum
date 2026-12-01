@@ -1,0 +1,101 @@
+# Cổng web phát hành chương trình (services/portal)
+
+Trang web cho người **không biết code, không có tài khoản GitHub**: thư ký khoa, trưởng bộ môn, trưởng khoa.
+Họ đăng nhập bằng email, kéo thả môn giữa các kỳ, sửa đề cương, xem ngay kết quả kiểm tra và tác động,
+rồi gửi duyệt. Người duyệt của khoa bấm **Phát hành**. Phía sau, cổng web làm đúng việc một người dùng GitHub
+sẽ làm: tạo nhánh, mở Pull Request, đợi `ci-ok`, merge. Sau đó các workflow sẵn có (gắn tag, publish,
+thông báo, WordPress, đối soát) chạy như bình thường.
+
+Đây là ý của thầy ở buổi họp 30/11: các bên tự "kéo" hệ thống về để đẩy chương trình của mình, còn DevOps
+chỉ quản trị và giám sát. Quyết định và lý do: [ADR 0014](../../docs/adr/0014-cong-web-cho-nguoi-khong-biet-code.md).
+
+## Đường đi của một thay đổi
+
+```
+Biên tập viên            Cổng web                                  GitHub (hoặc repo cục bộ)
+─────────────            ────────                                  ─────────────────────────
+kéo IT013IU sang kỳ 4 ─► áp thử trên bản sao bằng apply_request.py
+                         kiểm tra bằng validate.py (lỗi mới + gợi ý)
+                         tác động bằng impact.py (môn kéo theo,
+                         sinh viên trực tiếp/gián tiếp, giảng viên)
+bấm "Gửi duyệt"       ─► tạo nhánh cong-web/<số>, commit, mở PR ─► CI chạy, ra ci-ok
+Người duyệt bấm
+"Phát hành"           ─► chỉ khi ci-ok xanh: merge PR           ─► curriculum-autotag gắn <ngành>-<version>
+                                                                    publish: Pages, PDF, email, Teams...
+"Trả lại" / "Rút lại" ─► đóng PR, xóa nhánh, yêu cầu về bản nháp
+```
+
+Cổng web không có luật kiểm tra riêng: dùng chính `curriculum/tools` mà CI dùng, nên thứ gì cổng web cho qua
+thì CI cũng cho qua, và ngược lại.
+
+## Vai trò
+
+| Vai trò | Làm được |
+|---|---|
+| Quản trị (email trong `PORTAL_ADMINS`) | Tạo khoa, duyệt khoa tự đăng ký, gán ngành cho khoa, xem nhật ký mọi khoa |
+| Người duyệt của khoa (`approver`) | Mọi việc của biên tập viên, duyệt và phát hành yêu cầu của **người khác**, thêm/bớt thành viên khoa mình |
+| Biên tập viên của khoa (`editor`) | Đổi kỳ, sửa đề cương, đề xuất phát hành phiên bản mới cho ngành của khoa mình |
+
+- Mỗi khoa chỉ thấy và sửa ngành của mình. Một khoa mới tự đăng ký ở trang **Đăng ký khoa**, quản trị duyệt.
+- Duyệt bốn mắt: người tạo yêu cầu không tự phát hành được (bật `PORTAL_ALLOW_SELF_APPROVE=1` chỉ để demo một mình).
+- Mọi thao tác ghi vào bảng `audit`, commit có dòng `Requested-by:` và `Portal-request:` để truy ngược.
+
+## Chạy thử trên máy (không cần GitHub, không cần Docker)
+
+```bash
+cd services/portal
+python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+git clone ../.. /tmp/portal-repo                   # một bản clone riêng để cổng web merge vào
+PORTAL_REPO=/tmp/portal-repo PORTAL_ADMINS=admin@hcmiu.edu.vn PORTAL_DEV_LOGIN=1 PORTAL_ALLOW_SELF_APPROVE=1 \
+  uvicorn app.main:get_app --factory --port 8090
+```
+
+Mở http://localhost:8090, đăng nhập bằng `admin@hcmiu.edu.vn` (link đăng nhập hiện ngay trên trang vì `PORTAL_DEV_LOGIN=1`).
+Vào **Quản trị**: tạo khoa, gán ngành `cs`, thêm chính mình làm người duyệt. Sau đó vào ngành CS và kéo thả.
+Ở chế độ cục bộ, "CI" là `validate.py` và "merge" là `git merge` vào `main` của bản clone, kèm tag giống `curriculum-autotag.yml`.
+
+Chạy bằng Docker: xem đầu file [compose.yaml](compose.yaml).
+
+Test: `pytest -q` (dựng repo git tạm, đi hết đường: đổi chỗ IT013IU/IT089IU, xem tác động, gửi, tự duyệt bị chặn,
+người khác duyệt, merge, tag; thay đổi sai bị chặn kèm gợi ý; sửa đề cương rồi trả lại; khoa này không sửa được ngành khoa kia).
+
+## Chạy thật với GitHub
+
+```
+PORTAL_REPO_MODE=github
+PORTAL_GITHUB_REPO=sondeptrys1tg/interactive-curriculum
+PORTAL_GITHUB_TOKEN=<fine-grained token>
+```
+
+Token fine-grained chỉ cho repo này, quyền **Contents: Read and write**, **Pull requests: Read and write**,
+**Checks: Read**. Không cần quyền Workflows hay Administration. Nên dùng tài khoản máy (bot) riêng để lịch sử ghi rõ
+"cổng web", còn người yêu cầu thật nằm ở dòng `Requested-by:`.
+
+PR do token này mở **có** chạy CI (khác với `GITHUB_TOKEN` của Actions), nên không cần `workflow_dispatch` như bot issue form.
+Branch ruleset `ci-ok` vẫn áp dụng: cổng web merge qua API, không vượt qua được check.
+
+## Biến môi trường
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `DATABASE_URL` | `sqlite:///portal.db` | Khoa, thành viên, yêu cầu, nhật ký. Production dùng `postgresql+psycopg://...` |
+| `PORTAL_SECRET` | chuỗi thử | Ký cookie phiên. **Bắt buộc** khi chạy thật (`openssl rand -hex 32`): cổng web từ chối khởi động nếu còn giá trị mặc định mà không bật `PORTAL_DEV_LOGIN` |
+| `PUBLIC_URL` | `http://localhost:8090` | Dùng trong link đăng nhập gửi qua email |
+| `PORTAL_ADMINS` | (trống) | Danh sách email quản trị, cách nhau bằng dấu phẩy |
+| `PORTAL_EMAIL_DOMAINS` | (trống = mọi miền) | Chỉ cho đăng nhập bằng email các miền này, ví dụ `hcmiu.edu.vn,hcmut.edu.vn` |
+| `PORTAL_DEV_LOGIN` | `0` | `1`: hiện link đăng nhập ngay trên trang thay vì gửi email. Chỉ để thử |
+| `PORTAL_ALLOW_SELF_APPROVE` | `0` | `1`: cho người tạo tự phát hành. Chỉ để demo một mình |
+| `PORTAL_REPO_MODE` | `local` | `local` hoặc `github` |
+| `PORTAL_REPO` | `/data/repo` | Bản clone repo (chế độ github tự clone nếu chưa có) |
+| `PORTAL_GITHUB_REPO`, `PORTAL_GITHUB_TOKEN` | | Chế độ github |
+| `PORTAL_REQUIRED_CHECK` | `ci-ok` | Check phải xanh mới được merge |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | | Gửi link đăng nhập. Dùng chung secret với publish |
+| `AI_URL` | (trống) | Địa chỉ dịch vụ AI (`services/ai`). Có thì hiện nút "Xem thông báo mẫu sẽ gửi" ở mỗi yêu cầu và trang **Hỏi đáp**. Trống hoặc dịch vụ lỗi thì cổng web vẫn chạy, chỉ thiếu hai phần đó |
+
+## Giới hạn hiện tại
+
+- Chưa nhận file Excel/JSON tải lên (đã có ở nhánh `feature/excel-template`, sẽ nối vào sau khi thống nhất).
+- Chưa thêm/bớt môn khỏi chương trình, chưa sửa danh mục môn (catalog): chỉ đổi kỳ, đổi chỗ, sửa đề cương, phát hành phiên bản.
+- Đăng ký nhận thông báo cho sinh viên, trưởng khoa (buổi họp 30/11) chưa làm, nằm trong kế hoạch.
+- Một tiến trình, khóa git trong bộ nhớ: đủ cho vài khoa cùng sửa. Nhiều máy chủ sau load balancer cần chuyển khóa sang Postgres.

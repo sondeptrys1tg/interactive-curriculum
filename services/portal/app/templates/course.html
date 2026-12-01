@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="/nganh/{{ slug }}">← Về chương trình {{ slug|upper }}</a></p>
+<h1>{{ code }} {{ course.name }} <span class="muted">{{ course.credits }} tín chỉ</span></h1>
+<p class="muted">Trạng thái đề cương: <strong>{{ "chính thức" if info.status == "official" else "bản nháp" }}</strong>{% if info.source %} · {{ info.source }}{% endif %}</p>
+<form method="post" class="card" action="/nganh/{{ slug }}/mon/{{ code }}">
+  {% for key, (label, is_list) in FIELDS.items() %}
+  {% set val = info.get(key) %}
+  <label>{{ label }}{% if is_list %} <span class="muted">(mỗi dòng một mục)</span>{% endif %}
+    <textarea name="{{ key }}" rows="{{ 5 if is_list else 3 }}">{% if is_list and val %}{{ val|join("\n") }}{% elif val %}{{ val }}{% endif %}</textarea>
+  </label>
+  {% endfor %}
+  <label class="check"><input type="checkbox" name="official"> Đây là nội dung chính thức đã được khoa thông qua</label>
+  <button>Thêm vào yêu cầu</button>
+</form>
+{% endblock %}

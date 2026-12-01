@@ -1,0 +1,603 @@
+"""Cổng web tiếng Việt để các khoa tự sửa và phát hành chương trình đào tạo, không cần biết Git hay GitHub.
+
+Luồng: đăng nhập bằng email trường → kéo môn sang kỳ khác hoặc sửa đề cương → xem trước (lỗi, rủi ro,
+ai sẽ nhận tin) → Gửi duyệt (cổng web mở PR, CI chạy) → người duyệt của khoa bấm Phát hành (merge,
+auto-tag, publish, thông báo chạy như cũ). Quản trị nền tảng chỉ tạo khoa, cấp quyền và theo dõi.
+"""
+import secrets
+import smtplib
+from datetime import timedelta
+from email.message import EmailMessage
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from sqlalchemy import and_, select
+from starlette.middleware.sessions import SessionMiddleware
+
+from . import ai, db
+from . import curriculum as cur
+from .config import Config
+from .repo import RepoError, make_repo
+
+HERE = Path(__file__).parent
+STATUS = {"draft": "Đang soạn", "submitted": "Chờ duyệt", "merged": "Đã phát hành", "rejected": "Bị trả lại",
+          "closed": "Đã hủy"}
+ROLES = {"editor": "Soạn thảo", "approver": "Duyệt và phát hành"}
+
+
+def create_app(cfg=None, repo=None, ai_http=None):
+    cfg = cfg or Config()
+    engine = db.make_engine(cfg.database_url)
+    repo = repo or make_repo(cfg)
+    app = FastAPI(title="Cổng chương trình đào tạo", docs_url=None, redoc_url=None)
+    app.add_middleware(SessionMiddleware, secret_key=cfg.secret_key, session_cookie="portal",
+                       same_site="lax", https_only=cfg.public_url.startswith("https"), max_age=8 * 3600)
+    app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+    tpl = Jinja2Templates(directory=HERE / "templates")
+    ai_http = ai_http or ai.client(cfg)
+    tpl.env.globals.update(STATUS=STATUS, ROLES=ROLES, FIELDS=cur.FIELDS, AI_ON=ai_http is not None, CHANNELS=ai.CHANNELS)
+    app.state.cfg, app.state.engine, app.state.repo, app.state.ai = cfg, engine, repo, ai_http
+
+    # ------------------------------------------------------------ tiện ích
+
+    def conn_dep():
+        with engine.begin() as conn:
+            yield conn
+
+    def flash(request, text, kind="ok"):
+        request.session.setdefault("flash", []).append({"text": text, "kind": kind})
+
+    def render(request, name, status=200, **ctx):
+        ctx.update(request=request, me=current(request), flashes=request.session.pop("flash", []))
+        return tpl.TemplateResponse(request, name, ctx, status_code=status)
+
+    def go(url):
+        return RedirectResponse(url, status_code=303)
+
+    def access(conn, email):
+        """Quyền của một người: quản trị nền tảng? vai trò ở từng khoa."""
+        roles = {r.faculty: r.role for r in conn.execute(select(db.memberships).where(db.memberships.c.email == email))}
+        return {"email": email, "admin": email in cfg.admins, "roles": roles}
+
+    def owner(conn, slug):
+        row = conn.execute(select(db.faculty_programs).where(db.faculty_programs.c.program == slug)).first()
+        return row.faculty if row else None
+
+    def require_program(conn, me, slug):
+        fac = owner(conn, slug)
+        if fac is None or not (me["admin"] or fac in me["roles"]):
+            raise HTTPException(403, "Bạn không có quyền với ngành này.")
+        return fac
+
+    def can_approve(me, faculty):
+        return me["admin"] or me["roles"].get(faculty) == "approver"
+
+    def get_request(conn, me, rid):
+        row = conn.execute(select(db.requests).where(db.requests.c.id == rid)).mappings().first()
+        if not row or not (me["admin"] or row["faculty"] in me["roles"]):
+            raise HTTPException(404, "Không tìm thấy yêu cầu.")
+        return dict(row)
+
+    def draft_for(conn, me, slug, create=False):
+        q = select(db.requests).where(and_(db.requests.c.program == slug, db.requests.c.author == me["email"],
+                                           db.requests.c.status == "draft"))
+        row = conn.execute(q).mappings().first()
+        if row or not create:
+            return dict(row) if row else None
+        fac = owner(conn, slug)
+        rid = conn.execute(db.requests.insert().values(faculty=fac, program=slug, author=me["email"], ops=[],
+                                                       status="draft", created_at=db.now(), updated_at=db.now())).inserted_primary_key[0]
+        return dict(conn.execute(select(db.requests).where(db.requests.c.id == rid)).mappings().first())
+
+    def save_ops(conn, req, ops, release="keep"):
+        values = {"ops": ops, "updated_at": db.now()}
+        if release != "keep":
+            values["release"] = release
+        conn.execute(db.requests.update().where(db.requests.c.id == req["id"]).values(**values))
+
+    def try_ops(slug, ops, release=None):
+        """Áp thử để báo lỗi ngay khi người dùng thao tác (môn không có, kỳ không tồn tại...)."""
+        with cur.workspace(repo.data) as data:
+            cur.apply_ops(cfg.tools_dir, data, slug, ops, release)
+
+    def preview(req):
+        return cur.preview(cfg.tools_dir, repo.data, repo.subscribers, req["program"], req["ops"], req.get("release"))
+
+    def current(request: Request):
+        if not hasattr(request.state, "me"):
+            email = request.session.get("email") if "session" in request.scope else None
+            if email:
+                with engine.connect() as conn:
+                    request.state.me = access(conn, email)
+            else:
+                request.state.me = None
+        return request.state.me
+
+    def me_dep(request: Request):
+        me = current(request)
+        if not me:
+            raise HTTPException(401)
+        return me
+
+    @app.exception_handler(HTTPException)
+    async def http_error(request: Request, exc: HTTPException):
+        if exc.status_code == 401:
+            return go(f"/dang-nhap?next={request.url.path}")
+        if request.url.path.startswith("/api/"):
+            return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+        return render(request, "error.html", status=exc.status_code, code=exc.status_code, detail=exc.detail)
+
+    # ------------------------------------------------------------ đăng nhập bằng link qua email
+
+    @app.get("/dang-nhap", response_class=HTMLResponse)
+    def login_page(request: Request, next: str = "/"):
+        return render(request, "login.html", next=next if next.startswith("/") else "/", link=None)
+
+    @app.post("/dang-nhap", response_class=HTMLResponse)
+    def login(request: Request, email: str = Form(...), next: str = Form("/"), conn=Depends(conn_dep)):
+        email = email.strip().lower()
+        if "@" not in email or (cfg.email_domains and email.split("@")[1] not in cfg.email_domains):
+            flash(request, "Hãy dùng email của trường.", "error")
+            return go("/dang-nhap")
+        token = secrets.token_urlsafe(32)
+        conn.execute(db.login_tokens.insert().values(token=token, email=email, used=False,
+                                                     expires_at=db.now() + timedelta(minutes=20)))
+        link = f"{cfg.public_url}/xac-thuc?token={token}&next={next if next.startswith('/') else '/'}"
+        if cfg.dev_login:
+            return render(request, "login.html", next=next, link=link, sent=email)
+        send_mail(cfg, email, "Đăng nhập cổng chương trình đào tạo",
+                  f"Bấm vào link sau để đăng nhập (hết hạn sau 20 phút):\n\n{link}\n\n"
+                  "Nếu bạn không yêu cầu, hãy bỏ qua email này.")
+        return render(request, "login.html", next=next, link=None, sent=email)
+
+    @app.get("/xac-thuc")
+    def verify(request: Request, token: str, next: str = "/", conn=Depends(conn_dep)):
+        row = conn.execute(select(db.login_tokens).where(db.login_tokens.c.token == token)).first()
+        expires = row.expires_at if row else None
+        if expires is not None and expires.tzinfo is None:
+            expires = expires.replace(tzinfo=db.now().tzinfo)
+        if not row or row.used or expires < db.now():
+            flash(request, "Link đăng nhập đã hết hạn hoặc đã dùng. Hãy lấy link mới.", "error")
+            return go("/dang-nhap")
+        conn.execute(db.login_tokens.update().where(db.login_tokens.c.token == token).values(used=True))
+        request.session.clear()
+        request.session["email"] = row.email
+        db.log(conn, row.email, "login")
+        return go(next if next.startswith("/") else "/")
+
+    @app.post("/dang-xuat")
+    def logout(request: Request):
+        request.session.clear()
+        return go("/dang-nhap")
+
+    # ------------------------------------------------------------ trang chủ
+
+    @app.get("/", response_class=HTMLResponse)
+    def home(request: Request, me=Depends(me_dep), conn=Depends(conn_dep)):
+        repo.refresh()
+        facs = conn.execute(select(db.faculties).order_by(db.faculties.c.name)).mappings().all()
+        progs = conn.execute(select(db.faculty_programs)).mappings().all()
+        visible = [dict(f) for f in facs if f["status"] == "active" and (me["admin"] or f["slug"] in me["roles"])]
+        for f in visible:
+            f["programs"] = []
+            for p in sorted(r["program"] for r in progs if r["faculty"] == f["slug"]):
+                try:
+                    prog = cur.program(repo.data, p)
+                    f["programs"].append({"slug": p, "name": prog.get("name", p.upper()), "version": prog["version"]})
+                except cur.OpError:
+                    f["programs"].append({"slug": p, "name": "(không còn trong dữ liệu)", "version": "?"})
+        reqs = conn.execute(select(db.requests).order_by(db.requests.c.updated_at.desc()).limit(200)).mappings().all()
+        mine = [r for r in reqs if r["author"] == me["email"] and r["status"] in ("draft", "submitted")]
+        waiting = [r for r in reqs if r["status"] == "submitted" and can_approve(me, r["faculty"])]
+        own_pending = [f for f in facs if f["status"] == "pending" and f["contact"] == me["email"]]
+        return render(request, "home.html", faculties=visible, mine=mine, waiting=waiting, own_pending=own_pending)
+
+    # ------------------------------------------------------------ khoa tự đăng ký không gian
+
+    @app.get("/dang-ky-khoa", response_class=HTMLResponse)
+    def faculty_signup_page(request: Request, me=Depends(me_dep)):
+        return render(request, "signup.html")
+
+    @app.post("/dang-ky-khoa")
+    def faculty_signup(request: Request, slug: str = Form(...), name: str = Form(...), note: str = Form(""),
+                       me=Depends(me_dep), conn=Depends(conn_dep)):
+        slug = "".join(ch for ch in slug.lower() if ch.isalnum() or ch == "-")[:40]
+        if not slug or conn.execute(select(db.faculties).where(db.faculties.c.slug == slug)).first():
+            flash(request, "Mã khoa trống hoặc đã có người dùng. Chọn mã khác.", "error")
+            return go("/dang-ky-khoa")
+        conn.execute(db.faculties.insert().values(slug=slug, name=name.strip(), status="pending", contact=me["email"],
+                                                  note=note.strip(), created_at=db.now()))
+        db.log(conn, me["email"], "faculty-signup", f"{slug}: {name}", slug)
+        flash(request, "Đã gửi đăng ký. Quản trị nền tảng sẽ duyệt và gán ngành cho khoa.")
+        return go("/")
+
+    # ------------------------------------------------------------ bảng chương trình (kéo thả)
+
+    @app.get("/nganh/{slug}", response_class=HTMLResponse)
+    def program_page(request: Request, slug: str, me=Depends(me_dep), conn=Depends(conn_dep)):
+        fac = require_program(conn, me, slug)
+        repo.refresh()
+        req = draft_for(conn, me, slug)
+        if req and (req["ops"] or req.get("release")):
+            pv = preview(req)
+            board = pv["board"] if pv["applied"] else cur.board(repo.data, slug)
+        else:
+            pv, board = None, cur.board(repo.data, slug)
+        open_reqs = conn.execute(select(db.requests).where(and_(db.requests.c.program == slug,
+                                                                db.requests.c.status == "submitted"))).mappings().all()
+        return render(request, "program.html", slug=slug, faculty=fac, board=board, req=req, pv=pv, open_reqs=open_reqs)
+
+    @app.post("/nganh/{slug}/chuyen")
+    def move(request: Request, slug: str, course: str = Form(...), term: int = Form(...), swap: str = Form(""),
+             me=Depends(me_dep), conn=Depends(conn_dep)):
+        require_program(conn, me, slug)
+        req = draft_for(conn, me, slug, create=True)
+        op = {"type": "move", "course": course.strip().upper(), "term": term}
+        if swap.strip():
+            op["swap"] = swap.strip().upper()
+        ops = req["ops"] + [op]
+        try:
+            try_ops(slug, ops, req.get("release"))
+        except cur.OpError as e:
+            flash(request, f"Chưa chuyển được: {e}", "error")
+            return go(f"/nganh/{slug}")
+        save_ops(conn, req, ops)
+        db.log(conn, me["email"], "edit", f"#{req['id']} chuyển {op['course']} sang kỳ {term}", req["faculty"])
+        return go(f"/nganh/{slug}")
+
+    @app.get("/nganh/{slug}/mon/{code}", response_class=HTMLResponse)
+    def course_page(request: Request, slug: str, code: str, me=Depends(me_dep), conn=Depends(conn_dep)):
+        require_program(conn, me, slug)
+        req = draft_for(conn, me, slug)
+        with cur.workspace(repo.data) as data:
+            if req:
+                try:
+                    cur.apply_ops(cfg.tools_dir, data, slug, req["ops"])
+                except cur.OpError:
+                    pass
+            cat = cur.catalog(data)
+            if code not in cat:
+                raise HTTPException(404, f"Không có môn {code}.")
+            info = cur.details(data, code)
+        return render(request, "course.html", slug=slug, code=code, course=cat[code], info=info)
+
+    @app.post("/nganh/{slug}/mon/{code}")
+    async def course_save(request: Request, slug: str, code: str, me=Depends(me_dep), conn=Depends(conn_dep)):
+        require_program(conn, me, slug)
+        form = await request.form()
+        req = draft_for(conn, me, slug, create=True)
+        with cur.workspace(repo.data) as data:
+            try:
+                cur.apply_ops(cfg.tools_dir, data, slug, req["ops"])
+            except cur.OpError:
+                pass
+            current = cur.details(data, code)
+        ops = list(req["ops"])
+        changed = 0
+        for key, (_, is_list) in cur.FIELDS.items():
+            raw = str(form.get(key, ""))
+            value = [x.strip() for x in raw.splitlines() if x.strip()] if is_list else " ".join(raw.split())
+            old = current.get(key) or ([] if is_list else "")
+            if value == old or not value:
+                continue
+            ops = [o for o in ops if not (o["type"] == "edit" and o["course"] == code and o["field"] == key)]
+            ops.append({"type": "edit", "course": code, "field": key, "value": value, "official": form.get("official") == "on"})
+            changed += 1
+        if not changed:
+            flash(request, "Không có mục nào thay đổi.")
+            return go(f"/nganh/{slug}/mon/{code}")
+        try:
+            try_ops(slug, ops, req.get("release"))
+        except cur.OpError as e:
+            flash(request, f"Chưa lưu được: {e}", "error")
+            return go(f"/nganh/{slug}/mon/{code}")
+        save_ops(conn, req, ops)
+        db.log(conn, me["email"], "edit", f"#{req['id']} sửa đề cương {code} ({changed} mục)", req["faculty"])
+        flash(request, f"Đã thêm {changed} mục sửa của {code} vào yêu cầu #{req['id']}.")
+        return go(f"/yeu-cau/{req['id']}")
+
+    # ------------------------------------------------------------ yêu cầu: xem trước, gửi duyệt, phát hành
+
+    @app.get("/yeu-cau", response_class=HTMLResponse)
+    def request_list(request: Request, me=Depends(me_dep), conn=Depends(conn_dep)):
+        rows = conn.execute(select(db.requests).order_by(db.requests.c.id.desc()).limit(300)).mappings().all()
+        rows = [r for r in rows if me["admin"] or r["faculty"] in me["roles"]]
+        return render(request, "requests.html", rows=rows)
+
+    @app.get("/yeu-cau/{rid}", response_class=HTMLResponse)
+    def request_page(request: Request, rid: int, me=Depends(me_dep), conn=Depends(conn_dep)):
+        req = get_request(conn, me, rid)
+        repo.refresh()
+        pv = preview(req) if req["status"] in ("draft", "submitted") else None
+        st = None
+        if req["status"] == "submitted" and req["ref"]:
+            try:
+                st = repo.status(req)
+            except RepoError as e:
+                st = {"ci": "unknown", "error": str(e)}
+        prog = cur.program(repo.data, req["program"])
+        approve_ok = can_approve(me, req["faculty"]) and (req["author"] != me["email"] or cfg.allow_self_approve)
+        history = conn.execute(select(db.audit).where(db.audit.c.detail.like(f"#{rid} %")).order_by(db.audit.c.id)).mappings().all()
+        return render(request, "request.html", req=req, pv=pv, st=st, current=str(prog["version"]),
+                      suggested=cur.next_version(prog["version"]), approve_ok=approve_ok, history=history)
+
+    @app.get("/yeu-cau/{rid}/thong-bao", response_class=HTMLResponse)
+    def request_messages(request: Request, rid: int, kenh: str = "zalo", me=Depends(me_dep), conn=Depends(conn_dep)):
+        """Thông báo mẫu AI viết cho từng kiểu người nhận, để người duyệt đọc trước khi phát hành."""
+        req = get_request(conn, me, rid)
+        channel = kenh if kenh in ai.CHANNELS else "zalo"
+        repo.refresh()
+        pv = preview(req)
+        prog = cur.program(repo.data, req["program"])
+        version = (req.get("release") or {}).get("version") or cur.next_version(prog["version"])
+        error, items = "", []
+        if not pv["applied"]:
+            error = pv["error"]
+        else:
+            try:
+                items = ai.samples(app.state.ai, prog["program"], prog.get("name", ""), version, str(prog["version"]), pv, channel)
+            except ai.AIError as e:
+                error = str(e)
+        return render(request, "messages.html", req=req, channel=channel, items=items, error=error, version=version,
+                      released=bool(req.get("release")))
+
+    @app.get("/hoi-dap", response_class=HTMLResponse)
+    def qa_page(request: Request, me=Depends(me_dep)):
+        return render(request, "ask.html", q="", program="", result=None, error="")
+
+    @app.post("/hoi-dap", response_class=HTMLResponse)
+    def qa_ask(request: Request, q: str = Form(...), program: str = Form(""), me=Depends(me_dep)):
+        result, error = None, ""
+        try:
+            result = ai.ask(app.state.ai, q.strip()[:500], program or None)
+        except ai.AIError as e:
+            error = str(e)
+        return render(request, "ask.html", q=q, program=program, result=result, error=error)
+
+    @app.post("/yeu-cau/{rid}/bo/{index}")
+    def drop_op(request: Request, rid: int, index: int, me=Depends(me_dep), conn=Depends(conn_dep)):
+        req = get_request(conn, me, rid)
+        if req["status"] != "draft" or req["author"] != me["email"]:
+            raise HTTPException(403, "Chỉ người soạn sửa được yêu cầu đang soạn.")
+        ops = [o for i, o in enumerate(req["ops"]) if i != index]
+        save_ops(conn, req, ops)
+        return go(f"/yeu-cau/{rid}")
+
+    @app.post("/yeu-cau/{rid}/phat-hanh")
+    def set_release(request: Request, rid: int, enabled: str = Form(""), version: str = Form(""),
+                    me=Depends(me_dep), conn=Depends(conn_dep)):
+        req = get_request(conn, me, rid)
+        if req["status"] != "draft" or req["author"] != me["email"]:
+            raise HTTPException(403, "Chỉ người soạn sửa được yêu cầu đang soạn.")
+        release = None
+        if enabled == "on":
+            version = version.strip() or cur.next_version(cur.program(repo.data, req["program"])["version"])
+            if f"{req['program']}-{version}" in repo.tags():
+                flash(request, f"Phiên bản {version} đã phát hành trước đây. Chọn số lớn hơn.", "error")
+                return go(f"/yeu-cau/{rid}")
+            release = {"version": version}
+            try:
+                try_ops(req["program"], req["ops"], release)
+            except cur.OpError as e:
+                flash(request, str(e), "error")
+                return go(f"/yeu-cau/{rid}")
+        save_ops(conn, req, req["ops"], release)
+        return go(f"/yeu-cau/{rid}")
+
+    @app.post("/yeu-cau/{rid}/gui")
+    def submit(request: Request, rid: int, reason: str = Form(""), me=Depends(me_dep), conn=Depends(conn_dep)):
+        req = get_request(conn, me, rid)
+        if req["status"] != "draft" or req["author"] != me["email"]:
+            raise HTTPException(403, "Chỉ người soạn gửi được yêu cầu của mình.")
+        repo.refresh()
+        pv = preview(req)
+        if not pv["ok"]:
+            flash(request, "Yêu cầu còn lỗi hoặc chưa có thay đổi nào, chưa gửi duyệt được.", "error")
+            return go(f"/yeu-cau/{rid}")
+        req["reason"] = reason.strip()
+        title = title_of(req, pv)
+        body = body_of(req, pv)
+        files = cur.files_after(cfg.tools_dir, repo.data, req["program"], req["ops"], req.get("release"))
+        try:
+            ref, url = repo.propose(req, title, body, files)
+        except RepoError as e:
+            flash(request, f"Không gửi được: {e}", "error")
+            return go(f"/yeu-cau/{rid}")
+        conn.execute(db.requests.update().where(db.requests.c.id == rid).values(
+            status="submitted", ref=ref, url=url, reason=req["reason"], updated_at=db.now()))
+        db.log(conn, me["email"], "submit", f"#{rid} gửi duyệt: {title}", req["faculty"])
+        flash(request, "Đã gửi duyệt. Hệ thống đang kiểm tra tự động; người duyệt của khoa sẽ thấy yêu cầu này.")
+        return go(f"/yeu-cau/{rid}")
+
+    @app.post("/yeu-cau/{rid}/duyet")
+    def approve(request: Request, rid: int, me=Depends(me_dep), conn=Depends(conn_dep)):
+        req = get_request(conn, me, rid)
+        if req["status"] != "submitted":
+            raise HTTPException(409, "Yêu cầu không ở trạng thái chờ duyệt.")
+        if not can_approve(me, req["faculty"]):
+            raise HTTPException(403, "Bạn không có quyền duyệt của khoa này.")
+        if req["author"] == me["email"] and not cfg.allow_self_approve:
+            raise HTTPException(403, "Người soạn không tự duyệt yêu cầu của mình. Nhờ một người duyệt khác trong khoa.")
+        pv = preview(req)
+        try:
+            result = repo.merge(req, title_of(req, pv) if pv["applied"] else f"Yêu cầu #{rid}")
+        except RepoError as e:
+            flash(request, f"Chưa phát hành được: {e}", "error")
+            return go(f"/yeu-cau/{rid}")
+        conn.execute(db.requests.update().where(db.requests.c.id == rid).values(
+            status="merged", reviewer=me["email"], updated_at=db.now()))
+        tags = ", ".join(result.get("tags", []))
+        db.log(conn, me["email"], "approve", f"#{rid} duyệt và phát hành" + (f" (tag {tags})" if tags else ""), req["faculty"])
+        flash(request, "Đã duyệt. Hệ thống đang phát hành: trang web, PDF, website các khoa và thông báo sẽ cập nhật trong vài phút."
+              if req.get("release") else "Đã duyệt và đưa vào dữ liệu chính. Thay đổi sẽ lên website ở lần phát hành tới.")
+        return go(f"/yeu-cau/{rid}")
+
+    @app.post("/yeu-cau/{rid}/tra-lai")
+    def reject(request: Request, rid: int, note: str = Form(""), me=Depends(me_dep), conn=Depends(conn_dep)):
+        req = get_request(conn, me, rid)
+        withdraw = req["author"] == me["email"]
+        if req["status"] != "submitted" or not (withdraw or can_approve(me, req["faculty"])):
+            raise HTTPException(403, "Không thể trả lại yêu cầu này.")
+        try:
+            repo.close(req)
+        except RepoError as e:
+            flash(request, f"Không đóng được PR: {e}", "error")
+        # Trả về trạng thái đang soạn để người soạn sửa tiếp, giữ nguyên các thao tác.
+        values = {"status": "draft", "ref": None, "url": None, "updated_at": db.now()}
+        if not withdraw:
+            values.update(reviewer=me["email"], review_note=note.strip())
+        existing = draft_for(conn, {"email": req["author"]}, req["program"])
+        if existing:  # người soạn đã có bản nháp khác cho ngành này
+            values["status"] = "rejected"
+        conn.execute(db.requests.update().where(db.requests.c.id == rid).values(**values))
+        db.log(conn, me["email"], "withdraw" if withdraw else "reject", f"#{rid} " + ("rút lại" if withdraw else f"trả lại: {note}"),
+               req["faculty"])
+        return go(f"/yeu-cau/{rid}")
+
+    @app.post("/yeu-cau/{rid}/huy")
+    def cancel(request: Request, rid: int, me=Depends(me_dep), conn=Depends(conn_dep)):
+        req = get_request(conn, me, rid)
+        if req["status"] != "draft" or req["author"] != me["email"]:
+            raise HTTPException(403, "Chỉ hủy được yêu cầu đang soạn của mình.")
+        conn.execute(db.requests.update().where(db.requests.c.id == rid).values(status="closed", updated_at=db.now()))
+        return go(f"/nganh/{req['program']}")
+
+    # ------------------------------------------------------------ thành viên khoa (người duyệt của khoa tự quản lý)
+
+    @app.get("/khoa/{slug}", response_class=HTMLResponse)
+    def faculty_page(request: Request, slug: str, me=Depends(me_dep), conn=Depends(conn_dep)):
+        if not (me["admin"] or slug in me["roles"]):
+            raise HTTPException(403, "Bạn không thuộc khoa này.")
+        fac = conn.execute(select(db.faculties).where(db.faculties.c.slug == slug)).mappings().first()
+        if not fac:
+            raise HTTPException(404, "Không có khoa này.")
+        members = conn.execute(select(db.memberships).where(db.memberships.c.faculty == slug)).mappings().all()
+        progs = [r.program for r in conn.execute(select(db.faculty_programs).where(db.faculty_programs.c.faculty == slug))]
+        log = conn.execute(select(db.audit).where(db.audit.c.faculty == slug).order_by(db.audit.c.id.desc()).limit(50)).mappings().all()
+        return render(request, "faculty.html", fac=fac, members=members, programs=progs, log=log,
+                      manage=can_approve(me, slug))
+
+    @app.post("/khoa/{slug}/thanh-vien")
+    def add_member(request: Request, slug: str, email: str = Form(...), role: str = Form("editor"), remove: str = Form(""),
+                   me=Depends(me_dep), conn=Depends(conn_dep)):
+        if not can_approve(me, slug):
+            raise HTTPException(403, "Chỉ người duyệt của khoa hoặc quản trị được cấp quyền.")
+        email = email.strip().lower()
+        conn.execute(db.memberships.delete().where(and_(db.memberships.c.faculty == slug, db.memberships.c.email == email)))
+        if remove:
+            db.log(conn, me["email"], "member-remove", email, slug)
+        else:
+            if role not in ROLES:
+                raise HTTPException(400, "Vai trò không hợp lệ.")
+            conn.execute(db.memberships.insert().values(faculty=slug, email=email, role=role))
+            db.log(conn, me["email"], "member-add", f"{email}: {ROLES[role]}", slug)
+        return go("/admin" if request.headers.get("referer", "").endswith("/admin") else f"/khoa/{slug}")
+
+    # ------------------------------------------------------------ quản trị nền tảng
+
+    def admin_dep(me=Depends(me_dep)):
+        if not me["admin"]:
+            raise HTTPException(403, "Chỉ quản trị nền tảng.")
+        return me
+
+    @app.get("/admin", response_class=HTMLResponse)
+    def admin_page(request: Request, me=Depends(admin_dep), conn=Depends(conn_dep)):
+        facs = conn.execute(select(db.faculties).order_by(db.faculties.c.status.desc(), db.faculties.c.name)).mappings().all()
+        assigned = {r.program: r.faculty for r in conn.execute(select(db.faculty_programs))}
+        members = conn.execute(select(db.memberships)).mappings().all()
+        reqs = conn.execute(select(db.requests).order_by(db.requests.c.id.desc()).limit(30)).mappings().all()
+        log = conn.execute(select(db.audit).order_by(db.audit.c.id.desc()).limit(50)).mappings().all()
+        counts = {s: sum(1 for r in reqs if r["status"] == s) for s in STATUS}
+        return render(request, "admin.html", facs=facs, assigned=assigned, all_programs=cur.programs(repo.data),
+                      members=members, reqs=reqs, log=log, counts=counts, mode=repo.mode)
+
+    @app.post("/admin/khoa")
+    def admin_faculty(request: Request, slug: str = Form(...), name: str = Form(""), action: str = Form("create"),
+                      program: str = Form(""), me=Depends(admin_dep), conn=Depends(conn_dep)):
+        slug = slug.strip().lower()
+        exists = conn.execute(select(db.faculties).where(db.faculties.c.slug == slug)).first()
+        if action == "create":
+            if exists:
+                flash(request, "Mã khoa đã có.", "error")
+            else:
+                conn.execute(db.faculties.insert().values(slug=slug, name=name.strip() or slug.upper(), status="active",
+                                                          contact=me["email"], created_at=db.now()))
+                db.log(conn, me["email"], "faculty-create", name, slug)
+        elif action == "approve" and exists:
+            conn.execute(db.faculties.update().where(db.faculties.c.slug == slug).values(status="active"))
+            contact = exists.contact
+            if contact and not conn.execute(select(db.memberships).where(and_(db.memberships.c.faculty == slug,
+                                                                               db.memberships.c.email == contact))).first():
+                conn.execute(db.memberships.insert().values(faculty=slug, email=contact, role="approver"))
+            db.log(conn, me["email"], "faculty-approve", f"người đăng ký {contact} thành người duyệt", slug)
+        elif action == "assign" and exists and program:
+            conn.execute(db.faculty_programs.delete().where(db.faculty_programs.c.program == program))
+            conn.execute(db.faculty_programs.insert().values(program=program, faculty=slug))
+            db.log(conn, me["email"], "program-assign", program, slug)
+        return go("/admin")
+
+    # ------------------------------------------------------------ máy đọc
+
+    @app.get("/healthz")
+    def healthz():
+        with engine.connect() as conn:
+            conn.execute(select(1))
+        return {"status": "ok", "repo": repo.mode, "data": repo.data.exists()}
+
+    @app.get("/api/yeu-cau/{rid}/xem-truoc")
+    def api_preview(rid: int, me=Depends(me_dep), conn=Depends(conn_dep)):
+        req = get_request(conn, me, rid)
+        pv = preview(req)
+        pv.pop("board", None)
+        return pv
+
+    return app
+
+
+def title_of(req, pv):
+    prog = req["program"].upper()
+    if req.get("release"):
+        return f"[Cổng web] Phát hành {prog} {req['release']['version']}"
+    n = len(req["ops"])
+    return f"[Cổng web] {prog}: {pv['lines'][0]}" if n == 1 and pv["lines"] else f"[Cổng web] {prog}: {n} thay đổi"
+
+
+def body_of(req, pv):
+    lines = [f"- {line}" for line in pv["lines"]]
+    rep = pv.get("impact", {})
+    st = rep.get("students", {"direct": [], "indirect": []})
+    out = ["**Thay đổi**", "", *lines, "",
+           f"Rủi ro: **{rep.get('risk', '?')}**" + (f" ({'; '.join(rep.get('reasons', []))})" if rep.get("reasons") else ""),
+           (f"Sinh viên bị ảnh hưởng: {len(st['direct'])} trực tiếp, {len(st['indirect'])} gián tiếp. "
+           f"Giảng viên liên quan: {len(pv.get('teachers', []))}.")]
+    if req.get("reason"):
+        out += ["", f"Lý do: {req['reason']}"]
+    return "\n".join(out)
+
+
+def send_mail(cfg, to, subject, text):
+    if not cfg.smtp_host:
+        raise HTTPException(503, "Chưa cấu hình gửi email (SMTP_HOST). Liên hệ quản trị.")
+    msg = EmailMessage()
+    msg["From"], msg["To"], msg["Subject"] = cfg.mail_from, to, subject
+    msg.set_content(text)
+    with smtplib.SMTP(cfg.smtp_host, cfg.smtp_port, timeout=20) as s:
+        if cfg.smtp_starttls:
+            s.starttls()
+        if cfg.smtp_user:
+            s.login(cfg.smtp_user, cfg.smtp_password)
+        s.send_message(msg)
+
+
+app = None
+
+
+def get_app():
+    """Cho uvicorn --factory: uvicorn app.main:get_app --factory"""
+    cfg = Config()
+    if cfg.secret_key == "dev-only-secret-change-me" and (cfg.repo_mode == "github" or not cfg.dev_login):
+        raise SystemExit("Đặt PORTAL_SECRET (chuỗi ngẫu nhiên dài) trước khi chạy thật, ví dụ: openssl rand -hex 32")
+    return create_app(cfg)

@@ -39,9 +39,10 @@ Chi tiết kiến trúc (sơ đồ C4, luồng chạy, triển khai, thuộc tí
 | Phần | Người phụ trách | Thư mục | Hiện trạng | Đọc trước |
 |---|---|---|---|---|
 | Web (frontend + backend) | Dev | `apps/web/` | Khung mẫu Node.js, chờ app thật | [apps/web/README.md](apps/web/README.md) |
-| Dịch vụ AI | AI | `services/ai/` | Khung mẫu FastAPI, chờ mô hình thật | [services/ai/README.md](services/ai/README.md) |
+| Dịch vụ AI | AI | `services/ai/` | Viết thông báo theo người nhận/kênh và hỏi đáp chương trình bằng Claude, có câu mẫu dự phòng ([ADR 0015](docs/adr/0015-ai-chi-viet-chu.md)). Nhận xét kế hoạch học vẫn là khung mẫu chờ mô hình thật | [services/ai/README.md](services/ai/README.md) |
 | Hợp đồng API web ↔ AI | Dev + AI | `contracts/ai-api.yaml` | Bản nháp, cần Dev và AI cùng chốt | Mục "Hợp đồng API" bên dưới |
 | Curriculum-as-Code | DevOps | `curriculum/` | Chạy thật: dữ liệu, luật kiểm tra, công cụ phát hành | [curriculum/README.md](curriculum/README.md) |
+| Cổng web phát hành | DevOps | `services/portal/` | Cho người không biết code, không cần GitHub: đăng nhập bằng email, kéo thả đổi kỳ, sửa đề cương, xem trước kiểm tra và tác động, duyệt bốn mắt theo khoa, phát hành bằng PR + `ci-ok` ([ADR 0014](docs/adr/0014-cong-web-cho-nguoi-khong-biet-code.md)). Chạy thử được, chưa deploy | [services/portal/README.md](services/portal/README.md) |
 | Dịch vụ gửi thông báo | DevOps | `services/delivery/` | Chạy bằng Compose, test end-to-end trong CI. Publish gọi tới khi có biến `DELIVERY_URL`; chưa đặt biến này thì gửi thẳng bằng `notify.py`. Worker `sync` đồng bộ LMS và kiểm tra Pages theo kiểu đối soát (ADR 0012) | [services/delivery/README.md](services/delivery/README.md) |
 | Cấu hình repo GitHub | DevOps | `infra/terraform/github/` | Ruleset, Pages, environment, quyền Actions dưới dạng Terraform. Plan trên PR, apply khi merge, kiểm tra drift mỗi thứ Hai | [infra/terraform/github/README.md](infra/terraform/github/README.md) |
 | Ghép hệ thống, CI/CD | DevOps | `infra/compose/`, `scripts/`, `.github/` | Chạy thật | [docs/pipeline.md](docs/pipeline.md) |
@@ -106,6 +107,7 @@ cd apps/web && npm ci && npm test
 cd services/ai && pip install -r requirements-dev.txt && pytest
 cd curriculum && pip install -r requirements.txt && python tools/validate.py --data data
 cd services/delivery && docker compose -f compose.yaml -f compose.test.yaml up -d --build --wait && python tests/e2e.py
+cd services/portal && pip install -r requirements-dev.txt && pytest
 
 # Ghép web + AI (cần Docker) và kiểm tra nhanh
 docker compose -f infra/compose/docker-compose.yml up --build --wait -d
@@ -122,7 +124,7 @@ Trên Windows, đặt `PYTHONUTF8=1` trước khi chạy các công cụ trong `
 
 | Workflow | Khi nào chạy | Việc làm |
 |---|---|---|
-| `ci.yml` | Mọi PR, merge vào main | Chỉ chạy phần có thay đổi: web, ai, contract (AI khớp hợp đồng), curriculum (validate, Rego, comment đánh giá tác động), publish-e2e (dựng thử PDF, báo cáo, tin tức, RSS và đăng bài lên một WordPress chạy bằng Docker, rồi xóa, sửa tay, tắt website để thử đối soát), delivery (dựng dịch vụ gửi thông báo, chạy test end-to-end). Job `ci-ok` gom kết quả và là check bắt buộc. |
+| `ci.yml` | Mọi PR, merge vào main | Chỉ chạy phần có thay đổi: web, ai, contract (AI khớp hợp đồng), curriculum (validate, Rego, comment đánh giá tác động), publish-e2e (dựng thử PDF, báo cáo, tin tức, RSS và đăng bài lên một WordPress chạy bằng Docker, rồi xóa, sửa tay, tắt website để thử đối soát), delivery (dựng dịch vụ gửi thông báo, chạy test end-to-end), portal (test cổng web trên repo git tạm và với API GitHub giả). Job `ci-ok` gom kết quả và là check bắt buộc. |
 | `curriculum-requests.yml` | Issue có nhãn `yeu-cau-curriculum` | Biến issue form thành PR `yeu-cau/<n>`, hoặc comment lỗi vào issue. |
 | `curriculum-bundles.yml` | PR sửa `curriculum/bundles/*.json` hoặc `*.xlsx` | Bên ngoài gửi cả một phiên bản bằng JSON (`schema/bundle.schema.json`) hoặc file Excel (`tools/excel.py` chuyển sang JSON, lỗi báo theo sheet và dòng): kiểm tra, dựng PDF và báo cáo so sánh, comment lên PR. |
 | `curriculum-autotag.yml` | Merge vào main có đổi `version` | Gắn tag `<ngành>-<phiên bản>` và gọi publish. |

@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{% if code == 403 %}Không có quyền{% elif code == 404 %}Không tìm thấy{% else %}Có lỗi{% endif %}</h1>
+<p>{{ detail }}</p>
+<p><a href="/">Về trang chủ</a></p>
+{% endblock %}

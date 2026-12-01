@@ -1,0 +1,49 @@
+# Đánh giá AI với Claude thật. Chỉ chạy tay (tốn vài cent mỗi lần).
+# Cần secret ANTHROPIC_API_KEY. Kết quả: bảng đạt/trượt trong Summary và file eval.json.
+name: AI eval
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Mô hình
+        default: claude-opus-5-5
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: services/ai
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/ai/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Dữ liệu chương trình của main
+        run: python ../../curriculum/tools/export.py --data ../../curriculum/data --out "$RUNNER_TEMP/site"
+      - name: Chạy bộ ca
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AI_MODEL: ${{ inputs.model }}
+          AI_MAX_USD_PER_DAY: "2"
+          CURRICULUM_DIR: ${{ runner.temp }}/site
+        run: |
+          set +e
+          python evals/run_eval.py --out "$RUNNER_TEMP/eval.json" | tee "$RUNNER_TEMP/eval.txt"
+          code=${PIPESTATUS[0]}
+          { echo "### AI eval"; echo '```'; cat "$RUNNER_TEMP/eval.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ai-eval
+          path: ${{ runner.temp }}/eval.json
+          if-no-files-found: ignore

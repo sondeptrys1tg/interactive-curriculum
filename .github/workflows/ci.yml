@@ -30,6 +30,7 @@ jobs:
       contract: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.contract }}
       curriculum: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.curriculum }}
       delivery: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.delivery }}
+      portal: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.portal }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
@@ -45,6 +46,8 @@ jobs:
             ai:
               - *shared
               - services/ai/**
+              - curriculum/data/**
+              - curriculum/tools/export.py
             contract:
               - *shared
               - contracts/**
@@ -65,6 +68,15 @@ jobs:
               - curriculum/tools/send_notifications.sh
               - curriculum/subscribers.yaml
               - infra/ansible/**
+            portal:
+              - *shared
+              - services/portal/**
+              - curriculum/tools/apply_request.py
+              - curriculum/tools/validate.py
+              - curriculum/tools/impact.py
+              - curriculum/tools/diff.py
+              - curriculum/schema/**
+              - curriculum/data/**
 
   web:
     needs: changes
@@ -122,7 +134,11 @@ jobs:
             services/ai/requirements*.txt
             scripts/requirements.txt
       - run: pip install -r services/ai/requirements-dev.txt -r scripts/requirements.txt
+      - name: Dữ liệu chương trình cho /v1/curriculum/ask (như bản trên Pages)
+        run: python curriculum/tools/export.py --data curriculum/data --out "$RUNNER_TEMP/site"
       - run: python scripts/check_contract.py
+        env:
+          CURRICULUM_DIR: ${{ runner.temp }}/site
 
   curriculum:
     needs: changes
@@ -465,9 +481,30 @@ jobs:
             cd /opt/delivery && sudo docker compose -f compose.yaml -f compose.prod.yaml down -v || true
           fi
 
+  # Cổng web cho người không biết code: test đường đi đầy đủ (kéo thả, kiểm tra, duyệt, merge, tag) trên repo git tạm.
+  portal:
+    needs: changes
+    if: needs.changes.outputs.portal == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/portal
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/portal/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: pytest -q
+      - name: Docker build (context là thư mục gốc repo)
+        run: docker build -f Dockerfile -t ic-portal:ci ../..
+
   ci-ok:
     if: always()
-    needs: [changes, web, ai, contract, curriculum, publish-e2e, delivery]
+    needs: [changes, web, ai, contract, curriculum, publish-e2e, delivery, portal]
     runs-on: ubuntu-latest
     steps:
       - name: Tổng hợp kết quả

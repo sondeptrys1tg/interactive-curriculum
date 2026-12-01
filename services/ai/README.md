@@ -35,7 +35,7 @@ Job `contract` chạy `python scripts/check_contract.py` từ thư mục gốc. 
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `MODEL_VERSION` | `placeholder-0` | Phiên bản mô hình, hiện trong `/health` và response |
+| `MODEL_VERSION` | `placeholder-0` | Phiên bản mô hình nhận xét kế hoạch, hiện trong `/health` và response |
 
 ## Chạy ở máy
 
@@ -64,13 +64,44 @@ bash scripts/smoke-test.sh
 docker compose -f infra/compose/docker-compose.yml down
 ```
 
+## Thông báo và hỏi đáp bằng Claude (đã chạy)
+
+Hai endpoint dùng Claude, phục vụ cổng web và kênh thông báo. Phần nhận xét kế hoạch (`/v1/plan/review`) vẫn để người làm AI thay.
+
+| Endpoint | Việc | Không có AI thì |
+|---|---|---|
+| `POST /v1/change/message` | Viết thông báo thay đổi cho **một người nhận** (sinh viên trực tiếp/gián tiếp, giảng viên, trưởng khoa) trên **một kênh** (email, Zalo, Messenger, Discord, Telegram, Teams), đúng giọng và độ dài của kênh | Câu mẫu |
+| `POST /v1/curriculum/ask` | Hỏi đáp về chương trình **đã phát hành** (đọc `catalog.json`, `<ngành>.json` trên Pages) | Tra cứu theo mã môn có trong câu hỏi |
+
+Nguyên tắc:
+
+- **AI không sửa, không phát hành.** Nó chỉ viết chữ từ dữ liệu đã có; chương trình vẫn đi qua luật kiểm tra, PR và người duyệt.
+- **Bộ kiểm chống bịa.** Bản AI bị loại (dùng câu mẫu, lý do ghi trong `notes`) nếu nhắc mã môn, phiên bản hay đường link không có trong đầu vào, thiếu phiên bản mới, hoặc dài quá giới hạn kênh. Hỏi đáp nhắc mã môn không có trong danh mục cũng bị loại.
+- **Luôn trả lời được.** Không có khóa, hết trần chi phí, Claude lỗi hay từ chối: dùng câu mẫu, `source: "template"`.
+- **Trần chi phí mỗi ngày** (`AI_MAX_USD_PER_DAY`, mặc định 1 USD), ước tính từ token thật; `/health` cho biết số lần gọi và tiền đã dùng hôm nay.
+- Phần quy tắc và dữ liệu chương trình nằm đầu prompt và được đánh dấu cache, nên hỏi nhiều câu liền nhau về cùng ngành rẻ hơn.
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `AI_PROVIDER` | `anthropic` nếu có `ANTHROPIC_API_KEY`, không thì `off` | `anthropic` (Claude API), `bedrock` (Amazon Bedrock, dùng quyền IAM của máy), `off` |
+| `ANTHROPIC_API_KEY` | | Khóa Claude API (secret, không commit) |
+| `AWS_REGION` | `us-east-1` | Khi `AI_PROVIDER=bedrock` |
+| `AI_MODEL` | `claude-opus-5-5` | Mô hình |
+| `AI_MAX_USD_PER_DAY` | `1` | Trần chi phí ước tính mỗi ngày |
+| `CURRICULUM_URL` | trang Pages của repo | Nơi đọc dữ liệu đã phát hành |
+| `CURRICULUM_DIR` | | Đọc từ thư mục (kết quả `curriculum/tools/export.py`) thay cho Pages, dùng khi thử và trong CI |
+
+Chi phí ước tính với `claude-opus-5-5` ($4 / $20 cho 1 triệu token vào / ra): một thông báo khoảng 1.500 token vào và 300 ra, khoảng 0,012 USD; một câu hỏi đáp gửi kèm dữ liệu khoảng 2.000 token mỗi ngành (cả 4 ngành khoảng 7.000, phần này được cache khi đủ dài) và nhận khoảng 300 token, khoảng 0,015-0,035 USD. Một lần phát hành gửi cho 200 người là khoảng 2-3 USD nếu viết riêng từng người; nên viết theo nhóm (3-6 kiểu người nhận × số kênh) rồi điền tên, chỉ khoảng 0,1-0,3 USD.
+
+**Đánh giá với Claude thật** (tốn vài cent, chạy tay): `python evals/run_eval.py --out eval.json`. Bộ ca trong `evals/cases.yaml`: thông báo cho từng kiểu người nhận và kênh, một ca chèn lệnh trong dữ liệu, câu hỏi về kỳ học, tiên quyết, luận văn, môn kỳ hè, câu hỏi ngoài dữ liệu và câu hỏi chèn lệnh. Test trong CI (`tests/test_ai_features.py`) chạy không cần mạng, thay Claude bằng bản giả, kiểm câu mẫu, bộ kiểm, đường dự phòng và trần chi phí.
+
 ## Hợp đồng API
 
 `contracts/ai-api.yaml` (OpenAPI 3.1) là điểm ghép duy nhất với web. Web đang được phát triển với AI giả sinh từ chính file này, nên:
 
 - Muốn đổi request hoặc response thì **sửa hợp đồng trước**, trong một PR riêng có Dev cùng duyệt, rồi mới sửa code.
 - Thêm endpoint mới thì ghi vào hợp đồng, kèm `example` cho request, để job `contract` gọi thử được. Endpoint có trong code mà không có trong hợp đồng sẽ bị nhắc trong log.
-- Hợp đồng hiện là bản nháp: `program` chỉ có `IT, CS, DS` và ví dụ dùng mã môn giả (`MTH101`). Việc đầu tiên nên làm cùng Dev là chốt lại theo 4 ngành `CS, CE, NE, DS` và mã môn thật (`IT116IU`, ...). Nhớ sửa cả `Literal[...]` trong `app/main.py` và test.
+- Phần `/v1/plan/review` của hợp đồng vẫn là bản nháp: `program` chỉ có `IT, CS, DS` và ví dụ dùng mã môn giả (`MTH101`). Việc đầu tiên nên làm cùng Dev là chốt lại theo 4 ngành `CS, CE, NE, DS` và mã môn thật (`IT116IU`, ...). Nhớ sửa cả `Literal[...]` trong `app/main.py` và test.
 
 ## Dùng dữ liệu và luật curriculum
 
