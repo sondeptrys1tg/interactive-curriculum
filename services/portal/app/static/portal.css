@@ -20,7 +20,7 @@ textarea{width:100%}label>input:not([type=checkbox]){width:100%}
 .row label>input{width:auto}
 button,.button{font:inherit;display:inline-block;background:var(--accent);color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;text-decoration:none}
 button:disabled{opacity:.45;cursor:not-allowed}
-button.secondary{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+button.secondary,.button.secondary{background:transparent;color:var(--accent);border:1px solid var(--accent)}
 button.link{background:none;color:var(--accent);padding:0;border:0;text-decoration:underline}
 .danger{color:var(--bad)!important}
 form.inline{display:inline}form.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}form.row label{margin:0}
@@ -49,3 +49,5 @@ form.inline{display:inline}form.row{display:flex;flex-wrap:wrap;gap:8px;align-it
 table{border-collapse:collapse;width:100%;margin:8px 0}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .log{list-style:none;padding:0;font-size:14px}.log li{padding:3px 0;border-bottom:1px solid var(--line)}
 @media (max-width:640px){main{padding:10px}.board{grid-auto-flow:row;grid-auto-columns:auto}}
+pre.message{white-space:pre-wrap;font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px;margin:8px 0}
+.answer{white-space:pre-wrap;font-size:1.05em}

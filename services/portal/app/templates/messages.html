@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="/yeu-cau/{{ req.id }}">← Về yêu cầu #{{ req.id }}</a></p>
+<h1>Thông báo mẫu · {{ req.program|upper }} {{ version }}</h1>
+<p class="muted">AI viết lại thông báo cho từng kiểu người nhận và từng kênh, chỉ từ các thay đổi trong yêu cầu này.
+Bản AI nhắc sai mã môn, phiên bản hay đường link thì bị loại và dùng câu mẫu. AI không sửa hay phát hành chương trình.
+{% if not released %}Yêu cầu chưa đánh dấu phát hành phiên bản mới, nên đây là phiên bản gợi ý.{% endif %}</p>
+<form method="get" class="inline">
+  <label>Kênh
+    <select name="kenh" onchange="this.form.submit()">
+      {% for key, label in CHANNELS.items() %}<option value="{{ key }}" {% if key == channel %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </label>
+  <noscript><button>Xem</button></noscript>
+</form>
+{% if error %}<section class="card bad"><p>{{ error }}</p></section>{% endif %}
+{% for m in items %}
+<section class="card">
+  <h2>{{ m.label }}</h2>
+  <p><strong>{{ m.subject }}</strong></p>
+  <pre class="message">{{ m.text }}</pre>
+  <p class="muted">{% if m.source == "ai" %}Viết bởi AI ({{ m.model_version }}){% else %}Câu mẫu{% endif %}{% for n in m.notes %} · {{ n }}{% endfor %}</p>
+</section>
+{% endfor %}
+{% endblock %}

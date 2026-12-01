@@ -4,7 +4,7 @@
 openapi: 3.1.0
 info:
   title: Interactive Curriculum AI API
-  version: 0.1.0
+  version: 0.2.0
 paths:
   /health:
     get:
@@ -36,6 +36,55 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ReviewResponse" }
+  /v1/change/message:
+    post:
+      operationId: changeMessage
+      summary: Viết thông báo thay đổi chương trình cho một người nhận trên một kênh
+      description: >
+        Có AI thì Claude viết, nhưng chỉ dùng khi bản viết không nhắc mã môn, phiên bản hay link nào ngoài đầu vào
+        và vừa độ dài của kênh; không thì trả câu mẫu (source = template) kèm lý do trong notes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangeMessageRequest" }
+            example:
+              program: CS
+              program_name: Computer Science
+              version: "2026.9"
+              from_version: "2026.8"
+              changes: [IT013IU chuyển từ kỳ 4 sang kỳ 3, IT089IU chuyển từ kỳ 3 sang kỳ 4]
+              downstream: [IT017IU]
+              risk: trung bình
+              audience: student
+              relation: direct
+              recipient_courses: [IT013IU]
+              channel: zalo
+              link: https://sondeptrys1tg.github.io/interactive-curriculum/tin-tuc/cs-2026.9.html
+      responses:
+        "200":
+          description: Tiêu đề và nội dung
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChangeMessage" }
+  /v1/curriculum/ask:
+    post:
+      operationId: curriculumAsk
+      summary: Hỏi đáp về chương trình đã phát hành
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AskRequest" }
+            example: { question: "IT013IU học kỳ mấy và cần học gì trước?", program: CS }
+      responses:
+        "200":
+          description: Câu trả lời từ dữ liệu đã phát hành
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AskResponse" }
+        "503":
+          description: Chưa đọc được dữ liệu chương trình
 components:
   schemas:
     Health:
@@ -80,3 +129,52 @@ components:
           type: array
           items: { $ref: "#/components/schemas/Comment" }
         model_version: { type: string }
+    ChangeMessageRequest:
+      type: object
+      required: [program, version, changes, audience, channel]
+      properties:
+        program: { type: string }
+        program_name: { type: string }
+        version: { type: string, pattern: '^\d{4}\.\d+$' }
+        from_version: { type: [string, "null"] }
+        changes: { type: array, minItems: 1, items: { type: string } }
+        downstream: { type: array, items: { type: string } }
+        risk: { type: [string, "null"] }
+        audience: { type: string, enum: [student, teacher, dean, public] }
+        relation: { type: string, enum: [direct, indirect, none] }
+        recipient_courses: { type: array, items: { type: string } }
+        channel: { type: string, enum: [email, zalo, messenger, discord, telegram, teams] }
+        link: { type: [string, "null"] }
+    ChangeMessage:
+      type: object
+      required: [subject, text, source, model_version]
+      properties:
+        subject: { type: string }
+        text: { type: string }
+        source: { type: string, enum: [ai, template] }
+        model_version: { type: string }
+        notes: { type: array, items: { type: string } }
+    AskRequest:
+      type: object
+      required: [question]
+      properties:
+        question: { type: string, minLength: 3, maxLength: 500 }
+        program: { type: [string, "null"], enum: [CS, CE, NE, DS, cs, ce, ne, ds, null] }
+    AskResponse:
+      type: object
+      required: [answer, courses, sources, found, source, model_version]
+      properties:
+        answer: { type: string }
+        courses: { type: array, items: { type: string } }
+        sources:
+          type: array
+          items:
+            type: object
+            required: [program, version]
+            properties:
+              program: { type: string }
+              version: { type: string }
+        found: { type: boolean }
+        source: { type: string, enum: [ai, template] }
+        model_version: { type: string }
+        notes: { type: array, items: { type: string } }

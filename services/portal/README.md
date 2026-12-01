@@ -91,7 +91,7 @@ Branch ruleset `ci-ok` vẫn áp dụng: cổng web merge qua API, không vượ
 | `PORTAL_GITHUB_REPO`, `PORTAL_GITHUB_TOKEN` | | Chế độ github |
 | `PORTAL_REQUIRED_CHECK` | `ci-ok` | Check phải xanh mới được merge |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | | Gửi link đăng nhập. Dùng chung secret với publish |
-| `AI_URL` | (trống) | Địa chỉ dịch vụ AI (đang làm, PR sau). Trống thì cổng web chạy bình thường không có AI |
+| `AI_URL` | (trống) | Địa chỉ dịch vụ AI (`services/ai`). Có thì hiện nút "Xem thông báo mẫu sẽ gửi" ở mỗi yêu cầu và trang **Hỏi đáp**. Trống hoặc dịch vụ lỗi thì cổng web vẫn chạy, chỉ thiếu hai phần đó |
 
 ## Giới hạn hiện tại
 

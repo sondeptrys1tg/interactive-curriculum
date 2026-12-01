@@ -17,8 +17,8 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import and_, select
 from starlette.middleware.sessions import SessionMiddleware
 
+from . import ai, db
 from . import curriculum as cur
-from . import db
 from .config import Config
 from .repo import RepoError, make_repo
 
@@ -28,7 +28,7 @@ STATUS = {"draft": "Đang soạn", "submitted": "Chờ duyệt", "merged": "Đã
 ROLES = {"editor": "Soạn thảo", "approver": "Duyệt và phát hành"}
 
 
-def create_app(cfg=None, repo=None):
+def create_app(cfg=None, repo=None, ai_http=None):
     cfg = cfg or Config()
     engine = db.make_engine(cfg.database_url)
     repo = repo or make_repo(cfg)
@@ -37,8 +37,9 @@ def create_app(cfg=None, repo=None):
                        same_site="lax", https_only=cfg.public_url.startswith("https"), max_age=8 * 3600)
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     tpl = Jinja2Templates(directory=HERE / "templates")
-    tpl.env.globals.update(STATUS=STATUS, ROLES=ROLES, FIELDS=cur.FIELDS)
-    app.state.cfg, app.state.engine, app.state.repo = cfg, engine, repo
+    ai_http = ai_http or ai.client(cfg)
+    tpl.env.globals.update(STATUS=STATUS, ROLES=ROLES, FIELDS=cur.FIELDS, AI_ON=ai_http is not None, CHANNELS=ai.CHANNELS)
+    app.state.cfg, app.state.engine, app.state.repo, app.state.ai = cfg, engine, repo, ai_http
 
     # ------------------------------------------------------------ tiện ích
 
@@ -322,6 +323,39 @@ def create_app(cfg=None, repo=None):
         history = conn.execute(select(db.audit).where(db.audit.c.detail.like(f"#{rid} %")).order_by(db.audit.c.id)).mappings().all()
         return render(request, "request.html", req=req, pv=pv, st=st, current=str(prog["version"]),
                       suggested=cur.next_version(prog["version"]), approve_ok=approve_ok, history=history)
+
+    @app.get("/yeu-cau/{rid}/thong-bao", response_class=HTMLResponse)
+    def request_messages(request: Request, rid: int, kenh: str = "zalo", me=Depends(me_dep), conn=Depends(conn_dep)):
+        """Thông báo mẫu AI viết cho từng kiểu người nhận, để người duyệt đọc trước khi phát hành."""
+        req = get_request(conn, me, rid)
+        channel = kenh if kenh in ai.CHANNELS else "zalo"
+        repo.refresh()
+        pv = preview(req)
+        prog = cur.program(repo.data, req["program"])
+        version = (req.get("release") or {}).get("version") or cur.next_version(prog["version"])
+        error, items = "", []
+        if not pv["applied"]:
+            error = pv["error"]
+        else:
+            try:
+                items = ai.samples(app.state.ai, prog["program"], prog.get("name", ""), version, str(prog["version"]), pv, channel)
+            except ai.AIError as e:
+                error = str(e)
+        return render(request, "messages.html", req=req, channel=channel, items=items, error=error, version=version,
+                      released=bool(req.get("release")))
+
+    @app.get("/hoi-dap", response_class=HTMLResponse)
+    def qa_page(request: Request, me=Depends(me_dep)):
+        return render(request, "ask.html", q="", program="", result=None, error="")
+
+    @app.post("/hoi-dap", response_class=HTMLResponse)
+    def qa_ask(request: Request, q: str = Form(...), program: str = Form(""), me=Depends(me_dep)):
+        result, error = None, ""
+        try:
+            result = ai.ask(app.state.ai, q.strip()[:500], program or None)
+        except ai.AIError as e:
+            error = str(e)
+        return render(request, "ask.html", q=q, program=program, result=result, error=error)
 
     @app.post("/yeu-cau/{rid}/bo/{index}")
     def drop_op(request: Request, rid: int, index: int, me=Depends(me_dep), conn=Depends(conn_dep)):

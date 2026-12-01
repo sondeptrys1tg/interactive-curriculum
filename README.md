@@ -39,7 +39,7 @@ Chi tiết kiến trúc (sơ đồ C4, luồng chạy, triển khai, thuộc tí
 | Phần | Người phụ trách | Thư mục | Hiện trạng | Đọc trước |
 |---|---|---|---|---|
 | Web (frontend + backend) | Dev | `apps/web/` | Khung mẫu Node.js, chờ app thật | [apps/web/README.md](apps/web/README.md) |
-| Dịch vụ AI | AI | `services/ai/` | Khung mẫu FastAPI, chờ mô hình thật | [services/ai/README.md](services/ai/README.md) |
+| Dịch vụ AI | AI | `services/ai/` | Viết thông báo theo người nhận/kênh và hỏi đáp chương trình bằng Claude, có câu mẫu dự phòng ([ADR 0015](docs/adr/0015-ai-chi-viet-chu.md)). Nhận xét kế hoạch học vẫn là khung mẫu chờ mô hình thật | [services/ai/README.md](services/ai/README.md) |
 | Hợp đồng API web ↔ AI | Dev + AI | `contracts/ai-api.yaml` | Bản nháp, cần Dev và AI cùng chốt | Mục "Hợp đồng API" bên dưới |
 | Curriculum-as-Code | DevOps | `curriculum/` | Chạy thật: dữ liệu, luật kiểm tra, công cụ phát hành | [curriculum/README.md](curriculum/README.md) |
 | Cổng web phát hành | DevOps | `services/portal/` | Cho người không biết code, không cần GitHub: đăng nhập bằng email, kéo thả đổi kỳ, sửa đề cương, xem trước kiểm tra và tác động, duyệt bốn mắt theo khoa, phát hành bằng PR + `ci-ok` ([ADR 0014](docs/adr/0014-cong-web-cho-nguoi-khong-biet-code.md)). Chạy thử được, chưa deploy | [services/portal/README.md](services/portal/README.md) |

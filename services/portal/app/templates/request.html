@@ -43,6 +43,7 @@
   <tbody>{% for t in imp.term_credits %}<tr><td>{{ t.term }}</td><td>{{ t.before }}</td><td>{{ t.after }}</td></tr>{% endfor %}</tbody></table>
   {% endif %}
   {% if imp.downstream_courses %}<p class="muted">Môn bị kéo theo: {% for d in imp.downstream_courses %}{{ d.course }}{% if d.term %} (kỳ {{ d.term }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% if AI_ON and pv.applied and not pv.errors %}<p><a class="button secondary" href="/yeu-cau/{{ req.id }}/thong-bao">Xem thông báo mẫu sẽ gửi</a></p>{% endif %}
 </section>
 {% endif %}
 

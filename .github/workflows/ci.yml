@@ -46,6 +46,8 @@ jobs:
             ai:
               - *shared
               - services/ai/**
+              - curriculum/data/**
+              - curriculum/tools/export.py
             contract:
               - *shared
               - contracts/**
@@ -132,7 +134,11 @@ jobs:
             services/ai/requirements*.txt
             scripts/requirements.txt
       - run: pip install -r services/ai/requirements-dev.txt -r scripts/requirements.txt
+      - name: Dữ liệu chương trình cho /v1/curriculum/ask (như bản trên Pages)
+        run: python curriculum/tools/export.py --data curriculum/data --out "$RUNNER_TEMP/site"
       - run: python scripts/check_contract.py
+        env:
+          CURRICULUM_DIR: ${{ runner.temp }}/site
 
   curriculum:
     needs: changes

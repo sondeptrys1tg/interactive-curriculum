@@ -13,6 +13,7 @@
   <nav>
     <a href="/">Trang chủ</a>
     <a href="/yeu-cau">Yêu cầu</a>
+    {% if AI_ON %}<a href="/hoi-dap">Hỏi đáp</a>{% endif %}
     {% if me.admin %}<a href="/admin">Quản trị</a>{% endif %}
     <span class="who">{{ me.email }}</span>
     <form method="post" action="/dang-xuat" class="inline"><button class="link">Đăng xuất</button></form>
