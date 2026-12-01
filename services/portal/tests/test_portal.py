@@ -1,0 +1,176 @@
+"""Cổng web chạy trên một repo git tạm (LocalRepo): không cần GitHub, không cần mạng."""
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+from fastapi.testclient import TestClient
+
+from app.config import Config
+from app.main import create_app
+from app.repo import LocalRepo
+
+ROOT = Path(__file__).resolve().parents[3]
+TOOLS = ROOT / "curriculum" / "tools"
+ADMIN = "son@hcmiu.edu.vn"
+
+
+def git(repo, *args):
+    subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+
+
+@pytest.fixture
+def env(tmp_path):
+    repo = tmp_path / "repo"
+    (repo / "curriculum").mkdir(parents=True)
+    shutil.copytree(ROOT / "curriculum" / "data", repo / "curriculum" / "data")
+    shutil.copy(ROOT / "curriculum" / "subscribers.yaml", repo / "curriculum" / "subscribers.yaml")
+    git(repo, "init", "-q", "-b", "main")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "add", ".")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "init")
+    cfg = Config(database_url=f"sqlite:///{tmp_path / 'portal.db'}", admins=frozenset({ADMIN}), dev_login=True,
+                 repo_mode="local", repo_path=repo, tools_dir=TOOLS, public_url="http://testserver")
+    app = create_app(cfg, LocalRepo(repo, TOOLS))
+    return app, repo
+
+
+def login(app, email):
+    c = TestClient(app)
+    page = c.post("/dang-nhap", data={"email": email, "next": "/"}).text
+    link = re.search(r'href="http://testserver(/xac-thuc\?[^"]+)"', page)[1].replace("&amp;", "&")
+    assert c.get(link).status_code == 200
+    return c
+
+
+def setup_faculty(app):
+    admin = login(app, ADMIN)
+    admin.post("/admin/khoa", data={"action": "create", "slug": "cntt", "name": "Khoa CNTT"})
+    admin.post("/admin/khoa", data={"action": "assign", "slug": "cntt", "program": "cs"})
+    admin.post("/khoa/cntt/thanh-vien", data={"email": "soan@hcmiu.edu.vn", "role": "editor"})
+    admin.post("/khoa/cntt/thanh-vien", data={"email": "duyet@hcmiu.edu.vn", "role": "approver"})
+    return admin
+
+
+def request_id(page):
+    return int(re.search(r'/yeu-cau/(\d+)', page)[1])
+
+
+def test_login_required_and_dev_link(env):
+    app, _ = env
+    c = TestClient(app)
+    r = c.get("/", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].startswith("/dang-nhap")
+    assert c.get("/healthz").json()["status"] == "ok"
+    c = login(app, "ai@hcmiu.edu.vn")
+    assert "Bạn chưa thuộc khoa nào" in c.get("/").text
+
+
+def test_swap_preview_submit_approve_release(env):
+    app, repo = env
+    setup_faculty(app)
+    editor = login(app, "soan@hcmiu.edu.vn")
+    board = editor.get("/nganh/cs").text
+    assert "IT013IU" in board and "Kỳ 4" in board
+
+    # Đổi chỗ hai môn: hợp lệ, rủi ro trung bình (IT017IU ở kỳ 6 cần cả hai)
+    page = editor.post("/nganh/cs/chuyen", data={"course": "IT013IU", "term": 3, "swap": "IT089IU"}).text
+    rid = request_id(page)
+    pv = editor.get(f"/api/yeu-cau/{rid}/xem-truoc").json()
+    assert pv["ok"] and not pv["errors"]
+    assert pv["impact"]["risk"] == "trung bình"
+    assert "IT017IU" in [d["course"] for d in pv["impact"]["downstream_courses"]]
+    assert len(pv["impact"]["students"]["direct"]) >= 1
+
+    editor.post(f"/yeu-cau/{rid}/phat-hanh", data={"enabled": "on", "version": ""})
+    page = editor.post(f"/yeu-cau/{rid}/gui", data={"reason": "Cân bằng tải kỳ 3"}).text
+    assert "Chờ duyệt" in page
+    git_branches = subprocess.run(["git", "branch"], check=False, cwd=repo, capture_output=True, text=True).stdout
+    assert f"cong-web/{rid}" in git_branches
+
+    # Người soạn không tự duyệt được
+    assert editor.post(f"/yeu-cau/{rid}/duyet").status_code == 403
+
+    approver = login(app, "duyet@hcmiu.edu.vn")
+    assert f"#{rid}" in approver.get("/").text          # nằm trong "Chờ bạn duyệt"
+    page = approver.post(f"/yeu-cau/{rid}/duyet").text
+    assert "Đã phát hành" in page
+
+    cs = yaml.safe_load((repo / "curriculum/data/programs/cs.yaml").read_text(encoding="utf-8"))
+    term3 = next(t for t in cs["terms"] if t["term"] == 3)["courses"]
+    assert "IT013IU" in term3 and "IT089IU" not in term3
+    tags = subprocess.run(["git", "tag"], check=False, cwd=repo, capture_output=True, text=True).stdout.split()
+    assert f"cs-{cs['version']}" in tags
+    log = subprocess.run(["git", "log", "-1", "--format=%B", "HEAD^2"], check=False, cwd=repo, capture_output=True, text=True).stdout
+    assert "Requested-by: soan@hcmiu.edu.vn" in log
+
+
+def test_invalid_move_blocked_with_hint(env):
+    app, _ = env
+    setup_faculty(app)
+    editor = login(app, "soan@hcmiu.edu.vn")
+    page = editor.post("/nganh/cs/chuyen", data={"course": "IT079IU", "term": 8}).text
+    rid = request_id(page)
+    pv = editor.get(f"/api/yeu-cau/{rid}/xem-truoc").json()
+    assert not pv["ok"]
+    rules = {e["rule"] for e in pv["errors"]}
+    assert "term-credits" in rules
+    assert all(e["hint"] for e in pv["errors"] if e["rule"] == "term-credits")
+    page = editor.post(f"/yeu-cau/{rid}/gui", data={"reason": ""}).text
+    assert "còn lỗi" in page
+
+
+def test_bad_course_rejected_immediately(env):
+    app, _ = env
+    setup_faculty(app)
+    editor = login(app, "soan@hcmiu.edu.vn")
+    page = editor.post("/nganh/cs/chuyen", data={"course": "XX999IU", "term": 3}).text
+    assert "Chưa chuyển được" in page and "không có trong catalog" in page
+
+
+def test_edit_syllabus_and_reject_back_to_draft(env):
+    app, repo = env
+    setup_faculty(app)
+    editor = login(app, "soan@hcmiu.edu.vn")
+    page = editor.post("/nganh/cs/mon/IT013IU", data={"description": "Mô tả mới cho môn cấu trúc dữ liệu.",
+                                                      "reading": "Sách A\nSách B"}).text
+    rid = request_id(page)
+    pv = editor.get(f"/api/yeu-cau/{rid}/xem-truoc").json()
+    assert pv["ok"] and len(pv["lines"]) == 2
+    editor.post(f"/yeu-cau/{rid}/gui", data={"reason": "Cập nhật đề cương"})
+    approver = login(app, "duyet@hcmiu.edu.vn")
+    page = approver.post(f"/yeu-cau/{rid}/tra-lai", data={"note": "Thiếu tài liệu chính"}).text
+    assert "Thiếu tài liệu chính" in page and "Đang soạn" in page
+    branches = subprocess.run(["git", "branch"], check=False, cwd=repo, capture_output=True, text=True).stdout
+    assert f"cong-web/{rid}" not in branches
+
+
+def test_faculty_isolation_and_self_signup(env):
+    app, _ = env
+    admin = setup_faculty(app)
+    outsider = login(app, "sinhhoc@hcmiu.edu.vn")
+    assert outsider.get("/nganh/cs").status_code == 403
+    assert outsider.post("/nganh/cs/chuyen", data={"course": "IT013IU", "term": 3}).status_code == 403
+    outsider.post("/dang-ky-khoa", data={"slug": "cnsh", "name": "Khoa Công nghệ Sinh học", "note": "ngành BT"})
+    assert "chờ quản trị duyệt" in outsider.get("/").text
+    admin.post("/admin/khoa", data={"action": "approve", "slug": "cnsh"})
+    admin.post("/admin/khoa", data={"action": "assign", "slug": "cnsh", "program": "ds"})
+    outsider = login(app, "sinhhoc@hcmiu.edu.vn")
+    assert outsider.get("/nganh/ds").status_code == 200
+    assert outsider.get("/nganh/cs").status_code == 403
+    # Người đăng ký trở thành người duyệt và tự mời đồng nghiệp
+    outsider.post("/khoa/cnsh/thanh-vien", data={"email": "gv@hcmiu.edu.vn", "role": "editor"})
+    assert "gv@hcmiu.edu.vn" in outsider.get("/khoa/cnsh").text
+    # Không cấp quyền được ở khoa khác
+    assert outsider.post("/khoa/cntt/thanh-vien", data={"email": "x@hcmiu.edu.vn", "role": "approver"}).status_code == 403
+
+
+def test_release_version_must_increase(env):
+    app, _ = env
+    setup_faculty(app)
+    editor = login(app, "soan@hcmiu.edu.vn")
+    page = editor.post("/nganh/cs/chuyen", data={"course": "IT013IU", "term": 3, "swap": "IT089IU"}).text
+    rid = request_id(page)
+    page = editor.post(f"/yeu-cau/{rid}/phat-hanh", data={"enabled": "on", "version": "2020.1"}).text
+    assert "phải lớn hơn" in page

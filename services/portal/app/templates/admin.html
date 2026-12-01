@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Quản trị nền tảng</h1>
+<p class="muted">Kho dữ liệu: {{ "GitHub (PR thật)" if mode == "github" else "repo cục bộ (thử)" }}. Quản trị chỉ tạo khoa, gán ngành và theo dõi; các khoa tự soạn, tự duyệt, tự phát hành.</p>
+<div class="stats">{% for k, v in STATUS.items() %}<div><strong>{{ counts[k] }}</strong><span>{{ v }} (30 yêu cầu gần nhất)</span></div>{% endfor %}</div>
+
+<section class="card">
+  <h2>Khoa</h2>
+  <table><thead><tr><th>Khoa</th><th>Trạng thái</th><th>Ngành</th><th>Thành viên</th><th></th></tr></thead><tbody>
+  {% for f in facs %}
+  <tr><td><a href="/khoa/{{ f.slug }}">{{ f.name }}</a> <span class="muted">{{ f.slug }}</span>{% if f.note %}<br><span class="muted">{{ f.note }}</span>{% endif %}</td>
+    <td>{{ "chờ duyệt" if f.status == "pending" else "hoạt động" }}{% if f.contact %}<br><span class="muted">{{ f.contact }}</span>{% endif %}</td>
+    <td>{% for p, fac in assigned.items() if fac == f.slug %}{{ p|upper }} {% endfor %}</td>
+    <td>{% for m in members if m.faculty == f.slug %}{{ m.email }} ({{ ROLES[m.role] }})<br>{% endfor %}</td>
+    <td>
+      {% if f.status == "pending" %}<form method="post" action="/admin/khoa" class="inline"><input type="hidden" name="slug" value="{{ f.slug }}"><input type="hidden" name="action" value="approve"><button>Duyệt</button></form>{% endif %}
+      <form method="post" action="/admin/khoa" class="row"><input type="hidden" name="slug" value="{{ f.slug }}"><input type="hidden" name="action" value="assign">
+        <select name="program">{% for p in all_programs %}<option value="{{ p }}">{{ p|upper }}{% if assigned.get(p) %} (đang thuộc {{ assigned[p] }}){% endif %}</option>{% endfor %}</select><button class="secondary">Gán ngành</button></form>
+      <form method="post" action="/khoa/{{ f.slug }}/thanh-vien" class="row"><input type="email" name="email" required placeholder="email"><select name="role">{% for k, v in ROLES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select><button class="secondary">Thêm</button></form>
+    </td></tr>
+  {% endfor %}</tbody></table>
+  <form method="post" action="/admin/khoa" class="row"><input type="hidden" name="action" value="create">
+    <input name="slug" required placeholder="mã khoa, vd cntt"><input name="name" placeholder="tên khoa"><button>Tạo khoa</button></form>
+</section>
+
+<section class="card"><h2>Yêu cầu gần đây</h2>
+<table><thead><tr><th>#</th><th>Khoa</th><th>Ngành</th><th>Trạng thái</th><th>Người soạn</th></tr></thead><tbody>
+{% for r in reqs %}<tr><td><a href="/yeu-cau/{{ r.id }}">#{{ r.id }}</a></td><td>{{ r.faculty }}</td><td>{{ r.program|upper }}</td><td>{{ STATUS[r.status] }}</td><td>{{ r.author }}</td></tr>{% endfor %}
+</tbody></table></section>
+
+<section class="card"><h2>Nhật ký toàn nền tảng</h2>
+<ul class="log">{% for h in log %}<li><span class="muted">{{ h.at.strftime("%d/%m %H:%M") }}</span> {{ h.actor }} · {{ h.faculty or "" }} · {{ h.action }} · {{ h.detail }}</li>{% endfor %}</ul></section>
+{% endblock %}

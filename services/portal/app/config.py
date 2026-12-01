@@ -1,0 +1,46 @@
+"""Cấu hình cổng web, đọc từ biến môi trường."""
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+def env(name, default=""):
+    return os.environ.get(name, default).strip()
+
+
+def _list(name):
+    return {x.strip().lower() for x in env(name).split(",") if x.strip()}
+
+
+@dataclass(frozen=True)
+class Config:
+    database_url: str = field(default_factory=lambda: env("DATABASE_URL", "sqlite:///portal.db"))
+    secret_key: str = field(default_factory=lambda: env("PORTAL_SECRET", "dev-only-secret-change-me"))
+    public_url: str = field(default_factory=lambda: env("PUBLIC_URL", "http://localhost:8090").rstrip("/"))
+    # Email của quản trị nền tảng (SON): tạo khoa, cấp quyền, xem mọi khoa.
+    admins: frozenset = field(default_factory=lambda: frozenset(_list("PORTAL_ADMINS")))
+    # Chỉ cho môi trường thử: hiện link đăng nhập ngay trên trang thay vì gửi email.
+    dev_login: bool = field(default_factory=lambda: env("PORTAL_DEV_LOGIN", "0") == "1")
+    # Cho phép người soạn tự duyệt yêu cầu của mình (chỉ nên bật khi demo một mình).
+    allow_self_approve: bool = field(default_factory=lambda: env("PORTAL_ALLOW_SELF_APPROVE", "0") == "1")
+    # Chỉ nhận email thuộc các tên miền này (để trống = mọi tên miền).
+    email_domains: frozenset = field(default_factory=lambda: frozenset(_list("PORTAL_EMAIL_DOMAINS")))
+
+    # Kho dữ liệu: "local" = repo git trên máy (thử, CI); "github" = mở PR thật trên GitHub.
+    repo_mode: str = field(default_factory=lambda: env("PORTAL_REPO_MODE", "local"))
+    repo_path: Path = field(default_factory=lambda: Path(env("PORTAL_REPO", "/data/repo")))
+    github_repo: str = field(default_factory=lambda: env("PORTAL_GITHUB_REPO"))          # owner/name
+    github_token: str = field(default_factory=lambda: env("PORTAL_GITHUB_TOKEN"))
+    github_api: str = field(default_factory=lambda: env("GITHUB_API", "https://api.github.com").rstrip("/"))
+    required_check: str = field(default_factory=lambda: env("PORTAL_REQUIRED_CHECK", "ci-ok"))
+    tools_dir: Path = field(default_factory=lambda: Path(env("CURRICULUM_TOOLS", str(Path(__file__).resolve().parents[3] / "curriculum" / "tools"))))
+
+    # Dịch vụ AI (services/ai). Trống thì dùng câu thông báo mẫu không cần AI.
+    ai_url: str = field(default_factory=lambda: env("AI_URL").rstrip("/"))
+
+    smtp_host: str = field(default_factory=lambda: env("SMTP_HOST"))
+    smtp_port: int = field(default_factory=lambda: int(env("SMTP_PORT", "587") or 587))
+    smtp_user: str = field(default_factory=lambda: env("SMTP_USER"))
+    smtp_password: str = field(default_factory=lambda: env("SMTP_PASSWORD"))
+    smtp_starttls: bool = field(default_factory=lambda: env("SMTP_STARTTLS", "1") != "0")
+    mail_from: str = field(default_factory=lambda: env("MAIL_FROM", "curriculum@localhost"))

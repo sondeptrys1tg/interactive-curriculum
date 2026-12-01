@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ fac.name }}</h1>
+<p class="muted">Ngành: {{ programs|join(", ")|upper or "chưa gán" }}</p>
+<section class="card">
+  <h2>Thành viên</h2>
+  <table><thead><tr><th>Email</th><th>Vai trò</th>{% if manage %}<th></th>{% endif %}</tr></thead><tbody>
+  {% for m in members %}<tr><td>{{ m.email }}</td><td>{{ ROLES[m.role] }}</td>
+    {% if manage %}<td><form method="post" action="/khoa/{{ fac.slug }}/thanh-vien" class="inline">
+      <input type="hidden" name="email" value="{{ m.email }}"><input type="hidden" name="remove" value="1"><button class="link danger">gỡ</button></form></td>{% endif %}</tr>
+  {% endfor %}</tbody></table>
+  {% if manage %}
+  <form method="post" action="/khoa/{{ fac.slug }}/thanh-vien" class="row">
+    <input type="email" name="email" required placeholder="email đồng nghiệp">
+    <select name="role">{% for k, v in ROLES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+    <button>Thêm</button>
+  </form>
+  <p class="muted">Người soạn sửa và gửi duyệt; người duyệt còn duyệt và phát hành. Một yêu cầu cần người duyệt khác người soạn.</p>
+  {% endif %}
+</section>
+<section class="card"><h2>Nhật ký của khoa</h2>
+<ul class="log">{% for h in log %}<li><span class="muted">{{ h.at.strftime("%d/%m %H:%M") }}</span> {{ h.actor }} · {{ h.action }} · {{ h.detail }}</li>{% endfor %}</ul></section>
+{% endblock %}

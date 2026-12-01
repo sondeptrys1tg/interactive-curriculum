@@ -17,6 +17,7 @@ Mỗi file ghi một quyết định lớn: bối cảnh lúc quyết, lựa ch�
 | [0011](0011-delivery-service-tren-azure.md) | Delivery Service chạy trên một máy Azure, dựng bằng Terraform, cài bằng Ansible | Chấp nhận |
 | [0012](0012-dong-bo-va-doi-soat.md) | Đồng bộ hệ thống đích (LMS, Pages) bằng đối soát, không rollback khi đích sập | Chấp nhận |
 | [0013](0013-doi-soat-wordpress.md) | Website WordPress của trường được đối soát bằng workflow định kỳ, không ghi đè sửa tay | Chấp nhận |
+| [0014](0014-cong-web-cho-nguoi-khong-biet-code.md) | Cổng web cho người không biết code; Git vẫn là nơi lưu, CI vẫn là người gác | Chấp nhận |
 
 Mẫu cho ADR mới:
 

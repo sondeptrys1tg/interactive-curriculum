@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ board.program }} · Cổng chương trình đào tạo{% endblock %}
+{% block body %}
+<div class="head">
+  <h1>{{ board.program }} {{ board.name }} <span class="muted">phiên bản {{ board.version }}</span></h1>
+  <p class="muted">Kéo một môn sang cột kỳ khác để chuyển kỳ, hoặc mở môn để sửa đề cương. Mọi thay đổi gom vào một yêu cầu, chỉ lên website khi người duyệt bấm phát hành.</p>
+</div>
+
+{% if open_reqs %}<p class="flash info">Ngành này đang có {{ open_reqs|length }} yêu cầu chờ duyệt:
+  {% for r in open_reqs %}<a href="/yeu-cau/{{ r.id }}">#{{ r.id }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+
+<section class="card draftbar {% if pv and not pv.ok %}bad{% elif pv %}good{% endif %}">
+  {% if req and (req.ops or req.release) %}
+    <strong>Yêu cầu #{{ req.id }} đang soạn: {{ req.ops|length }} thay đổi.</strong>
+    {% if pv and not pv.applied %}<span class="error-text">{{ pv.error }}</span>
+    {% elif pv and pv.errors %}<span class="error-text">{{ pv.errors|length }} lỗi cần sửa trước khi gửi.</span>
+    {% elif pv %}<span>Hợp lệ. Rủi ro: <strong>{{ pv.impact.risk }}</strong>.</span>{% endif %}
+    <a class="button" href="/yeu-cau/{{ req.id }}">Xem trước và gửi duyệt</a>
+  {% else %}
+    <span class="muted">Chưa có thay đổi nào. Kéo thả một môn để bắt đầu.</span>
+  {% endif %}
+</section>
+
+<div class="board" data-program="{{ slug }}">
+  {% for t in board.terms %}
+  {% set r = board.rules %}
+  {% set lo = 0 if t.summer or loop.last else r.min_credits_per_term %}
+  {% set hi = r.max_credits_summer if t.summer else r.max_credits_per_term %}
+  <section class="term {% if lo and t.credits < lo or hi and t.credits > hi %}over{% endif %}" data-term="{{ t.term }}" aria-label="Kỳ {{ t.term }}">
+    <header><strong>Kỳ {{ t.term }}</strong> <span class="muted">{{ t.label }}</span>
+      <span class="credits" title="tín chỉ của kỳ">{{ t.credits }} TC</span></header>
+    {% for c in t.cards %}
+      {% if c.slot %}
+      <div class="course slot"><span>{{ c.name }}</span><span class="muted">{{ c.credits }} TC</span></div>
+      {% else %}
+      <div class="course {% if c.changed %}changed{% endif %}" draggable="true" data-code="{{ c.code }}">
+        <a href="/nganh/{{ slug }}/mon/{{ c.code }}"><strong>{{ c.code }}</strong> {{ c.name }}</a>
+        <span class="muted">{{ c.credits }} TC{% if not c.counts %} (không tính){% endif %}</span>
+        <details><summary>Chuyển</summary>
+          <form method="post" action="/nganh/{{ slug }}/chuyen">
+            <input type="hidden" name="course" value="{{ c.code }}">
+            <label>Sang kỳ <select name="term">{% for x in board.terms %}{% if x.term != t.term %}<option value="{{ x.term }}">{{ x.term }}</option>{% endif %}{% endfor %}</select></label>
+            <label>Đổi chỗ với (không bắt buộc) <input name="swap" placeholder="mã môn ở kỳ đích" size="9"></label>
+            <button>Chuyển</button>
+          </form>
+        </details>
+      </div>
+      {% endif %}
+    {% endfor %}
+  </section>
+  {% endfor %}
+</div>
+<form method="post" id="move-form" action="/nganh/{{ slug }}/chuyen" hidden>
+  <input name="course"><input name="term"><input name="swap">
+</form>
+{% endblock %}

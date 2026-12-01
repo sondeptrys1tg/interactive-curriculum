@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Xin chào</h1>
+{% if waiting %}
+<section class="card attention">
+  <h2>Chờ bạn duyệt ({{ waiting|length }})</h2>
+  <ul>{% for r in waiting %}<li><a href="/yeu-cau/{{ r.id }}">#{{ r.id }} {{ r.program|upper }}</a> của {{ r.author }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% if mine %}
+<section class="card">
+  <h2>Yêu cầu của bạn</h2>
+  <ul>{% for r in mine %}<li><a href="/yeu-cau/{{ r.id }}">#{{ r.id }} {{ r.program|upper }}</a> · {{ STATUS[r.status] }} · {{ r.ops|length }} thay đổi</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% for f in faculties %}
+<section class="card">
+  <h2>{{ f.name }} <a class="small" href="/khoa/{{ f.slug }}">thành viên</a></h2>
+  {% if f.programs %}
+  <div class="grid">
+    {% for p in f.programs %}
+    <a class="tile" href="/nganh/{{ p.slug }}"><strong>{{ p.slug|upper }}</strong><span>{{ p.name }}</span><span class="muted">phiên bản {{ p.version }}</span></a>
+    {% endfor %}
+  </div>
+  {% else %}<p class="muted">Khoa chưa được gán ngành nào. Quản trị nền tảng sẽ gán.</p>{% endif %}
+</section>
+{% else %}
+<section class="card">
+  {% if own_pending %}
+  <p>Đăng ký khoa <strong>{{ own_pending[0].name }}</strong> đang chờ quản trị duyệt.</p>
+  {% else %}
+  <p>Bạn chưa thuộc khoa nào. Nhờ người duyệt của khoa thêm bạn, hoặc đăng ký không gian cho khoa của bạn.</p>
+  <p><a class="button" href="/dang-ky-khoa">Đăng ký khoa</a></p>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

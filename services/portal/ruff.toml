@@ -1,0 +1,6 @@
+line-length = 130
+target-version = "py312"
+
+[lint]
+# FastAPI khai báo tham số bằng Depends()/Form() làm giá trị mặc định: đó là cách dùng chuẩn.
+ignore = ["B008"]

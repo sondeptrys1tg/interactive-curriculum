@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="narrow card">
+  <h1>Đăng nhập</h1>
+  {% if sent %}
+    <p>Đã tạo link đăng nhập cho <strong>{{ sent }}</strong>.{% if not link %} Hãy mở email và bấm vào link (hết hạn sau 20 phút).{% endif %}</p>
+    {% if link %}<p class="muted">Môi trường thử: không gửi email, bấm link dưới đây.</p>
+    <p><a class="button" href="{{ link }}" id="dev-link">Đăng nhập</a></p>{% endif %}
+  {% else %}
+    <p>Nhập email của trường. Hệ thống gửi một link đăng nhập, không cần mật khẩu và không cần tài khoản GitHub.</p>
+    <form method="post" action="/dang-nhap">
+      <input type="hidden" name="next" value="{{ next }}">
+      <label>Email <input type="email" name="email" required autofocus placeholder="ten@hcmiu.edu.vn"></label>
+      <button>Gửi link đăng nhập</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

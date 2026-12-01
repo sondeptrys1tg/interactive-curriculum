@@ -1,0 +1,24 @@
+# Chạy thử cổng web trên máy, không cần GitHub: dữ liệu lấy từ một bản clone cục bộ của repo này.
+#   git clone . /tmp/portal-repo          (hoặc bất kỳ bản clone nào, nhánh main)
+#   PORTAL_REPO_HOST=/tmp/portal-repo docker compose -f services/portal/compose.yaml up --build
+# Mở http://localhost:8090, đăng nhập bằng email trong PORTAL_ADMINS (link hiện ngay trên trang vì PORTAL_DEV_LOGIN=1).
+services:
+  portal:
+    build:
+      context: ../..
+      dockerfile: services/portal/Dockerfile
+    ports: ["8090:8090"]
+    environment:
+      DATABASE_URL: sqlite:////data/state/portal.db
+      PORTAL_SECRET: ${PORTAL_SECRET:-dev-only-secret-change-me}
+      PORTAL_ADMINS: ${PORTAL_ADMINS:-admin@hcmiu.edu.vn}
+      PORTAL_DEV_LOGIN: "1"
+      PORTAL_ALLOW_SELF_APPROVE: ${PORTAL_ALLOW_SELF_APPROVE:-0}
+      PORTAL_REPO_MODE: local
+      PORTAL_REPO: /data/repo
+      PUBLIC_URL: http://localhost:8090
+    volumes:
+      - ${PORTAL_REPO_HOST:?Đặt PORTAL_REPO_HOST là đường dẫn một bản clone của repo}:/data/repo
+      - portal-state:/data/state
+volumes:
+  portal-state:

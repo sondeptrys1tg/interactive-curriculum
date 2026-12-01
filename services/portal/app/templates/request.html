@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="/nganh/{{ req.program }}">← Về chương trình {{ req.program|upper }}</a></p>
+<h1>Yêu cầu #{{ req.id }} · {{ req.program|upper }} <span class="badge {{ req.status }}">{{ STATUS[req.status] }}</span></h1>
+<p class="muted">Người soạn {{ req.author }}{% if req.reviewer %} · người duyệt {{ req.reviewer }}{% endif %}{% if req.url %} · <a href="{{ req.url }}">xem trên GitHub</a>{% endif %}</p>
+{% if req.review_note %}<p class="flash error">Người duyệt trả lại: {{ req.review_note }}</p>{% endif %}
+
+<section class="card">
+  <h2>Các thay đổi</h2>
+  {% if pv and pv.applied %}
+  <ol>{% for line in pv.lines %}<li>{{ line }}
+    {% if req.status == "draft" and me.email == req.author and loop.index0 < req.ops|length %}
+    <form method="post" action="/yeu-cau/{{ req.id }}/bo/{{ loop.index0 }}" class="inline"><button class="link">bỏ</button></form>{% endif %}
+  </li>{% endfor %}</ol>
+  {% elif pv %}<p class="error-text">{{ pv.error }}</p>
+  <ol>{% for op in req.ops %}<li>{{ op }} <form method="post" action="/yeu-cau/{{ req.id }}/bo/{{ loop.index0 }}" class="inline"><button class="link">bỏ</button></form></li>{% endfor %}</ol>
+  {% else %}<ol>{% for op in req.ops %}<li>{{ op.type }} {{ op.course }}</li>{% endfor %}</ol>{% endif %}
+</section>
+
+{% if pv and pv.applied %}
+<section class="card {% if pv.errors %}bad{% else %}good{% endif %}">
+  <h2>Kiểm tra tự động</h2>
+  {% if pv.errors %}
+    <p><strong>{{ pv.errors|length }} lỗi</strong> phải sửa trước khi gửi duyệt:</p>
+    <ul>{% for e in pv.errors %}<li>{{ e.message }}{% if e.hint %}<br><span class="hint">Gợi ý: {{ e.hint }}</span>{% endif %}</li>{% endfor %}</ul>
+  {% else %}<p>Không có lỗi. Chương trình sau thay đổi vẫn đúng mọi quy định (tín chỉ từng kỳ, tiên quyết, luận văn).</p>{% endif %}
+  {% if pv.warnings %}<details><summary>{{ pv.warnings|length }} cảnh báo (không chặn)</summary>
+    <ul>{% for w in pv.warnings %}<li>{{ w.message }}</li>{% endfor %}</ul></details>{% endif %}
+</section>
+
+{% set imp = pv.impact %}
+<section class="card">
+  <h2>Ảnh hưởng · rủi ro <span class="risk r-{{ imp.risk|replace(' ', '-') }}">{{ imp.risk }}</span></h2>
+  {% if imp.reasons %}<p>{{ imp.reasons|join("; ") }}.</p>{% endif %}
+  <div class="stats">
+    <div><strong>{{ imp.students.direct|length }}</strong><span>sinh viên bị ảnh hưởng trực tiếp</span></div>
+    <div><strong>{{ imp.students.indirect|length }}</strong><span>sinh viên gián tiếp</span></div>
+    <div><strong>{{ pv.teachers|length }}</strong><span>giảng viên liên quan</span></div>
+    <div><strong>{{ imp.downstream_courses|length }}</strong><span>môn bị kéo theo</span></div>
+  </div>
+  {% if imp.term_credits %}
+  <table><thead><tr><th>Kỳ</th><th>Tín chỉ trước</th><th>Sau</th></tr></thead>
+  <tbody>{% for t in imp.term_credits %}<tr><td>{{ t.term }}</td><td>{{ t.before }}</td><td>{{ t.after }}</td></tr>{% endfor %}</tbody></table>
+  {% endif %}
+  {% if imp.downstream_courses %}<p class="muted">Môn bị kéo theo: {% for d in imp.downstream_courses %}{{ d.course }}{% if d.term %} (kỳ {{ d.term }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+</section>
+{% endif %}
+
+{% if req.status == "draft" and me.email == req.author %}
+<section class="card">
+  <h2>Gửi duyệt</h2>
+  <form method="post" action="/yeu-cau/{{ req.id }}/phat-hanh" class="row">
+    <label class="check"><input type="checkbox" name="enabled" {% if req.release %}checked{% endif %} onchange="this.form.submit()"> Phát hành phiên bản mới khi được duyệt</label>
+    <label>Phiên bản <input name="version" value="{{ req.release.version if req.release else suggested }}" size="8"></label>
+    <span class="muted">hiện tại {{ current }}</span>
+    <button class="secondary">Lưu</button>
+  </form>
+  <p class="muted">Không chọn phát hành: thay đổi vào dữ liệu chính nhưng chỉ lên website và gửi thông báo ở lần phát hành sau.</p>
+  <form method="post" action="/yeu-cau/{{ req.id }}/gui">
+    <label>Lý do thay đổi (người duyệt và sinh viên sẽ đọc) <textarea name="reason" rows="2">{{ req.reason or "" }}</textarea></label>
+    <button {% if not pv or not pv.ok %}disabled title="Còn lỗi hoặc chưa có thay đổi"{% endif %}>Gửi duyệt</button>
+  </form>
+  <form method="post" action="/yeu-cau/{{ req.id }}/huy" class="inline"><button class="link danger">Hủy yêu cầu này</button></form>
+</section>
+{% endif %}
+
+{% if req.status == "submitted" %}
+<section class="card">
+  <h2>Duyệt</h2>
+  {% if st %}<p>Kiểm tra tự động trên hệ thống: <strong class="ci-{{ st.ci }}">{{ {"success": "đạt", "failure": "không đạt", "pending": "đang chạy", "unknown": "chưa rõ"}[st.ci] }}</strong>{% if st.error %} ({{ st.error }}){% endif %}</p>{% endif %}
+  {% if req.reason %}<p>Lý do: {{ req.reason }}</p>{% endif %}
+  {% if req.release %}<p>Khi duyệt sẽ phát hành <strong>{{ req.program|upper }} {{ req.release.version }}</strong>: trang web, PDF, website các khoa và thông báo tới người đăng ký.</p>{% endif %}
+  {% if approve_ok %}
+    <form method="post" action="/yeu-cau/{{ req.id }}/duyet" class="inline"><button {% if st and st.ci != "success" %}disabled title="Đợi kiểm tra tự động đạt"{% endif %}>{{ "Duyệt và phát hành" if req.release else "Duyệt" }}</button></form>
+    <form method="post" action="/yeu-cau/{{ req.id }}/tra-lai" class="row">
+      <input name="note" placeholder="Lý do trả lại" size="40"><button class="secondary">Trả lại cho người soạn</button>
+    </form>
+  {% elif me.email == req.author %}
+    <p class="muted">Đang chờ một người duyệt khác của khoa.</p>
+    <form method="post" action="/yeu-cau/{{ req.id }}/tra-lai" class="inline"><button class="secondary">Rút lại để sửa</button></form>
+  {% else %}<p class="muted">Chỉ người duyệt của khoa mới duyệt được.</p>{% endif %}
+</section>
+{% endif %}
+
+{% if history %}
+<section class="card"><h2>Lịch sử</h2>
+<ul class="log">{% for h in history %}<li><span class="muted">{{ h.at.strftime("%d/%m %H:%M") }}</span> {{ h.actor }}: {{ h.detail }}</li>{% endfor %}</ul></section>
+{% endif %}
+{% endblock %}

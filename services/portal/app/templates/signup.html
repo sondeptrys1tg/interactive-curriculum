@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="narrow card">
+  <h1>Đăng ký không gian cho khoa</h1>
+  <p>Mỗi khoa có không gian riêng: chương trình, người soạn, người duyệt và người nhận tin của khoa mình. Khoa khác không xem hay sửa được. Sau khi quản trị duyệt, bạn là người duyệt đầu tiên và tự mời đồng nghiệp.</p>
+  <form method="post" action="/dang-ky-khoa">
+    <label>Tên khoa <input name="name" required placeholder="Khoa Công nghệ Sinh học"></label>
+    <label>Mã ngắn (chữ thường, không dấu) <input name="slug" required pattern="[a-z0-9-]+" placeholder="cnsh"></label>
+    <label>Ngành của khoa, ghi chú cho quản trị <textarea name="note" rows="3" placeholder="Các ngành: BT, FT. Đầu mối: ..."></textarea></label>
+    <button>Gửi đăng ký</button>
+  </form>
+</section>
+{% endblock %}
