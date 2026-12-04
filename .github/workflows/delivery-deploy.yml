@@ -126,6 +126,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          CHANNEL_SECRET_KEY: ${{ secrets.CHANNEL_SECRET_KEY }}
+          SUBSCRIBE_EMAIL_DOMAINS: ${{ vars.SUBSCRIBE_EMAIL_DOMAINS }}
           LMS_URL: ${{ vars.LMS_URL }}
           LMS_TOKEN: ${{ secrets.LMS_TOKEN }}
         run: |

@@ -27,6 +27,9 @@ delivery_env:
   TELEGRAM_BOT_TOKEN: "{{ lookup('env', 'TELEGRAM_BOT_TOKEN') }}"
   TELEGRAM_CHAT_ID: "{{ lookup('env', 'TELEGRAM_CHAT_ID') }}"
   TEAMS_WEBHOOK_URL: "{{ lookup('env', 'TEAMS_WEBHOOK_URL') }}"
+  # Phân phối (12/2026): khóa mã hóa tài khoản kênh do khoa tự kết nối; để trống thì khoa chưa kết nối được.
+  CHANNEL_SECRET_KEY: "{{ lookup('env', 'CHANNEL_SECRET_KEY') }}"
+  SUBSCRIBE_EMAIL_DOMAINS: "{{ lookup('env', 'SUBSCRIBE_EMAIL_DOMAINS') }}"
   # Đồng bộ LMS (G4): để trống thì không có đích lms, worker sync chỉ kiểm tra trang Pages.
   LMS_URL: "{{ lookup('env', 'LMS_URL') }}"
   LMS_TOKEN: "{{ lookup('env', 'LMS_TOKEN') }}"

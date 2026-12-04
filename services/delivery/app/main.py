@@ -5,8 +5,16 @@
     POST /events/{id}/retry         (quản trị) gửi lại các tin 'dead' của sự kiện
     GET  /deliveries                (quản trị) danh sách tin, địa chỉ được che
     POST /subscribers/import        (quản trị) nạp người nhận, giữ nguyên lựa chọn kênh của họ
-    GET  /preferences?token=...     trang tự chọn kênh nhận tin;  POST /preferences lưu lựa chọn
-    GET  /unsubscribe?token=...     hủy nhận tin
+    GET  /subscribe                 trang tự đăng ký (ai cũng vào được);  POST /subscribe gửi thư xác nhận
+    GET  /confirm?token=...         trang xác nhận (nút bấm);  POST /confirm xác nhận
+    GET  /preferences?token=...     trang tự chọn kênh, chủ đề, tần suất;  POST /preferences lưu lựa chọn
+    GET  /unsubscribe?token=...     hủy nhận tin;  POST /unsubscribe  hủy một chạm (RFC 8058, nút của Gmail/Outlook)
+    POST /digest/run                (quản trị) gom bản tin tuần ngay, không chờ lịch
+    PUT  /faculties/{khoa}/programs                 (quản trị, cổng web gọi) ngành thuộc khoa
+    GET  /faculties/{khoa}/channels                 (quản trị) tài khoản kênh của khoa, dạng che
+    PUT  /faculties/{khoa}/channels/{kênh}          (quản trị) khoa kết nối hoặc thay tài khoản kênh
+    DELETE /faculties/{khoa}/channels/{kênh}        (quản trị) ngắt kết nối
+    POST /faculties/{khoa}/channels/{kênh}/test     (quản trị) gửi thử một tin, không qua outbox
     GET  /sync                      (quản trị) trạng thái đồng bộ từng hệ thống đích (LMS, Pages) theo ngành
     GET  /sync/log                  (quản trị) nhật ký đồng bộ;  POST /sync/reconcile  đối soát ngay
     GET  /healthz, GET /metrics     kiểm tra sống, số liệu Prometheus
@@ -27,14 +35,18 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
-from . import db, messages, sync
+from . import accounts as acc
+from . import db, digest, messages, pages, sync
+from .channels import SENDERS, AuthError, PermanentError, RetryLater
 from .config import Config
+from .crypto import KeyError_
 from .queue import GROUP, stream
 from .security import SIGNATURE_HEADER, mask, same_token, verify
 
 EVENT_TYPE = "org.interactive-curriculum.release.published"
 TAG_RE = re.compile(r"^[a-z]+-\d{4}\.\d+$")
-CHANNELS = ("email", "telegram", "teams")
+SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
+CHANNELS = acc.CHANNELS
 
 cfg = Config()
 state = {}
@@ -46,6 +58,7 @@ async def lifespan(_app):
     state["pool"] = ConnectionPool(cfg.database_url, min_size=1, max_size=10, open=True,
                                    kwargs={"row_factory": dict_row, "autocommit": True})
     state["redis"] = redis.Redis.from_url(cfg.redis_url, decode_responses=True)
+    state["box"] = acc.make_box(cfg)     # sai CHANNEL_SECRET_KEY thì không khởi động, báo rõ
     yield
     state["pool"].close()
 
@@ -101,18 +114,39 @@ async def receive_event(request: Request):
             (ev["id"], ev["type"], ev["source"], data["tag"], json.dumps(data))).fetchone()
         if not inserted:
             return JSONResponse({"event": ev["id"], "duplicate": True, "created": 0}, status_code=200)
-        rows = conn.execute("SELECT * FROM subscribers").fetchall()
-        msgs = messages.build(data, rows, cfg)
+        rows = conn.execute("SELECT * FROM subscribers WHERE active AND confirmed").fetchall()
+        faculty = acc.faculty_of(conn, data["program"])
+        accounts = {}
+        for ch in CHANNELS:
+            try:
+                a = acc.resolve(conn, state["box"], cfg, faculty, ch)
+            except KeyError_:
+                a = None
+            if a:
+                accounts[ch] = a.config
+        planned = messages.plan(data, rows, cfg, accounts)
+        msgs = planned["messages"]
+        for m in msgs:
+            m["faculty"] = faculty
         # Một câu INSERT cho cả lô; trùng idem_key (cùng tag, kênh, người nhận) thì bỏ qua.
         cur = conn.execute(
-            "INSERT INTO deliveries (event_id, idem_key, recipient, kind, channel, address, subject, body) "
-            "SELECT %s, x.idem_key, x.recipient, x.kind, x.channel, x.address, x.subject, x.body "
-            "FROM jsonb_to_recordset(%s::jsonb) AS x(idem_key text, recipient text, kind text, channel text, "
-            "address text, subject text, body text) ON CONFLICT (idem_key) DO NOTHING",
+            "INSERT INTO deliveries (event_id, idem_key, recipient, kind, channel, address, subject, body, faculty, "
+            "unsubscribe_url) SELECT %s, x.idem_key, x.recipient, x.kind, x.channel, x.address, x.subject, x.body, "
+            "x.faculty, x.unsubscribe_url FROM jsonb_to_recordset(%s::jsonb) AS x(idem_key text, recipient text, "
+            "kind text, channel text, address text, subject text, body text, faculty text, unsubscribe_url text) "
+            "ON CONFLICT (idem_key) DO NOTHING",
             (ev["id"], json.dumps(msgs)))
         created = cur.rowcount
+        # Người chọn gộp tuần: một mục bản tin, gom vào thứ Hai (app/digest.py).
+        cur = conn.execute(
+            "INSERT INTO digest_items (subscriber_id, event_id, tag, relation, subject, lines) "
+            "SELECT x.subscriber_id, %s, %s, x.relation, x.subject, x.lines FROM jsonb_to_recordset(%s::jsonb) "
+            "AS x(subscriber_id text, relation text, subject text, lines jsonb) ON CONFLICT DO NOTHING",
+            (ev["id"], data["tag"], json.dumps(planned["digest"])))
+        digested = cur.rowcount
         synced = sync.desire(conn, data, cfg)   # trạng thái mong muốn của LMS, Pages: cùng giao dịch với outbox
     return JSONResponse({"event": ev["id"], "duplicate": False, "created": created, "skipped": len(msgs) - created,
+                         "digest": digested, "unavailable_channels": planned["skipped"], "faculty": faculty,
                          "sync_targets": synced}, status_code=202)
 
 
@@ -210,32 +244,39 @@ def _person(p, kind):
     if not p.get("id") or not p.get("name"):
         raise HTTPException(400, f"Người nhận thiếu id hoặc name: {p}")
     courses = p.get("plan", []) if kind == "student" else p.get("courses", [])
+    mode, freq = p.get("mode", "affected"), p.get("frequency", "now")
+    if mode not in pages.MODES or freq not in pages.FREQS:
+        raise HTTPException(400, f"mode/frequency không hợp lệ: {p['id']}")
+    channels = [c for c in p.get("channels", ["email"]) if c in acc.PERSONAL]
+
+    def opt(k):
+        return str(p[k]) if p.get(k) else None
     return (p["id"], kind, p["name"], p.get("email"), p.get("program") if kind == "student" else None,
-            list(courses), str(p["telegram_chat_id"]) if p.get("telegram_chat_id") else None, secrets.token_urlsafe(24))
+            list(courses), opt("telegram_chat_id"), secrets.token_urlsafe(24),
+            [x.lower() for x in p.get("programs", [])], mode, freq, opt("zalo_user_id"), opt("messenger_psid"), channels)
 
 
 @app.post("/subscribers/import", dependencies=[Depends(admin)])
 async def import_subscribers(request: Request):
-    """Body: JSON cùng dạng subscribers.yaml ({students: [...], teachers: [...]}).
-    Cập nhật tên, email, ngành, môn; giữ nguyên kênh đã chọn, trạng thái hủy và token của người cũ."""
+    """Body: JSON cùng dạng subscribers.yaml ({students: [...], teachers: [...], followers: [...]}).
+    Người do quản trị nạp coi như đã xác nhận. Cập nhật tên, email, ngành, môn, địa chỉ Zalo/Messenger/Telegram;
+    giữ nguyên những gì người nhận TỰ chọn: kênh, chủ đề, tần suất, trạng thái hủy, token."""
     body = await request.json()
     rows = [_person(p, "student") for p in body.get("students", [])] + \
-           [_person(p, "teacher") for p in body.get("teachers", [])]
+           [_person(p, "teacher") for p in body.get("teachers", [])] + \
+           [_person(p, "follower") for p in body.get("followers", [])]
     with pool().connection() as conn, conn.transaction(), conn.cursor() as cur:
         cur.executemany(
-            "INSERT INTO subscribers (id, kind, name, email, program, courses, telegram_chat_id, token) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (id) DO UPDATE SET kind = EXCLUDED.kind, "
+            "INSERT INTO subscribers (id, kind, name, email, program, courses, telegram_chat_id, token, programs, mode, "
+            "frequency, zalo_user_id, messenger_psid, channels, confirmed, source) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, true, 'import') "
+            "ON CONFLICT (id) DO UPDATE SET kind = EXCLUDED.kind, "
             "name = EXCLUDED.name, email = EXCLUDED.email, program = EXCLUDED.program, courses = EXCLUDED.courses, "
-            "telegram_chat_id = COALESCE(EXCLUDED.telegram_chat_id, subscribers.telegram_chat_id), updated_at = now()",
+            "telegram_chat_id = COALESCE(EXCLUDED.telegram_chat_id, subscribers.telegram_chat_id), "
+            "zalo_user_id = COALESCE(EXCLUDED.zalo_user_id, subscribers.zalo_user_id), "
+            "messenger_psid = COALESCE(EXCLUDED.messenger_psid, subscribers.messenger_psid), updated_at = now()",
             rows)
     return {"upserted": len(rows)}
-
-
-PAGE = """<!doctype html><html lang="vi"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>{title}</title>
-<style>body{{font:16px/1.5 system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;color:#1d2433}}
-label{{display:block;margin:10px 0}}button{{padding:8px 16px}}.muted{{color:#5d6678}}</style></head>
-<body><h1>{title}</h1>{body}</body></html>"""
 
 
 def _by_token(conn, token):
@@ -245,46 +286,298 @@ def _by_token(conn, token):
     return row
 
 
-def _form(row, note=""):
-    checks = []
-    for ch, label, ok in (("email", f"Email ({mask(row['email'] or '')})", bool(row["email"])),
-                          ("telegram", "Telegram (tin riêng)", bool(row["telegram_chat_id"]))):
-        if ok:
-            checked = " checked" if ch in row["channels"] else ""
-            checks.append(f"<label><input type=checkbox name={ch}{checked}> {escape(label)}</label>")
-    active = " checked" if row["active"] else ""
-    body = (f"<p>Xin chào {escape(row['name'])}. Chọn kênh nhận thông báo khi chương trình đào tạo thay đổi.</p>"
-            f"{note}<form method=post action=preferences><input type=hidden name=token value=\"{escape(row['token'])}\">"
-            f"<label><input type=checkbox name=active{active}> Nhận thông báo</label>{''.join(checks)}"
-            "<button>Lưu</button></form>")
-    return HTMLResponse(PAGE.format(title="Nhận thông báo chương trình đào tạo", body=body))
+def _programs(conn):
+    rows = conn.execute("SELECT program FROM program_faculties ORDER BY program").fetchall()
+    return [r["program"] for r in rows] or list(cfg.programs)
+
+
+def _form_data(raw):
+    return parse_qs(raw.decode(), keep_blank_values=True)
+
+
+def _faculties_of(conn, row):
+    progs = set(row.get("programs") or []) | ({row["program"].lower()} if row.get("program") else set())
+    return {f for p in progs if (f := acc.faculty_of(conn, p))} or {None}
+
+
+def _personal_channels(conn, row):
+    """Kênh cá nhân hiện trên trang tự quản lý: người này có địa chỉ, VÀ khoa của ngành họ theo dõi đã kết nối
+    kênh đó (hoặc hệ thống có tài khoản chung). Kênh khoa chưa kết nối thì không mời chọn."""
+    avail = set()
+    for f in _faculties_of(conn, row):
+        avail |= acc.available(conn, state["box"], cfg, f)
+    has = {"email": row["email"], "telegram": row["telegram_chat_id"], "zalo": row["zalo_user_id"],
+           "messenger": row["messenger_psid"]}
+    return [ch for ch in acc.PERSONAL if has[ch] and ch in avail]
+
+
+def _prefs(conn, row, note=""):
+    view = {**row, "email_masked": mask(row["email"] or "")}
+    return HTMLResponse(pages.preferences_form(view, _programs(conn), _personal_channels(conn, row), note))
+
+
+def _queue_mail(conn, row, kind, subject, body, key):
+    """Thư hệ thống (xác nhận, link quản lý) đi qua outbox như mọi tin khác: SMTP chậm hay sập thì trang vẫn trả lời
+    ngay, và thư được thử lại."""
+    faculty = next(iter(_faculties_of(conn, row)))
+    conn.execute("INSERT INTO deliveries (event_id, idem_key, recipient, kind, channel, address, subject, body, faculty) "
+                 "VALUES (NULL, %s, %s, %s, 'email', %s, %s, %s, %s) ON CONFLICT (idem_key) DO NOTHING",
+                 (key, row["id"], kind, row["email"], subject, body, faculty))
+
+
+@app.get("/subscribe")
+def subscribe_page():
+    with pool().connection() as conn:
+        return HTMLResponse(pages.subscribe_form(_programs(conn)))
+
+
+@app.post("/subscribe")
+async def subscribe(request: Request):
+    form = _form_data(await request.body())
+    with pool().connection() as conn:
+        programs = _programs(conn)
+        try:
+            v = pages.parse_signup(form, programs, cfg.subscribe_domains)
+        except pages.Invalid as e:
+            flat = {k: (vals if k in ("programs",) else vals[0]) for k, vals in form.items()}
+            flat["courses"] = [c.strip() for c in flat.get("courses", "").split(",") if c.strip()]
+            return HTMLResponse(pages.subscribe_form(programs, flat, str(e)), status_code=400)
+        with conn.transaction():
+            row = conn.execute("SELECT * FROM subscribers WHERE lower(email) = %s ORDER BY source = 'web', id LIMIT 1 "
+                               "FOR UPDATE", (v["email"],)).fetchone()
+            if row is None:
+                row = conn.execute(
+                    "INSERT INTO subscribers (id, kind, name, email, program, courses, programs, mode, frequency, token, "
+                    "channels, confirmed, source) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '{email}', false, 'web') "
+                    "RETURNING *",
+                    (f"WEB-{secrets.token_hex(5)}", v["kind"], v["name"], v["email"], v["program"], v["courses"],
+                     v["programs"], v["mode"], v["frequency"], secrets.token_urlsafe(24))).fetchone()
+            # Đã có người với email này: KHÔNG đổi lựa chọn của họ (nếu không, ai biết email người khác cũng đổi được),
+            # chỉ gửi lại thư; và chỉ một thư mỗi CONFIRM_COOLDOWN_SECONDS để trang này không thành công cụ spam.
+            recent = conn.execute("SELECT confirm_sent_at > now() - make_interval(secs => %s) AS r FROM subscribers "
+                                  "WHERE id = %s", (cfg.confirm_cooldown, row["id"])).fetchone()["r"]
+            if not recent:
+                n = row["confirm_count"] + 1
+                if row["confirmed"]:
+                    subject = "Link quản lý thông báo chương trình đào tạo"
+                    body = (f"Chào {row['name']},\n\nCó người (có thể là bạn) vừa đăng ký lại bằng email này. "
+                            f"Bạn đã đăng ký từ trước; đổi lựa chọn tại:\n{cfg.public_url}/preferences?token={row['token']}\n")
+                else:
+                    subject = "Xác nhận nhận thông báo chương trình đào tạo"
+                    body = (f"Chào {row['name']},\n\nBấm link dưới đây để xác nhận nhận thông báo khi chương trình đào tạo "
+                            f"thay đổi:\n{cfg.public_url}/confirm?token={row['token']}\n\n"
+                            "Nếu không phải bạn đăng ký, hãy bỏ qua thư này: bạn sẽ không nhận thêm thư nào.\n")
+                _queue_mail(conn, row, "xác nhận", subject, body, f"confirm|{row['id']}|{n}")
+                conn.execute("UPDATE subscribers SET confirm_sent_at = now(), confirm_count = %s WHERE id = %s", (n, row["id"]))
+    return HTMLResponse(pages.done_page(), status_code=202)
+
+
+@app.get("/confirm")
+def confirm_page(token: str = ""):
+    with pool().connection() as conn:
+        row = _by_token(conn, token)
+    return HTMLResponse(pages.confirm_page(row, done=row["confirmed"]))
+
+
+@app.post("/confirm")
+async def confirm(request: Request):
+    form = _form_data(await request.body())
+    with pool().connection() as conn:
+        row = _by_token(conn, (form.get("token") or [""])[0])
+        row = conn.execute("UPDATE subscribers SET confirmed = true, active = true, updated_at = now() WHERE id = %s "
+                           "RETURNING *", (row["id"],)).fetchone()
+    return HTMLResponse(pages.confirm_page(row, done=True))
 
 
 @app.get("/preferences")
 def preferences(token: str = ""):
     with pool().connection() as conn:
-        return _form(_by_token(conn, token))
+        return _prefs(conn, _by_token(conn, token))
 
 
 @app.post("/preferences")
 async def save_preferences(request: Request):
-    form = {k: v[0] for k, v in parse_qs((await request.body()).decode()).items()}
-    channels = [ch for ch in ("email", "telegram") if form.get(ch) == "on"]
+    form = _form_data(await request.body())
+    first = {k: v[0] for k, v in form.items()}
     with pool().connection() as conn:
-        row = _by_token(conn, form.get("token"))
-        row = conn.execute("UPDATE subscribers SET channels = %s, active = %s, updated_at = now() WHERE id = %s "
-                           "RETURNING *", (channels, form.get("active") == "on", row["id"])).fetchone()
-    return _form(row, "<p class=muted>Đã lưu.</p>")
+        row = _by_token(conn, first.get("token"))
+        allowed = set(_personal_channels(conn, row)) | set(row["channels"])
+        channels = [ch for ch in acc.PERSONAL if first.get(ch) == "on" and ch in allowed]
+        if first.get("v") != "2":   # form cũ (chỉ có kênh và bật/tắt): giữ nguyên chủ đề
+            row = conn.execute("UPDATE subscribers SET channels = %s, active = %s, updated_at = now() WHERE id = %s "
+                               "RETURNING *", (channels, first.get("active") == "on", row["id"])).fetchone()
+            return _prefs(conn, row, "<p class=ok>Đã lưu.</p>")
+        try:
+            t = pages.parse_topics(form, _programs(conn), row["kind"], row["program"])
+        except pages.Invalid as e:
+            return _prefs(conn, row, f"<p class=err>{escape(str(e))}</p>")
+        row = conn.execute(
+            "UPDATE subscribers SET channels = %s, active = %s, programs = %s, courses = %s, mode = %s, frequency = %s, "
+            "updated_at = now() WHERE id = %s RETURNING *",
+            (channels, first.get("active") == "on", t["programs"], t["courses"], t["mode"], t["frequency"],
+             row["id"])).fetchone()
+    with pool().connection() as conn:
+        return _prefs(conn, row, "<p class=ok>Đã lưu.</p>")
+
+
+def _unsubscribe(token):
+    with pool().connection() as conn:
+        row = _by_token(conn, token)
+        conn.execute("UPDATE subscribers SET active = false, updated_at = now() WHERE id = %s", (row["id"],))
+    return row
 
 
 @app.get("/unsubscribe")
 def unsubscribe(token: str = ""):
-    with pool().connection() as conn:
-        row = _by_token(conn, token)
-        conn.execute("UPDATE subscribers SET active = false, updated_at = now() WHERE id = %s", (row["id"],))
+    row = _unsubscribe(token)
     body = (f"<p>Đã hủy nhận thông báo cho {escape(row['name'])}.</p>"
             f"<p><a href=\"preferences?token={escape(row['token'])}\">Nhận lại thông báo</a></p>")
-    return HTMLResponse(PAGE.format(title="Đã hủy nhận thông báo", body=body))
+    return HTMLResponse(pages.page("Đã hủy nhận thông báo", body))
+
+
+@app.post("/unsubscribe")
+def unsubscribe_one_click(token: str = ""):
+    """RFC 8058: Gmail/Outlook gửi POST (body List-Unsubscribe=One-Click) khi người dùng bấm "Hủy đăng ký"."""
+    _unsubscribe(token)
+    return PlainTextResponse("ok")
+
+
+# ---------------------------------------------------------------- bản tin gộp tuần
+
+
+@app.post("/digest/run", dependencies=[Depends(admin)])
+def digest_now():
+    with pool().connection() as conn:
+        return {"created": digest.run_digest(conn, cfg, state["box"])}
+
+
+# ---------------------------------------------------------------- tài khoản kênh của khoa (bước 1.5b)
+# Cổng web gọi các API này thay cho người duyệt (approver) của khoa; cổng web kiểm tra quyền theo khoa,
+# Delivery Service chỉ tin token quản trị. Token kênh đi một chiều: ghi vào được, không bao giờ đọc ra bản rõ.
+
+
+def _slug(faculty):
+    if not SLUG_RE.match(faculty or ""):
+        raise HTTPException(400, "Mã khoa không hợp lệ")
+    return faculty
+
+
+def _channel(channel):
+    if channel not in CHANNELS:
+        raise HTTPException(404, f"Kênh không hỗ trợ: {channel}")
+    return channel
+
+
+def _audit(conn, faculty, channel, action, actor, detail=""):
+    conn.execute("INSERT INTO channel_audit (faculty, channel, action, actor, detail) VALUES (%s, %s, %s, %s, %s)",
+                 (faculty, channel, action, actor[:200], detail[:300]))
+
+
+@app.put("/faculties/{faculty}/programs", dependencies=[Depends(admin)])
+async def set_programs(faculty: str, request: Request):
+    body = await request.json()
+    progs = sorted({str(p).lower() for p in body.get("programs", []) if re.match(r"^[a-z]{2,10}$", str(p).lower())})
+    with pool().connection() as conn, conn.transaction():
+        conn.execute("DELETE FROM program_faculties WHERE faculty = %s AND NOT (program = ANY(%s))", (_slug(faculty), progs))
+        for p in progs:
+            conn.execute("INSERT INTO program_faculties (program, faculty) VALUES (%s, %s) "
+                         "ON CONFLICT (program) DO UPDATE SET faculty = EXCLUDED.faculty", (p, faculty))
+    return {"faculty": faculty, "programs": progs}
+
+
+@app.get("/faculties/{faculty}/channels", dependencies=[Depends(admin)])
+def list_channels(faculty: str):
+    with pool().connection() as conn:
+        rows = conn.execute("SELECT channel, summary, status, last_error, last_checked_at, updated_by, updated_at "
+                            "FROM channel_accounts WHERE faculty = %s", (_slug(faculty),)).fetchall()
+        log = conn.execute("SELECT channel, action, actor, detail, at FROM channel_audit WHERE faculty = %s "
+                           "ORDER BY id DESC LIMIT 30", (faculty,)).fetchall()
+    have = {r["channel"]: r for r in rows}
+    out = []
+    for ch in CHANNELS:
+        r = have.get(ch)
+        out.append({"channel": ch, "connected": bool(r), "shared_fallback": cfg.channel_enabled(ch),
+                    "fields": [{"name": n, "required": req, "secret": sec} for n, req, sec in acc.FIELDS[ch]],
+                    **({"summary": r["summary"], "status": r["status"], "last_error": r["last_error"],
+                        "last_checked_at": r["last_checked_at"].isoformat() if r["last_checked_at"] else None,
+                        "updated_by": r["updated_by"], "updated_at": r["updated_at"].isoformat()} if r else {})})
+    for entry in log:
+        entry["at"] = entry["at"].isoformat()
+    return {"faculty": faculty, "encryption": state["box"].enabled, "channels": out, "log": log}
+
+
+@app.put("/faculties/{faculty}/channels/{channel}", dependencies=[Depends(admin)])
+async def set_channel(faculty: str, channel: str, request: Request):
+    body = await request.json()
+    _slug(faculty), _channel(channel)
+    if not state["box"].enabled:
+        raise HTTPException(503, "Chưa đặt CHANNEL_SECRET_KEY nên không lưu được tài khoản kênh")
+    try:
+        config = acc.validate(channel, body.get("config") or {})
+    except acc.Invalid as e:
+        raise HTTPException(400, str(e)) from e
+    actor = str(body.get("actor") or "")
+    with pool().connection() as conn, conn.transaction():
+        conn.execute(
+            "INSERT INTO channel_accounts (faculty, channel, config, summary, status, last_error, updated_by) "
+            "VALUES (%s, %s, %s, %s, 'connected', NULL, %s) ON CONFLICT (faculty, channel) DO UPDATE SET "
+            "config = EXCLUDED.config, summary = EXCLUDED.summary, status = 'connected', last_error = NULL, "
+            "updated_by = EXCLUDED.updated_by, updated_at = now()",
+            (faculty, channel, state["box"].seal(config), json.dumps(acc.summary(channel, config)), actor))
+        _audit(conn, faculty, channel, "set", actor)
+        # Tin đang chờ vì tài khoản cũ hỏng: gửi lại ngay, không đợi hết thời gian chờ.
+        cur = conn.execute("UPDATE deliveries SET next_attempt_at = now(), updated_at = now() WHERE status = 'pending' "
+                           "AND faculty = %s AND channel = %s", (faculty, channel))
+    return {"faculty": faculty, "channel": channel, "summary": acc.summary(channel, config), "resumed": cur.rowcount}
+
+
+@app.delete("/faculties/{faculty}/channels/{channel}", dependencies=[Depends(admin)])
+def delete_channel(faculty: str, channel: str, actor: str = ""):
+    with pool().connection() as conn, conn.transaction():
+        cur = conn.execute("DELETE FROM channel_accounts WHERE faculty = %s AND channel = %s",
+                           (_slug(faculty), _channel(channel)))
+        if cur.rowcount:
+            _audit(conn, faculty, channel, "delete", actor)
+    return {"deleted": cur.rowcount}
+
+
+@app.post("/faculties/{faculty}/channels/{channel}/test", dependencies=[Depends(admin)])
+async def test_channel(faculty: str, channel: str, request: Request):
+    """Gửi thử ngay một tin bằng tài khoản của khoa (không qua outbox, không thử lại), ghi kết quả vào trạng thái.
+    Kênh riêng (email, Zalo, Messenger, Telegram cá nhân) cần `address` của người thử; kênh chung gửi vào nhóm."""
+    body = await request.json()
+    _slug(faculty), _channel(channel)
+    actor = str(body.get("actor") or "")
+    with pool().connection() as conn:
+        row = conn.execute("SELECT config FROM channel_accounts WHERE faculty = %s AND channel = %s",
+                           (faculty, channel)).fetchone()
+        if not row:
+            raise HTTPException(404, "Khoa chưa kết nối kênh này")
+        config = state["box"].open(row["config"])
+        address = str(body.get("address") or "")
+        if channel == "telegram" and not address:
+            address = str(config.get("chat_id") or "")
+        if channel == "discord":
+            address = next(iter(config["webhooks"]))
+        if channel == "teams":
+            address = "webhook"
+        if not address:
+            raise HTTPException(400, "Cần địa chỉ người nhận thử (email, user id Zalo, PSID Messenger, chat id)")
+        text = f"Tin thử của khoa {faculty}: kênh {channel} đã kết nối với hệ thống thông báo chương trình đào tạo."
+        d = {"address": address, "subject": "Tin thử", "idem_key": f"test|{faculty}|{channel}|{secrets.token_hex(4)}",
+             "unsubscribe_url": None,
+             "body": json.dumps({"type": "message", "text": text}) if channel == "teams" else text}
+        try:
+            SENDERS[channel](cfg, config, d)
+            ok, error = True, None
+        except (AuthError, PermanentError, RetryLater) as e:
+            ok, error = False, str(e)
+        except Exception as e:  # noqa: BLE001  (mạng, DNS...: báo nguyên văn cho người thử)
+            ok, error = False, f"{type(e).__name__}: {e}"
+        conn.execute("UPDATE channel_accounts SET status = %s, last_error = %s, last_checked_at = now() "
+                     "WHERE faculty = %s AND channel = %s", ("connected" if ok else "failing", error, faculty, channel))
+        _audit(conn, faculty, channel, "test", actor, "ok" if ok else (error or "")[:200])
+    return {"ok": ok, "error": error}
 
 
 # ---------------------------------------------------------------- vận hành
@@ -321,6 +614,10 @@ def metrics():
             "(SELECT channel, extract(epoch FROM sent_at - created_at) AS s FROM deliveries "
             " WHERE status = 'sent' AND sent_at > now() - interval '1 day') t GROUP BY channel").fetchall()
         events = conn.execute("SELECT count(*) AS n FROM events").fetchone()["n"]
+        accounts = conn.execute("SELECT channel, status, count(*) AS n FROM channel_accounts GROUP BY channel, status").fetchall()
+        digest_pending = conn.execute("SELECT count(*) AS n FROM digest_items WHERE digest_key IS NULL").fetchone()["n"]
+        subs = conn.execute("SELECT kind, source, confirmed, count(*) AS n FROM subscribers WHERE active "
+                            "GROUP BY kind, source, confirmed").fetchall()
         targets = conn.execute("SELECT target, program, status, drift_count, "
                                "extract(epoch FROM synced_at - desired_at) AS converge, "
                                "extract(epoch FROM now() - desired_at) AS age FROM sync_targets").fetchall()
@@ -331,6 +628,11 @@ def metrics():
     metric("delivery_latency_seconds", "Thời gian từ lúc nhận sự kiện tới lúc gửi xong (24 giờ qua)", "gauge",
            [({"channel": r["channel"], "quantile": q}, round(r[k], 3)) for r in lat for q, k in (("0.5", "p50"), ("0.95", "p95"))])
     metric("delivery_events", "Số sự kiện phát hành đã nhận", "gauge", [({}, events)])
+    metric("delivery_channel_accounts", "Tài khoản kênh khoa đã kết nối, theo trạng thái", "gauge",
+           [({"channel": r["channel"], "status": r["status"]}, r["n"]) for r in accounts])
+    metric("delivery_digest_pending", "Mục bản tin tuần chưa gom", "gauge", [({}, digest_pending)])
+    metric("delivery_subscribers", "Người nhận đang bật, theo loại, nguồn, đã xác nhận", "gauge",
+           [({"kind": r["kind"], "source": r["source"], "confirmed": str(r["confirmed"]).lower()}, r["n"]) for r in subs])
     queue = []
     for ch in CHANNELS:
         try:

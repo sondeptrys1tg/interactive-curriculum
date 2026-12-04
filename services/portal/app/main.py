@@ -19,6 +19,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from . import ai, db
 from . import curriculum as cur
+from . import delivery as dlv
 from .config import Config
 from .repo import RepoError, make_repo
 
@@ -28,7 +29,7 @@ STATUS = {"draft": "Đang soạn", "submitted": "Chờ duyệt", "merged": "Đã
 ROLES = {"editor": "Soạn thảo", "approver": "Duyệt và phát hành"}
 
 
-def create_app(cfg=None, repo=None, ai_http=None):
+def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None):
     cfg = cfg or Config()
     engine = db.make_engine(cfg.database_url)
     repo = repo or make_repo(cfg)
@@ -40,6 +41,7 @@ def create_app(cfg=None, repo=None, ai_http=None):
     ai_http = ai_http or ai.client(cfg)
     tpl.env.globals.update(STATUS=STATUS, ROLES=ROLES, FIELDS=cur.FIELDS, AI_ON=ai_http is not None, CHANNELS=ai.CHANNELS)
     app.state.cfg, app.state.engine, app.state.repo, app.state.ai = cfg, engine, repo, ai_http
+    delivery_http = delivery_http or dlv.client(cfg)
 
     # ------------------------------------------------------------ tiện ích
 
@@ -477,8 +479,67 @@ def create_app(cfg=None, repo=None, ai_http=None):
         members = conn.execute(select(db.memberships).where(db.memberships.c.faculty == slug)).mappings().all()
         progs = [r.program for r in conn.execute(select(db.faculty_programs).where(db.faculty_programs.c.faculty == slug))]
         log = conn.execute(select(db.audit).where(db.audit.c.faculty == slug).order_by(db.audit.c.id.desc()).limit(50)).mappings().all()
-        return render(request, "faculty.html", fac=fac, members=members, programs=progs, log=log,
-                      manage=can_approve(me, slug))
+        manage = can_approve(me, slug)
+        chans, chan_error = None, None
+        if manage and delivery_http is not None:
+            try:
+                chans = dlv.channels(delivery_http, slug)
+            except dlv.DeliveryError as e:
+                chan_error = str(e)
+        return render(request, "faculty.html", fac=fac, members=members, programs=progs, log=log, manage=manage,
+                      chans=chans, chan_error=chan_error, LABELS=dlv.LABELS, HELP=dlv.HELP,
+                      delivery_on=delivery_http is not None)
+
+    # ------------------------------------------------------------ kênh thông báo của khoa (tài khoản riêng của khoa)
+
+    def channel_guard(me, slug, channel):
+        if not can_approve(me, slug):
+            raise HTTPException(403, "Chỉ người duyệt của khoa được kết nối kênh thông báo.")
+        if delivery_http is None:
+            raise HTTPException(404, "Chưa bật dịch vụ gửi thông báo (DELIVERY_URL).")
+        if channel not in dlv.LABELS:
+            raise HTTPException(404, "Kênh không hỗ trợ.")
+
+    @app.post("/khoa/{slug}/kenh/{channel}")
+    async def channel_save(request: Request, slug: str, channel: str, me=Depends(me_dep), conn=Depends(conn_dep)):
+        channel_guard(me, slug, channel)
+        form = dict(await request.form())
+        try:
+            fields = next(c["fields"] for c in dlv.channels(delivery_http, slug)["channels"] if c["channel"] == channel)
+            progs = [r.program for r in conn.execute(select(db.faculty_programs).where(db.faculty_programs.c.faculty == slug))]
+            dlv.set_programs(delivery_http, slug, progs)      # dịch vụ cần biết ngành nào là của khoa này
+            dlv.save(delivery_http, slug, channel, dlv.config_from_form(channel, fields, form), me["email"])
+            db.log(conn, me["email"], "channel-set", dlv.LABELS[channel], slug)
+            flash(request, f"Đã kết nối {dlv.LABELS[channel]}. Bấm 'Gửi thử' để kiểm tra.")
+        except dlv.DeliveryError as e:
+            flash(request, f"{dlv.LABELS[channel]}: {e}", "error")
+        return go(f"/khoa/{slug}#kenh")
+
+    @app.post("/khoa/{slug}/kenh/{channel}/thu")
+    def channel_test(request: Request, slug: str, channel: str, address: str = Form(""), me=Depends(me_dep),
+                     conn=Depends(conn_dep)):
+        channel_guard(me, slug, channel)
+        try:
+            res = dlv.test(delivery_http, slug, channel, address.strip(), me["email"])
+            if res["ok"]:
+                flash(request, f"Gửi thử {dlv.LABELS[channel]} thành công.")
+            else:
+                flash(request, f"Gửi thử {dlv.LABELS[channel]} thất bại: {res['error']}", "error")
+            db.log(conn, me["email"], "channel-test", f"{dlv.LABELS[channel]}: {'ok' if res['ok'] else 'lỗi'}", slug)
+        except dlv.DeliveryError as e:
+            flash(request, str(e), "error")
+        return go(f"/khoa/{slug}#kenh")
+
+    @app.post("/khoa/{slug}/kenh/{channel}/xoa")
+    def channel_delete(request: Request, slug: str, channel: str, me=Depends(me_dep), conn=Depends(conn_dep)):
+        channel_guard(me, slug, channel)
+        try:
+            dlv.remove(delivery_http, slug, channel, me["email"])
+            db.log(conn, me["email"], "channel-delete", dlv.LABELS[channel], slug)
+            flash(request, f"Đã ngắt {dlv.LABELS[channel]}.")
+        except dlv.DeliveryError as e:
+            flash(request, str(e), "error")
+        return go(f"/khoa/{slug}#kenh")
 
     @app.post("/khoa/{slug}/thanh-vien")
     def add_member(request: Request, slug: str, email: str = Form(...), role: str = Form("editor"), remove: str = Form(""),
@@ -537,6 +598,12 @@ def create_app(cfg=None, repo=None, ai_http=None):
             conn.execute(db.faculty_programs.delete().where(db.faculty_programs.c.program == program))
             conn.execute(db.faculty_programs.insert().values(program=program, faculty=slug))
             db.log(conn, me["email"], "program-assign", program, slug)
+            if delivery_http is not None:   # tin của ngành này đi bằng tài khoản kênh của khoa mới
+                progs = [r.program for r in conn.execute(select(db.faculty_programs).where(db.faculty_programs.c.faculty == slug))]
+                try:
+                    dlv.set_programs(delivery_http, slug, progs)
+                except dlv.DeliveryError as e:
+                    flash(request, f"Đã gán ngành, nhưng chưa báo được dịch vụ gửi thông báo: {e}", "error")
         return go("/admin")
 
     # ------------------------------------------------------------ máy đọc

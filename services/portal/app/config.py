@@ -37,6 +37,9 @@ class Config:
 
     # Dịch vụ AI (services/ai). Trống thì dùng câu thông báo mẫu không cần AI.
     ai_url: str = field(default_factory=lambda: env("AI_URL").rstrip("/"))
+    # Delivery Service (services/delivery). Có thì người duyệt của khoa tự kết nối tài khoản kênh trên trang khoa.
+    delivery_url: str = field(default_factory=lambda: env("DELIVERY_URL").rstrip("/"))
+    delivery_admin_token: str = field(default_factory=lambda: env("DELIVERY_ADMIN_TOKEN"))
 
     smtp_host: str = field(default_factory=lambda: env("SMTP_HOST"))
     smtp_port: int = field(default_factory=lambda: int(env("SMTP_PORT", "587") or 587))

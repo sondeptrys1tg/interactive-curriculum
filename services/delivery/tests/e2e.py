@@ -161,7 +161,8 @@ def main():
     http("POST", f"{MOCK}/admin/reset", {})
     http("DELETE", f"{MAILPIT}/api/v1/messages")
     conn = psycopg.connect(DB, autocommit=True)
-    conn.execute("TRUNCATE deliveries, events")
+    conn.execute("TRUNCATE deliveries, digest_items, events")
+    conn.execute("TRUNCATE channel_accounts, program_faculties")   # tài khoản chung từ biến môi trường như trước
     conn.execute("DELETE FROM subscribers WHERE id LIKE 'E2E-%'")
 
     print("1. Nạp người nhận và tự chọn kênh")

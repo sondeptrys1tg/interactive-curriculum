@@ -18,6 +18,45 @@
   <p class="muted">Người soạn sửa và gửi duyệt; người duyệt còn duyệt và phát hành. Một yêu cầu cần người duyệt khác người soạn.</p>
   {% endif %}
 </section>
+{% if manage and delivery_on %}
+<section class="card" id="kenh">
+  <h2>Kênh thông báo của khoa</h2>
+  <p class="muted">Khoa dùng tài khoản của chính mình (bot, trang, Official Account, webhook). Token được mã hóa khi lưu và
+    không bao giờ hiện lại; muốn thay thì nhập lại đầy đủ. Kênh chưa kết nối thì dùng tài khoản chung của hệ thống (nếu có),
+    hoặc không gửi qua kênh đó.</p>
+  {% if chan_error %}<p class="error-text">{{ chan_error }}</p>{% endif %}
+  {% if chans %}
+  {% if not chans.encryption %}<p class="error-text">Dịch vụ gửi thông báo chưa đặt CHANNEL_SECRET_KEY nên chưa lưu được tài khoản kênh.</p>{% endif %}
+  {% for c in chans.channels %}
+  <details class="channel"{% if c.status == "failing" %} open{% endif %}>
+    <summary><strong>{{ LABELS[c.channel] }}</strong> ·
+      {% if c.connected %}{% if c.status == "failing" %}<span class="error-text">đang lỗi: {{ c.last_error }}</span>{% else %}<span class="ok-text">đã kết nối</span>{% endif %}
+      <span class="muted">({{ c.updated_by }})</span>
+      {% elif c.shared_fallback %}<span class="muted">dùng tài khoản chung</span>{% else %}<span class="muted">chưa kết nối</span>{% endif %}
+    </summary>
+    <p class="muted">{{ HELP[c.channel] }}</p>
+    {% if c.summary %}<p class="muted">Đang lưu: {% for k, v in c.summary.items() %}{{ k }} = {{ v }}{% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+    <form method="post" action="/khoa/{{ fac.slug }}/kenh/{{ c.channel }}" class="stack">
+      {% for f in c.fields %}
+      <label>{{ f.name }}{% if f.required %} *{% endif %}
+        {% if c.channel == "discord" %}<textarea name="f_{{ f.name }}" rows="3" {% if f.required %}required{% endif %} placeholder="cs=https://discord.com/api/webhooks/..."></textarea>
+        {% else %}<input type="{{ 'password' if f.secret else 'text' }}" name="f_{{ f.name }}" autocomplete="off" {% if f.required %}required{% endif %}>{% endif %}
+      </label>
+      {% endfor %}
+      <button>{{ "Thay" if c.connected else "Kết nối" }}</button>
+    </form>
+    {% if c.connected %}
+    <form method="post" action="/khoa/{{ fac.slug }}/kenh/{{ c.channel }}/thu" class="row">
+      {% if c.channel in ("email", "zalo", "messenger") %}<input type="text" name="address" required placeholder="{{ {'email': 'email nhận thử', 'zalo': 'user id Zalo nhận thử', 'messenger': 'PSID nhận thử'}[c.channel] }}">{% endif %}
+      <button>Gửi thử</button>
+    </form>
+    <form method="post" action="/khoa/{{ fac.slug }}/kenh/{{ c.channel }}/xoa" class="inline"><button class="link danger">Ngắt kết nối</button></form>
+    {% endif %}
+  </details>
+  {% endfor %}
+  {% endif %}
+</section>
+{% endif %}
 <section class="card"><h2>Nhật ký của khoa</h2>
 <ul class="log">{% for h in log %}<li><span class="muted">{{ h.at.strftime("%d/%m %H:%M") }}</span> {{ h.actor }} · {{ h.action }} · {{ h.detail }}</li>{% endfor %}</ul></section>
 {% endblock %}

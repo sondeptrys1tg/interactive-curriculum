@@ -19,6 +19,7 @@ Mỗi file ghi một quyết định lớn: bối cảnh lúc quyết, lựa ch�
 | [0013](0013-doi-soat-wordpress.md) | Website WordPress của trường được đối soát bằng workflow định kỳ, không ghi đè sửa tay | Chấp nhận |
 | [0014](0014-cong-web-cho-nguoi-khong-biet-code.md) | Cổng web cho người không biết code; Git vẫn là nơi lưu, CI vẫn là người gác | Chấp nhận |
 | [0015](0015-ai-chi-viet-chu.md) | AI chỉ viết chữ từ dữ liệu đã có, luôn có bộ kiểm và câu mẫu dự phòng | Chấp nhận |
+| [0016](0016-phan-phoi-theo-dang-ky-va-tai-khoan-kenh-cua-khoa.md) | Phân phối theo đăng ký: chủ đề, xác nhận hai bước, bản tin tuần, tài khoản kênh của từng khoa | Chấp nhận |
 
 Mẫu cho ADR mới:
 

@@ -27,6 +27,28 @@ class Config:
     telegram_api: str = field(default_factory=lambda: env("TELEGRAM_API_BASE", "https://api.telegram.org").rstrip("/"))
     teams_webhook: str = field(default_factory=lambda: env("TEAMS_WEBHOOK_URL"))
 
+    # Kênh mới. Đây là tài khoản CHUNG của hệ thống (dự phòng, và để thử với máy chủ giả). Thường thì mỗi khoa tự
+    # kết nối tài khoản của mình qua cổng web (bảng channel_accounts), tài khoản của khoa được ưu tiên.
+    discord_webhook: str = field(default_factory=lambda: env("DISCORD_WEBHOOK_URL"))
+    zalo_access_token: str = field(default_factory=lambda: env("ZALO_ACCESS_TOKEN"))
+    zalo_api: str = field(default_factory=lambda: env("ZALO_API_BASE", "https://openapi.zalo.me").rstrip("/"))
+    zalo_oauth: str = field(default_factory=lambda: env("ZALO_OAUTH_URL", "https://oauth.zaloapp.com/v4/oa/access_token"))
+    messenger_token: str = field(default_factory=lambda: env("MESSENGER_PAGE_TOKEN"))
+    messenger_api: str = field(default_factory=lambda: env("MESSENGER_API_BASE", "https://graph.facebook.com/v21.0").rstrip("/"))
+
+    # Khoa tự kết nối kênh: khóa Fernet mã hóa cấu hình (có thể nhiều khóa, cách nhau dấu phẩy, khóa đầu là khóa hiện tại).
+    channel_secret_key: str = field(default_factory=lambda: env("CHANNEL_SECRET_KEY"))
+    # Tự đăng ký: chỉ nhận email các miền này (trống = mọi miền); các ngành cho chọn khi chưa có bảng program_faculties.
+    subscribe_domains: frozenset = field(default_factory=lambda: frozenset(
+        d.strip().lower() for d in env("SUBSCRIBE_EMAIL_DOMAINS").split(",") if d.strip()))
+    programs: tuple = field(default_factory=lambda: tuple(
+        p.strip().lower() for p in env("PROGRAMS", "cs,ce,ne,ds").split(",") if p.strip()))
+    confirm_cooldown: int = field(default_factory=lambda: int(env("CONFIRM_COOLDOWN_SECONDS", "600")))
+    # Bản tin gộp: gửi vào thứ (0 = thứ Hai) và giờ này, theo múi giờ DIGEST_TZ.
+    digest_weekday: int = field(default_factory=lambda: int(env("DIGEST_WEEKDAY", "0")))
+    digest_hour: int = field(default_factory=lambda: int(env("DIGEST_HOUR", "8")))
+    digest_tz: str = field(default_factory=lambda: env("DIGEST_TZ", "Asia/Ho_Chi_Minh"))
+
     max_attempts: int = field(default_factory=lambda: int(env("MAX_ATTEMPTS", "8")))
     backoff_base: float = field(default_factory=lambda: float(env("BACKOFF_BASE_SECONDS", "2")))
     backoff_max: float = field(default_factory=lambda: float(env("BACKOFF_MAX_SECONDS", "600")))
@@ -46,10 +68,17 @@ class Config:
     breaker_reset: float = field(default_factory=lambda: float(env("BREAKER_RESET_SECONDS", "30")))
 
     def channel_enabled(self, channel):
+        """Tài khoản CHUNG của kênh đã cấu hình chưa (tài khoản của khoa xem app/accounts.py)."""
         if channel == "email":
             return bool(self.smtp_host)
         if channel == "telegram":
             return bool(self.telegram_token)
         if channel == "teams":
             return bool(self.teams_webhook)
+        if channel == "discord":
+            return bool(self.discord_webhook)
+        if channel == "zalo":
+            return bool(self.zalo_access_token)
+        if channel == "messenger":
+            return bool(self.messenger_token)
         return False

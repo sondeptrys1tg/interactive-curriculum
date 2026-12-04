@@ -58,6 +58,9 @@ Chi tiết kiến trúc (sơ đồ C4, luồng chạy, triển khai, thuộc tí
 - Relay ghi xong vào Postgres mới đẩy sang Redis Streams, mỗi kênh một stream và một worker.
 - Worker gửi lỗi tạm thời (429, 5xx, mất mạng) thì thử lại với backoff; lỗi vĩnh viễn hoặc quá số lần thì chuyển sang trạng thái `dead`, gửi lại được qua API.
 - Có trang để người nhận tự chọn kênh hoặc hủy nhận, và `/metrics` cho Prometheus.
+- Ai cũng tự đăng ký được (`/subscribe`, xác nhận hai bước) theo ngành hoặc theo môn, nhận ngay hoặc gộp mỗi tuần. Kênh
+  gồm email, Telegram, Teams, Discord, Zalo OA, Messenger; mỗi khoa tự kết nối tài khoản kênh của mình trên cổng web,
+  token được mã hóa ([ADR 0016](docs/adr/0016-phan-phoi-theo-dang-ky-va-tai-khoan-kenh-cua-khoa.md)).
 
 Test trong CI dựng toàn bộ bằng Compose với Mailpit và Telegram/Teams giả có tiêm lỗi: 334 người nhận, giết worker giữa chừng, kết quả 0 tin mất, 0 tin trùng. CI còn chạy đúng script gửi của publish trên stack đó: qua dịch vụ, chạy lại cùng tag không có email mới, tắt API thì chuyển sang gửi trực tiếp và vẫn đủ người nhận.
 
@@ -106,7 +109,7 @@ Mỗi phần chỉ cần giữ đúng **"hợp đồng CI"** của mình. Bên t
 cd apps/web && npm ci && npm test
 cd services/ai && pip install -r requirements-dev.txt && pytest
 cd curriculum && pip install -r requirements.txt && python tools/validate.py --data data
-cd services/delivery && docker compose -f compose.yaml -f compose.test.yaml up -d --build --wait && python tests/e2e.py
+cd services/delivery && docker compose -f compose.yaml -f compose.test.yaml up -d --build --wait && python tests/e2e.py && python tests/distribution_e2e.py
 cd services/portal && pip install -r requirements-dev.txt && pytest
 
 # Ghép web + AI (cần Docker) và kiểm tra nhanh
