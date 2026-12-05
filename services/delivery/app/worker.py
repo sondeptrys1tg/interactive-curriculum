@@ -12,6 +12,13 @@
   của khoa chứ không của người nhận, nên tin không được chết dần trong lúc chờ khoa dán token mới. Zalo có refresh
   token thì tự đổi token mới một lần rồi gửi lại.
 
+- Chịu tải (phần 2): trước khi gửi, lấy một token trong xô của tài khoản (app/ratelimit.py của SON, dùng chung
+  qua Redis cho mọi worker của kênh); hết token thì KHÔNG ACK, chờ rồi xử lý lại chính tin đó. Circuit breaker
+  (app/breaker.py của SON) cho mỗi (khoa, kênh): mở thì hoãn tin BREAKER_RESET_SECONDS mà không tăng số lần thử,
+  nên máy chủ SMTP sập 5 phút không làm tin chết dần. Chỉ lỗi tạm thời (RetryLater, lỗi lạ) mới tính là một lần
+  lỗi của breaker; lỗi vĩnh viễn là lỗi của người nhận, không phải của kênh. Chưa có hai file đó thì chạy như cũ
+  (app/guards.py).
+
 Chạy: python -m app.worker email   (hoặc telegram, teams, discord, zalo, messenger)
 """
 import os
@@ -27,6 +34,7 @@ from . import db
 from .channels import SENDERS, AuthError, PermanentError, RetryLater, zalo_refresh
 from .config import Config
 from .crypto import KeyError_
+from .guards import Guards, NoBreaker
 from .queue import DEAD_STREAM, GROUP, MAXLEN, Stopper, stream
 
 
@@ -67,8 +75,17 @@ def _send(conn, cfg, d, send, account, box):
         send(cfg, fresh, d)
 
 
-def process(conn, cfg, delivery_id, send, r=None, accounts=None):
-    """Xử lý một tin. Trả về kết quả: sent, retry, dead, wait, skip."""
+class Throttled(Exception):
+    """Hết token: chưa được gửi, chờ self.wait giây rồi xử lý lại chính tin này (không ACK)."""
+
+    def __init__(self, wait):
+        super().__init__(f"chờ {wait:.2f}s")
+        self.wait = wait
+
+
+def process(conn, cfg, delivery_id, send, r=None, accounts=None, guards=None):
+    """Xử lý một tin. Trả về kết quả: sent, retry, dead, wait, skip, open (breaker đang mở).
+    Ném Throttled khi tài khoản hết token (chưa đụng tới tin)."""
     with conn.transaction():
         d = conn.execute("SELECT *, next_attempt_at <= now() + interval '1 second' AS due "
                          "FROM deliveries WHERE id = %s FOR UPDATE SKIP LOCKED", (delivery_id,)).fetchone()
@@ -89,6 +106,17 @@ def process(conn, cfg, delivery_id, send, r=None, accounts=None):
         if account.faculty and account.status == "failing":
             _postpone(conn, delivery_id, WAIT_ACCOUNT, f"tài khoản {d['channel']} của khoa {account.faculty} đang lỗi")
             return "wait"
+        guards = guards or Guards(cfg)
+        wait = guards.wait(d["channel"], account.faculty, d["address"])
+        if wait > 0:
+            raise Throttled(wait)
+        breaker = guards.breaker(account.faculty, d["channel"])
+        if not breaker.allow():
+            # Kênh của tài khoản này đang sập: không gọi, không tăng số lần thử, hẹn lại sau (có jitter để các tin
+            # không cùng quay lại một lúc).
+            _postpone(conn, delivery_id, cfg.breaker_reset + random.uniform(0, cfg.breaker_reset / 2),
+                      f"mạch {d['channel']} ({account.faculty or 'chung'}) đang mở: tạm ngừng gửi")
+            return "open"
         attempts = d["attempts"] + 1
         try:
             _send(conn, cfg, d, send, account, accounts.box)
@@ -102,10 +130,13 @@ def process(conn, cfg, delivery_id, send, r=None, accounts=None):
         except PermanentError as e:
             error, delay = str(e), None
         except RetryLater as e:
+            breaker.record_failure()
             error, delay = str(e), max(backoff(cfg, attempts), e.after or 0)
         except Exception as e:  # noqa: BLE001  (lỗi không lường trước: coi là tạm thời)
+            breaker.record_failure()
             error, delay = f"{type(e).__name__}: {e}", backoff(cfg, attempts)
         else:
+            breaker.record_success()
             conn.execute("UPDATE deliveries SET status = 'sent', attempts = %s, sent_at = now(), updated_at = now(), "
                          "last_error = NULL WHERE id = %s", (attempts, delivery_id))
             return "sent"
@@ -121,6 +152,17 @@ def process(conn, cfg, delivery_id, send, r=None, accounts=None):
                      "next_attempt_at = now() + make_interval(secs => %s) WHERE id = %s",
                      (attempts, error[:1000], delay, delivery_id))
         return "retry"
+
+
+def handle(conn, cfg, delivery_id, send, r, accounts, guards, stopper):
+    """process() cho tới khi không còn bị giới hạn tốc độ (hoặc worker được yêu cầu dừng)."""
+    while True:
+        try:
+            return process(conn, cfg, delivery_id, send, r, accounts, guards)
+        except Throttled as t:
+            if stopper.stop:
+                return None   # chưa xử lý: không ACK, worker khác lấy lại
+            time.sleep(min(t.wait, 1.0))
 
 
 def ensure_group(r, name):
@@ -146,9 +188,14 @@ def main():
     name, send = stream(channel), SENDERS[channel]
     ensure_group(r, name)
     consumer = f"{socket.gethostname()}-{os.getpid()}"
-    interval = 1 / cfg.rate_per_sec if cfg.rate_per_sec > 0 else 0
+    guards = Guards(cfg, r)
+    # Không có token bucket: giãn cách cục bộ như cũ (mỗi worker RATE_PER_SEC tin/giây).
+    interval = 1 / cfg.rate_per_sec if cfg.rate_per_sec > 0 and not guards.bucket_enabled else 0
     stopper = Stopper()
-    print(f"worker {channel}: bắt đầu ({consumer})", flush=True)
+    mode = ("token bucket chung qua Redis" if guards.bucket_enabled else
+            f"giãn cách cục bộ {cfg.rate_per_sec}/s" if interval else "không giới hạn tốc độ")
+    breaker = "không có breaker" if isinstance(guards.breaker(None, channel), NoBreaker) else "có circuit breaker"
+    print(f"worker {channel}: bắt đầu ({consumer}; {mode}; {breaker})", flush=True)
     last = 0.0
     while not stopper.stop:
         try:
@@ -168,7 +215,9 @@ def main():
                 if interval:
                     time.sleep(max(0.0, last + interval - time.monotonic()))
                     last = time.monotonic()
-                outcome = process(conn, cfg, int(fields["id"]), send, r, accounts)
+                outcome = handle(conn, cfg, int(fields["id"]), send, r, accounts, guards, stopper)
+                if outcome is None:
+                    break
                 if outcome != "skip":
                     print(f"worker {channel}: tin {fields['id']} → {outcome}", flush=True)
             r.xack(name, GROUP, msg_id)

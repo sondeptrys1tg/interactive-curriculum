@@ -173,6 +173,45 @@ Discord/Teams, Zalo OA, trang Facebook, SMTP), bấm **Gửi thử**. Cổng web
 
 Đổi khóa: đặt `CHANNEL_SECRET_KEY=khóa_mới,khóa_cũ` (khóa đầu để mã hóa, các khóa sau vẫn giải mã được).
 
+## Chịu tải (phần 2)
+
+Mục tiêu: 10.000 người nhận, nhiều khoa phát hành cùng lúc, nền tảng giới hạn tốc độ, máy chủ email có lúc sập.
+
+| Phần | Ở đâu | Ai viết |
+|---|---|---|
+| Kịch bản tải: 10.000 người cố định seed, 4 ngành phát hành cùng lúc, tiêm lỗi, đo | `tests/load/seed.py`, `tests/load/fanout.py`, `compose.load.yaml` | Claude |
+| k6: ~100 yêu cầu/giây vào `/preferences`, `/confirm` | `tests/load/links.js` | Claude |
+| Chọn trước người nhận trong SQL (không đọc cả 10.000 người lên Python) | `messages.candidates()`, `POST /events` | Claude |
+| Ưu tiên: cột `priority`, relay lấy theo `(priority, id)` và giữ stream ngắn | `app/relay.py`, `schema.sql` | Claude |
+| Chỗ cắm token bucket và circuit breaker vào worker | `app/guards.py`, `app/worker.py` | Claude |
+| **Token bucket** (Lua + Redis TIME, một xô cho mỗi tài khoản, chung cho mọi worker) | `app/ratelimit.py` | **SON** |
+| **Circuit breaker** (closed / open / half_open, một cái cho mỗi khoa và kênh) | `app/breaker.py` | **SON** |
+
+Hai file của SON chưa có thì dịch vụ chạy như cũ. Đặc tả của chúng là `tests/test_ratelimit.py` (cần Redis) và
+`tests/test_breaker.py`; hai file test tự bỏ qua cho tới khi có code:
+
+```bash
+docker compose -f compose.yaml -f compose.test.yaml -f compose.load.yaml up -d --build --wait
+REDIS_URL=redis://localhost:6379/0 pytest -q tests/test_ratelimit.py tests/test_breaker.py
+python tests/load/fanout.py --recipients 10000 --out experiments/sau-1-worker.json
+python tests/load/fanout.py --workers 3                        # 3 worker mỗi kênh: có bị 429 không?
+python tests/load/fanout.py --workers 1 --fault smtp-down     # máy chủ email sập 5 phút: có tin nào dead không?
+docker compose -f compose.yaml -f compose.test.yaml -f compose.load.yaml --profile k6 run --rm k6
+```
+
+Worker dùng chúng thế nào:
+
+- Trước khi gửi, `acquire()` trên xô của tài khoản (`ratelimit:<kênh>:<khoa hoặc chung>`, Discord thêm mã ngành vì giới
+  hạn theo webhook). Trả số giây > 0 thì worker không ACK, chờ tối đa 1 giây rồi xử lý lại chính tin đó. Redis lỗi
+  thì cho gửi (nền tảng trả 429 thì đã có thử lại), không để worker chết.
+- Breaker đang mở thì không gọi kênh, hoãn tin `BREAKER_RESET_SECONDS` (cộng jitter) mà **không tăng số lần thử**:
+  máy chủ email sập lâu hơn tổng thời gian thử lại (8 lần ≈ 4 phút) thì tin vẫn chờ chứ không thành `dead`.
+- Chỉ lỗi tạm thời (`RetryLater`, lỗi lạ) được tính là một lần lỗi của breaker. Lỗi vĩnh viễn (địa chỉ sai, người
+  dùng chặn) là lỗi của người nhận, không phải của kênh.
+
+Kết quả đo (trước và sau) ở `experiments/` và trong Summary của workflow **Delivery load** (chạy tay ở tab Actions).
+CI chạy bản 1.000 người nhận ở mỗi PR đụng tới dịch vụ này.
+
 ## Cấu hình
 
 Xem `.env.example`. Copy thành `.env` rồi `docker compose up -d --build`. Kênh nào chưa có cấu hình thì tin của kênh đó nằm chờ, không mất.
@@ -193,7 +232,10 @@ Xem `.env.example`. Copy thành `.env` rồi `docker compose up -d --build`. Kê
 | `MAX_ATTEMPTS` | 8 | Số lần thử tối đa trước khi chuyển `dead` |
 | `BACKOFF_BASE_SECONDS`, `BACKOFF_MAX_SECONDS` | 2, 600 | Thời gian chờ giữa các lần thử: base·2^(n−1), tối đa 600 giây |
 | `CLAIM_IDLE_MS` | 60000 | Sau bao lâu thì worker khác lấy lại tin của worker đã chết |
-| `EMAIL_RATE_PER_SEC`, `TELEGRAM_RATE_PER_SEC` | 0 (không giới hạn), 25 | Giới hạn tốc độ gửi để không bị nhà cung cấp chặn |
+| `EMAIL_RATE_PER_SEC`, `TELEGRAM_RATE_PER_SEC` | 0 (không giới hạn), 25 | Giới hạn tốc độ gửi để không bị nhà cung cấp chặn. Có `app/ratelimit.py` thì là tốc độ của MỘT tài khoản, chung cho mọi worker; chưa có thì là của từng worker |
+| `RATE_BURST` | (bằng tốc độ) | Số tin được gửi dồn một lúc (sức chứa của xô token) |
+| `RELAY_MAX_BACKLOG` | 500 | Relay chỉ đẩy thêm tin vào stream của một kênh khi số tin đang chờ ở đó dưới mức này |
+| `BREAKER_FAILURE_THRESHOLD`, `BREAKER_RESET_SECONDS` | 5, 30 | Circuit breaker (khi có `app/breaker.py`): mấy lỗi liên tiếp thì ngắt, ngắt bao lâu thì thử lại |
 | `LMS_URL`, `LMS_TOKEN` | (trống: không có đích LMS) | LMS cần đồng bộ |
 | `SYNC_PAGES` | 1 | 0 thì không kiểm tra trang Pages |
 | `SYNC_RECHECK_SECONDS` | 300 | Đích đã khớp: bao lâu kiểm tra lại một lần (để bắt lệch) |
@@ -208,5 +250,5 @@ Xem `.env.example`. Copy thành `.env` rồi `docker compose up -d --build`. Kê
 4. **(PR này, ADR 0012)** Đồng bộ và đối soát LMS, Pages: worker `sync`, bảng `sync_targets` và `sync_log`, `tests/sync_e2e.py`.
 5. **(Xong, ADR 0016, code do Claude viết)** Phân phối theo đăng ký: chủ đề, xác nhận hai bước, bản tin tuần, Discord,
    Zalo OA, Messenger, tài khoản kênh của từng khoa. `tests/distribution_e2e.py` trong CI.
-6. Chịu tải (SON tự viết): token bucket theo tài khoản kênh, circuit breaker cho kênh, ưu tiên tin, đo 10.000 người
-   nhận bằng k6; rồi Prometheus và Grafana đọc `/metrics`.
+6. **(Đang làm, ADR 0017)** Chịu tải: kịch bản 10.000 người, ưu tiên tin, chỗ cắm (Claude); token bucket và circuit
+   breaker (SON tự viết). Sau đó Prometheus và Grafana đọc `/metrics`.

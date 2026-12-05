@@ -1,0 +1,1413 @@
+{
+ "label": "Trước (main), khởi động lại Redis",
+ "recipients": 10000,
+ "fault": "redis-restart",
+ "fault_seconds": 0,
+ "finished": true,
+ "import_seconds": 0.77,
+ "events": [
+  {
+   "tag": "cs-2099.1",
+   "status": 202,
+   "seconds": 0.434,
+   "response": {
+    "event": "cs-2099.1",
+    "duplicate": false,
+    "created": 2850,
+    "skipped": 0,
+    "digest": 322,
+    "unavailable_channels": {},
+    "faculty": "cntt",
+    "sync_targets": 0
+   }
+  },
+  {
+   "tag": "ce-2099.1",
+   "status": 202,
+   "seconds": 0.739,
+   "response": {
+    "event": "ce-2099.1",
+    "duplicate": false,
+    "created": 2741,
+    "skipped": 0,
+    "digest": 308,
+    "unavailable_channels": {},
+    "faculty": "dtvt",
+    "sync_targets": 0
+   }
+  },
+  {
+   "tag": "ne-2099.1",
+   "status": 202,
+   "seconds": 1.096,
+   "response": {
+    "event": "ne-2099.1",
+    "duplicate": false,
+    "created": 2779,
+    "skipped": 0,
+    "digest": 320,
+    "unavailable_channels": {},
+    "faculty": "dtvt",
+    "sync_targets": 0
+   }
+  },
+  {
+   "tag": "ds-2099.1",
+   "status": 202,
+   "seconds": 1.47,
+   "response": {
+    "event": "ds-2099.1",
+    "duplicate": false,
+    "created": 2674,
+    "skipped": 0,
+    "digest": 284,
+    "unavailable_channels": {},
+    "faculty": "cntt",
+    "sync_targets": 0
+   }
+  }
+ ],
+ "expected": {
+  "cs-2099.1": {
+   "messages": {
+    "telegram": 192,
+    "teams": 1,
+    "discord": 1,
+    "email": 1766,
+    "messenger": 348,
+    "zalo": 542
+   },
+   "digest": 322
+  },
+  "ce-2099.1": {
+   "messages": {
+    "telegram": 171,
+    "teams": 1,
+    "discord": 1,
+    "email": 1731,
+    "zalo": 501,
+    "messenger": 336
+   },
+   "digest": 308
+  },
+  "ne-2099.1": {
+   "messages": {
+    "telegram": 168,
+    "teams": 1,
+    "discord": 1,
+    "email": 1731,
+    "zalo": 547,
+    "messenger": 331
+   },
+   "digest": 320
+  },
+  "ds-2099.1": {
+   "messages": {
+    "telegram": 162,
+    "teams": 1,
+    "discord": 1,
+    "email": 1682,
+    "messenger": 305,
+    "zalo": 523
+   },
+   "digest": 284
+  }
+ },
+ "created": {
+  "ds-2099.1": {
+   "discord": 1,
+   "telegram": 162,
+   "teams": 1,
+   "zalo": 523,
+   "messenger": 305,
+   "email": 1682
+  },
+  "ce-2099.1": {
+   "teams": 1,
+   "telegram": 171,
+   "discord": 1,
+   "email": 1731,
+   "zalo": 501,
+   "messenger": 336
+  },
+  "ne-2099.1": {
+   "teams": 1,
+   "messenger": 331,
+   "zalo": 547,
+   "email": 1731,
+   "discord": 1,
+   "telegram": 168
+  },
+  "cs-2099.1": {
+   "telegram": 192,
+   "zalo": 542,
+   "teams": 1,
+   "email": 1766,
+   "messenger": 348,
+   "discord": 1
+  }
+ },
+ "digest_items": 1234,
+ "counts_match": true,
+ "workers": {
+  "worker-email": {
+   "replicas": 1,
+   "start_line": "worker email: bắt đầu (3ea2fb362fcd-1)"
+  },
+  "worker-telegram": {
+   "replicas": 1,
+   "start_line": "worker telegram: bắt đầu (4b70775aa0a4-1)"
+  },
+  "worker-zalo": {
+   "replicas": 1,
+   "start_line": "worker zalo: bắt đầu (9085e7c6edb5-1)"
+  },
+  "worker-messenger": {
+   "replicas": 1,
+   "start_line": "worker messenger: bắt đầu (83d6132b5db9-1)"
+  },
+  "worker-discord": {
+   "replicas": 1,
+   "start_line": "worker discord: bắt đầu (9e33cf22fab8-1)"
+  }
+ },
+ "metrics": {
+  "by_channel": [
+   {
+    "channel": "discord",
+    "messages": 4,
+    "sent": 4,
+    "dead": 0,
+    "attempts": 4,
+    "p50": "1.98",
+    "p95": "3.16",
+    "last_after_s": "4.4"
+   },
+   {
+    "channel": "email",
+    "messages": 6910,
+    "sent": 6910,
+    "dead": 0,
+    "attempts": 6910,
+    "p50": "25.70",
+    "p95": "44.57",
+    "last_after_s": "47.8"
+   },
+   {
+    "channel": "messenger",
+    "messages": 1320,
+    "sent": 1320,
+    "dead": 0,
+    "attempts": 1320,
+    "p50": "135.87",
+    "p95": "155.09",
+    "last_after_s": "158.4"
+   },
+   {
+    "channel": "teams",
+    "messages": 4,
+    "sent": 4,
+    "dead": 0,
+    "attempts": 4,
+    "p50": "1.98",
+    "p95": "3.16",
+    "last_after_s": "4.4"
+   },
+   {
+    "channel": "telegram",
+    "messages": 693,
+    "sent": 693,
+    "dead": 0,
+    "attempts": 693,
+    "p50": "48.81",
+    "p95": "60.66",
+    "last_after_s": "63.1"
+   },
+   {
+    "channel": "zalo",
+    "messages": 2113,
+    "sent": 2113,
+    "dead": 0,
+    "attempts": 2113,
+    "p50": "143.16",
+    "p95": "206.02",
+    "last_after_s": "214.2"
+   }
+  ],
+  "by_kind": [
+   {
+    "kind": "sinh viên (gián tiếp)",
+    "messages": 1907,
+    "p50": "23.98",
+    "p95": "43.51",
+    "group": "gián tiếp (1)"
+   },
+   {
+    "kind": "sinh viên",
+    "messages": 3831,
+    "p50": "26.09",
+    "p95": "43.81",
+    "group": "trực tiếp (0)"
+   },
+   {
+    "kind": "giảng viên",
+    "messages": 436,
+    "p50": "24.93",
+    "p95": "45.90",
+    "group": "giảng viên (1)"
+   },
+   {
+    "kind": "theo dõi môn",
+    "messages": 164,
+    "p50": "25.54",
+    "p95": "46.21",
+    "group": "theo dõi môn (1)"
+   },
+   {
+    "kind": "theo dõi",
+    "messages": 572,
+    "p50": "29.37",
+    "p95": "46.53",
+    "group": "theo dõi ngành (2)"
+   }
+  ],
+  "total": {
+   "messages": 11044,
+   "sent": 11044,
+   "dead": 0,
+   "attempts": 11044,
+   "p50": "33.95",
+   "p95": "176.53",
+   "last_after_s": "214.2",
+   "wasted_attempts": 0
+  },
+  "rate_limited_429": {},
+  "chat": {
+   "telegram": {
+    "sent_db": 693,
+    "received": 823,
+    "unique": 823,
+    "duplicates": 0,
+    "lost": 0
+   },
+   "teams": {
+    "sent_db": 4,
+    "received": 4,
+    "unique": 4,
+    "duplicates": 0,
+    "lost": 0
+   },
+   "discord": {
+    "sent_db": 4,
+    "received": 4,
+    "unique": 4,
+    "duplicates": 0,
+    "lost": 0
+   },
+   "zalo": {
+    "sent_db": 2113,
+    "received": 2114,
+    "unique": 2113,
+    "duplicates": 1,
+    "lost": 0
+   },
+   "messenger": {
+    "sent_db": 1320,
+    "received": 1552,
+    "unique": 1552,
+    "duplicates": 0,
+    "lost": 0
+   }
+  },
+  "email": {
+   "sent_db": 6910,
+   "received": 6910,
+   "unique": 6910,
+   "duplicates": 0,
+   "lost": 0
+  }
+ },
+ "faults": [
+  {
+   "t": 13.7,
+   "what": "khởi động lại Redis lúc đã gửi 30% email"
+  },
+  {
+   "t": 14.6,
+   "what": "Redis chạy lại"
+  }
+ ],
+ "samples": [
+  {
+   "t": 1.5,
+   "sent": 153,
+   "pending": 9044,
+   "queued": 1847
+  },
+  {
+   "t": 2.5,
+   "sent": 361,
+   "pending": 7044,
+   "queued": 3639
+  },
+  {
+   "t": 3.5,
+   "sent": 568,
+   "pending": 4544,
+   "queued": 5932
+  },
+  {
+   "t": 4.5,
+   "sent": 792,
+   "pending": 2544,
+   "queued": 7708
+  },
+  {
+   "t": 5.5,
+   "sent": 1001,
+   "pending": 44,
+   "queued": 9999
+  },
+  {
+   "t": 6.5,
+   "sent": 1218,
+   "queued": 9826
+  },
+  {
+   "t": 7.5,
+   "sent": 1434,
+   "queued": 9610
+  },
+  {
+   "t": 8.5,
+   "sent": 1651,
+   "queued": 9393
+  },
+  {
+   "t": 9.5,
+   "sent": 1878,
+   "queued": 9166
+  },
+  {
+   "t": 10.6,
+   "sent": 2109,
+   "queued": 8935
+  },
+  {
+   "t": 11.6,
+   "sent": 2340,
+   "queued": 8704
+  },
+  {
+   "t": 12.6,
+   "sent": 2560,
+   "queued": 8484
+  },
+  {
+   "t": 13.6,
+   "sent": 2773,
+   "queued": 8271
+  },
+  {
+   "t": 14.6,
+   "sent": 2864,
+   "queued": 8180
+  },
+  {
+   "t": 15.6,
+   "sent": 2864,
+   "queued": 8180
+  },
+  {
+   "t": 16.7,
+   "sent": 2864,
+   "queued": 8180
+  },
+  {
+   "t": 17.7,
+   "sent": 2922,
+   "queued": 8122
+  },
+  {
+   "t": 18.7,
+   "sent": 3093,
+   "queued": 7951
+  },
+  {
+   "t": 19.7,
+   "sent": 3237,
+   "queued": 7807
+  },
+  {
+   "t": 20.7,
+   "sent": 3336,
+   "queued": 7708
+  },
+  {
+   "t": 21.7,
+   "sent": 3497,
+   "queued": 7547
+  },
+  {
+   "t": 22.7,
+   "sent": 3632,
+   "queued": 7412
+  },
+  {
+   "t": 23.7,
+   "sent": 3783,
+   "queued": 7261
+  },
+  {
+   "t": 24.7,
+   "sent": 3937,
+   "queued": 7107
+  },
+  {
+   "t": 25.7,
+   "sent": 4110,
+   "queued": 6934
+  },
+  {
+   "t": 26.7,
+   "sent": 4270,
+   "queued": 6774
+  },
+  {
+   "t": 27.7,
+   "sent": 4413,
+   "queued": 6631
+  },
+  {
+   "t": 28.7,
+   "sent": 4580,
+   "queued": 6464
+  },
+  {
+   "t": 29.7,
+   "sent": 4737,
+   "queued": 6307
+  },
+  {
+   "t": 30.7,
+   "sent": 4900,
+   "queued": 6144
+  },
+  {
+   "t": 31.7,
+   "sent": 5057,
+   "queued": 5987
+  },
+  {
+   "t": 32.7,
+   "sent": 5229,
+   "queued": 5815
+  },
+  {
+   "t": 33.7,
+   "sent": 5390,
+   "queued": 5654
+  },
+  {
+   "t": 34.7,
+   "sent": 5528,
+   "queued": 5516
+  },
+  {
+   "t": 35.7,
+   "sent": 5679,
+   "queued": 5365
+  },
+  {
+   "t": 36.7,
+   "sent": 5834,
+   "queued": 5210
+  },
+  {
+   "t": 37.8,
+   "sent": 5993,
+   "queued": 5051
+  },
+  {
+   "t": 38.8,
+   "sent": 6152,
+   "queued": 4892
+  },
+  {
+   "t": 39.8,
+   "sent": 6317,
+   "queued": 4727
+  },
+  {
+   "t": 40.8,
+   "sent": 6486,
+   "queued": 4558
+  },
+  {
+   "t": 41.8,
+   "sent": 6645,
+   "queued": 4399
+  },
+  {
+   "t": 42.8,
+   "sent": 6815,
+   "queued": 4229
+  },
+  {
+   "t": 43.8,
+   "sent": 6982,
+   "queued": 4062
+  },
+  {
+   "t": 44.8,
+   "sent": 7153,
+   "queued": 3891
+  },
+  {
+   "t": 45.8,
+   "sent": 7325,
+   "queued": 3719
+  },
+  {
+   "t": 46.8,
+   "sent": 7483,
+   "queued": 3561
+  },
+  {
+   "t": 47.8,
+   "sent": 7642,
+   "queued": 3402
+  },
+  {
+   "t": 48.8,
+   "sent": 7652,
+   "queued": 3392
+  },
+  {
+   "t": 49.8,
+   "sent": 7677,
+   "queued": 3367
+  },
+  {
+   "t": 50.8,
+   "sent": 7702,
+   "queued": 3342
+  },
+  {
+   "t": 51.8,
+   "sent": 7727,
+   "queued": 3317
+  },
+  {
+   "t": 52.8,
+   "sent": 7752,
+   "queued": 3292
+  },
+  {
+   "t": 53.8,
+   "sent": 7777,
+   "queued": 3267
+  },
+  {
+   "t": 54.8,
+   "sent": 7802,
+   "queued": 3242
+  },
+  {
+   "t": 55.9,
+   "sent": 7828,
+   "queued": 3216
+  },
+  {
+   "t": 56.9,
+   "sent": 7853,
+   "queued": 3191
+  },
+  {
+   "t": 57.9,
+   "sent": 7878,
+   "queued": 3166
+  },
+  {
+   "t": 58.9,
+   "sent": 7903,
+   "queued": 3141
+  },
+  {
+   "t": 59.9,
+   "sent": 7928,
+   "queued": 3116
+  },
+  {
+   "t": 60.9,
+   "sent": 7953,
+   "queued": 3091
+  },
+  {
+   "t": 61.9,
+   "sent": 7978,
+   "queued": 3066
+  },
+  {
+   "t": 62.9,
+   "sent": 8003,
+   "queued": 3041
+  },
+  {
+   "t": 63.9,
+   "sent": 8010,
+   "queued": 3034
+  },
+  {
+   "t": 64.9,
+   "sent": 8010,
+   "queued": 3034
+  },
+  {
+   "t": 65.9,
+   "sent": 8010,
+   "queued": 3034
+  },
+  {
+   "t": 66.9,
+   "sent": 8010,
+   "queued": 3034
+  },
+  {
+   "t": 67.9,
+   "sent": 8010,
+   "queued": 3034
+  },
+  {
+   "t": 68.9,
+   "sent": 8010,
+   "queued": 3034
+  },
+  {
+   "t": 69.9,
+   "sent": 8010,
+   "queued": 3034
+  },
+  {
+   "t": 70.9,
+   "sent": 8010,
+   "queued": 3034
+  },
+  {
+   "t": 71.9,
+   "sent": 8010,
+   "queued": 3034
+  },
+  {
+   "t": 72.9,
+   "sent": 8024,
+   "queued": 3020
+  },
+  {
+   "t": 74.0,
+   "sent": 8039,
+   "queued": 3005
+  },
+  {
+   "t": 75.0,
+   "sent": 8054,
+   "queued": 2990
+  },
+  {
+   "t": 76.0,
+   "sent": 8069,
+   "queued": 2975
+  },
+  {
+   "t": 77.0,
+   "sent": 8084,
+   "queued": 2960
+  },
+  {
+   "t": 78.0,
+   "sent": 8099,
+   "queued": 2945
+  },
+  {
+   "t": 79.0,
+   "sent": 8114,
+   "queued": 2930
+  },
+  {
+   "t": 80.0,
+   "sent": 8129,
+   "queued": 2915
+  },
+  {
+   "t": 81.0,
+   "sent": 8144,
+   "queued": 2900
+  },
+  {
+   "t": 82.0,
+   "sent": 8159,
+   "queued": 2885
+  },
+  {
+   "t": 83.0,
+   "sent": 8174,
+   "queued": 2870
+  },
+  {
+   "t": 84.0,
+   "sent": 8189,
+   "queued": 2855
+  },
+  {
+   "t": 85.0,
+   "sent": 8204,
+   "queued": 2840
+  },
+  {
+   "t": 86.0,
+   "sent": 8219,
+   "queued": 2825
+  },
+  {
+   "t": 87.0,
+   "sent": 8234,
+   "queued": 2810
+  },
+  {
+   "t": 88.0,
+   "sent": 8249,
+   "queued": 2795
+  },
+  {
+   "t": 89.0,
+   "sent": 8264,
+   "queued": 2780
+  },
+  {
+   "t": 90.0,
+   "sent": 8279,
+   "queued": 2765
+  },
+  {
+   "t": 91.0,
+   "sent": 8294,
+   "queued": 2750
+  },
+  {
+   "t": 92.0,
+   "sent": 8309,
+   "queued": 2735
+  },
+  {
+   "t": 93.0,
+   "sent": 8324,
+   "queued": 2720
+  },
+  {
+   "t": 94.0,
+   "sent": 8339,
+   "queued": 2705
+  },
+  {
+   "t": 95.0,
+   "sent": 8354,
+   "queued": 2690
+  },
+  {
+   "t": 96.0,
+   "sent": 8369,
+   "queued": 2675
+  },
+  {
+   "t": 97.0,
+   "sent": 8384,
+   "queued": 2660
+  },
+  {
+   "t": 98.0,
+   "sent": 8399,
+   "queued": 2645
+  },
+  {
+   "t": 99.0,
+   "sent": 8414,
+   "queued": 2630
+  },
+  {
+   "t": 100.1,
+   "sent": 8429,
+   "queued": 2615
+  },
+  {
+   "t": 101.1,
+   "sent": 8444,
+   "queued": 2600
+  },
+  {
+   "t": 102.1,
+   "sent": 8459,
+   "queued": 2585
+  },
+  {
+   "t": 103.1,
+   "sent": 8474,
+   "queued": 2570
+  },
+  {
+   "t": 104.1,
+   "sent": 8490,
+   "queued": 2554
+  },
+  {
+   "t": 105.1,
+   "sent": 8505,
+   "queued": 2539
+  },
+  {
+   "t": 106.1,
+   "sent": 8519,
+   "queued": 2525
+  },
+  {
+   "t": 107.1,
+   "sent": 8535,
+   "queued": 2509
+  },
+  {
+   "t": 108.1,
+   "sent": 8550,
+   "queued": 2494
+  },
+  {
+   "t": 109.1,
+   "sent": 8565,
+   "queued": 2479
+  },
+  {
+   "t": 110.1,
+   "sent": 8580,
+   "queued": 2464
+  },
+  {
+   "t": 111.1,
+   "sent": 8595,
+   "queued": 2449
+  },
+  {
+   "t": 112.1,
+   "sent": 8610,
+   "queued": 2434
+  },
+  {
+   "t": 113.1,
+   "sent": 8625,
+   "queued": 2419
+  },
+  {
+   "t": 114.1,
+   "sent": 8640,
+   "queued": 2404
+  },
+  {
+   "t": 115.1,
+   "sent": 8655,
+   "queued": 2389
+  },
+  {
+   "t": 116.1,
+   "sent": 8670,
+   "queued": 2374
+  },
+  {
+   "t": 117.1,
+   "sent": 8685,
+   "queued": 2359
+  },
+  {
+   "t": 118.1,
+   "sent": 8700,
+   "queued": 2344
+  },
+  {
+   "t": 119.1,
+   "sent": 8715,
+   "queued": 2329
+  },
+  {
+   "t": 120.1,
+   "sent": 8730,
+   "queued": 2314
+  },
+  {
+   "t": 121.1,
+   "sent": 8745,
+   "queued": 2299
+  },
+  {
+   "t": 122.1,
+   "sent": 8760,
+   "queued": 2284
+  },
+  {
+   "t": 123.1,
+   "sent": 8775,
+   "queued": 2269
+  },
+  {
+   "t": 124.1,
+   "sent": 8790,
+   "queued": 2254
+  },
+  {
+   "t": 125.1,
+   "sent": 8805,
+   "queued": 2239
+  },
+  {
+   "t": 126.2,
+   "sent": 8820,
+   "queued": 2224
+  },
+  {
+   "t": 127.2,
+   "sent": 8835,
+   "queued": 2209
+  },
+  {
+   "t": 128.2,
+   "sent": 8858,
+   "queued": 2186
+  },
+  {
+   "t": 129.2,
+   "sent": 8899,
+   "queued": 2145
+  },
+  {
+   "t": 130.2,
+   "sent": 8944,
+   "queued": 2100
+  },
+  {
+   "t": 131.2,
+   "sent": 8989,
+   "queued": 2055
+  },
+  {
+   "t": 132.2,
+   "sent": 9034,
+   "queued": 2010
+  },
+  {
+   "t": 133.2,
+   "sent": 9079,
+   "queued": 1965
+  },
+  {
+   "t": 134.2,
+   "sent": 9124,
+   "queued": 1920
+  },
+  {
+   "t": 135.2,
+   "sent": 9169,
+   "queued": 1875
+  },
+  {
+   "t": 136.2,
+   "sent": 9214,
+   "queued": 1830
+  },
+  {
+   "t": 137.2,
+   "sent": 9259,
+   "queued": 1785
+  },
+  {
+   "t": 138.2,
+   "sent": 9304,
+   "queued": 1740
+  },
+  {
+   "t": 139.2,
+   "sent": 9349,
+   "queued": 1695
+  },
+  {
+   "t": 140.2,
+   "sent": 9394,
+   "queued": 1650
+  },
+  {
+   "t": 141.2,
+   "sent": 9439,
+   "queued": 1605
+  },
+  {
+   "t": 142.2,
+   "sent": 9484,
+   "queued": 1560
+  },
+  {
+   "t": 143.2,
+   "sent": 9529,
+   "queued": 1515
+  },
+  {
+   "t": 144.3,
+   "queued": 1470,
+   "sent": 9574
+  },
+  {
+   "t": 145.3,
+   "queued": 1425,
+   "sent": 9619
+  },
+  {
+   "t": 146.3,
+   "queued": 1380,
+   "sent": 9664
+  },
+  {
+   "t": 147.3,
+   "queued": 1335,
+   "sent": 9709
+  },
+  {
+   "t": 148.3,
+   "queued": 1290,
+   "sent": 9754
+  },
+  {
+   "t": 149.3,
+   "queued": 1245,
+   "sent": 9799
+  },
+  {
+   "t": 150.3,
+   "queued": 1200,
+   "sent": 9844
+  },
+  {
+   "t": 151.3,
+   "queued": 1155,
+   "sent": 9889
+  },
+  {
+   "t": 152.3,
+   "queued": 1110,
+   "sent": 9934
+  },
+  {
+   "t": 153.3,
+   "queued": 1065,
+   "sent": 9979
+  },
+  {
+   "t": 154.3,
+   "queued": 1020,
+   "sent": 10024
+  },
+  {
+   "t": 155.3,
+   "queued": 975,
+   "sent": 10069
+  },
+  {
+   "t": 156.3,
+   "queued": 930,
+   "sent": 10114
+  },
+  {
+   "t": 157.3,
+   "queued": 885,
+   "sent": 10159
+  },
+  {
+   "t": 158.3,
+   "queued": 841,
+   "sent": 10203
+  },
+  {
+   "t": 159.3,
+   "queued": 822,
+   "sent": 10222
+  },
+  {
+   "t": 160.3,
+   "queued": 807,
+   "sent": 10237
+  },
+  {
+   "t": 161.3,
+   "queued": 792,
+   "sent": 10252
+  },
+  {
+   "t": 162.3,
+   "queued": 777,
+   "sent": 10267
+  },
+  {
+   "t": 163.3,
+   "queued": 762,
+   "sent": 10282
+  },
+  {
+   "t": 164.3,
+   "queued": 747,
+   "sent": 10297
+  },
+  {
+   "t": 165.3,
+   "queued": 731,
+   "sent": 10313
+  },
+  {
+   "t": 166.3,
+   "queued": 717,
+   "sent": 10327
+  },
+  {
+   "t": 167.3,
+   "queued": 702,
+   "sent": 10342
+  },
+  {
+   "t": 168.3,
+   "queued": 686,
+   "sent": 10358
+  },
+  {
+   "t": 169.3,
+   "queued": 671,
+   "sent": 10373
+  },
+  {
+   "t": 170.3,
+   "queued": 656,
+   "sent": 10388
+  },
+  {
+   "t": 171.3,
+   "queued": 641,
+   "sent": 10403
+  },
+  {
+   "t": 172.3,
+   "queued": 626,
+   "sent": 10418
+  },
+  {
+   "t": 173.4,
+   "queued": 611,
+   "sent": 10433
+  },
+  {
+   "t": 174.4,
+   "queued": 596,
+   "sent": 10448
+  },
+  {
+   "t": 175.4,
+   "queued": 581,
+   "sent": 10463
+  },
+  {
+   "t": 176.4,
+   "queued": 566,
+   "sent": 10478
+  },
+  {
+   "t": 177.4,
+   "queued": 551,
+   "sent": 10493
+  },
+  {
+   "t": 178.4,
+   "queued": 536,
+   "sent": 10508
+  },
+  {
+   "t": 179.4,
+   "queued": 521,
+   "sent": 10523
+  },
+  {
+   "t": 180.4,
+   "queued": 506,
+   "sent": 10538
+  },
+  {
+   "t": 181.4,
+   "queued": 491,
+   "sent": 10553
+  },
+  {
+   "t": 182.4,
+   "queued": 476,
+   "sent": 10568
+  },
+  {
+   "t": 183.4,
+   "queued": 461,
+   "sent": 10583
+  },
+  {
+   "t": 184.4,
+   "queued": 446,
+   "sent": 10598
+  },
+  {
+   "t": 185.4,
+   "queued": 431,
+   "sent": 10613
+  },
+  {
+   "t": 186.4,
+   "queued": 416,
+   "sent": 10628
+  },
+  {
+   "t": 187.4,
+   "queued": 401,
+   "sent": 10643
+  },
+  {
+   "t": 188.4,
+   "queued": 386,
+   "sent": 10658
+  },
+  {
+   "t": 189.4,
+   "queued": 371,
+   "sent": 10673
+  },
+  {
+   "t": 190.4,
+   "queued": 356,
+   "sent": 10688
+  },
+  {
+   "t": 191.4,
+   "queued": 341,
+   "sent": 10703
+  },
+  {
+   "t": 192.4,
+   "queued": 326,
+   "sent": 10718
+  },
+  {
+   "t": 193.4,
+   "queued": 311,
+   "sent": 10733
+  },
+  {
+   "t": 194.4,
+   "queued": 296,
+   "sent": 10748
+  },
+  {
+   "t": 195.4,
+   "queued": 281,
+   "sent": 10763
+  },
+  {
+   "t": 196.4,
+   "queued": 266,
+   "sent": 10778
+  },
+  {
+   "t": 197.5,
+   "queued": 251,
+   "sent": 10793
+  },
+  {
+   "t": 198.5,
+   "queued": 236,
+   "sent": 10808
+  },
+  {
+   "t": 199.5,
+   "queued": 221,
+   "sent": 10823
+  },
+  {
+   "t": 200.5,
+   "queued": 206,
+   "sent": 10838
+  },
+  {
+   "t": 201.5,
+   "queued": 191,
+   "sent": 10853
+  },
+  {
+   "t": 202.5,
+   "queued": 176,
+   "sent": 10868
+  },
+  {
+   "t": 203.5,
+   "queued": 161,
+   "sent": 10883
+  },
+  {
+   "t": 204.5,
+   "queued": 146,
+   "sent": 10898
+  },
+  {
+   "t": 205.5,
+   "queued": 131,
+   "sent": 10913
+  },
+  {
+   "t": 206.5,
+   "queued": 116,
+   "sent": 10928
+  },
+  {
+   "t": 207.5,
+   "queued": 101,
+   "sent": 10943
+  },
+  {
+   "t": 208.5,
+   "queued": 86,
+   "sent": 10958
+  },
+  {
+   "t": 209.5,
+   "queued": 71,
+   "sent": 10973
+  },
+  {
+   "t": 210.5,
+   "queued": 56,
+   "sent": 10988
+  },
+  {
+   "t": 211.5,
+   "queued": 41,
+   "sent": 11003
+  },
+  {
+   "t": 212.5,
+   "queued": 26,
+   "sent": 11018
+  },
+  {
+   "t": 213.5,
+   "queued": 11,
+   "sent": 11033
+  },
+  {
+   "t": 214.5,
+   "sent": 11044
+  }
+ ],
+ "commit": "f5644e6",
+ "date": "2026-12-05T18:34:39+00:00"
+}

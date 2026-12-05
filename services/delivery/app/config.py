@@ -55,6 +55,11 @@ class Config:
     claim_idle_ms: int = field(default_factory=lambda: int(env("CLAIM_IDLE_MS", "60000")))
     queued_timeout: int = field(default_factory=lambda: int(env("QUEUED_TIMEOUT_SECONDS", "600")))
     rate_per_sec: float = field(default_factory=lambda: float(env("RATE_PER_SEC", "0")))
+    # Token bucket (app/ratelimit.py): RATE_PER_SEC là tốc độ của MỘT tài khoản (chung cho mọi worker của kênh),
+    # RATE_BURST là số tin được gửi dồn một lúc (0 = bằng tốc độ, tối thiểu 1).
+    rate_burst: float = field(default_factory=lambda: float(env("RATE_BURST", "0")))
+    # Relay chỉ đẩy thêm tin vào stream của một kênh khi số tin đang chờ ở đó dưới mức này (giữ thứ tự ưu tiên).
+    relay_max_backlog: int = field(default_factory=lambda: int(env("RELAY_MAX_BACKLOG", "500")))
 
     # Đồng bộ (app/sync.py). LMS_URL trống thì không có đích lms; SYNC_PAGES=0 thì không kiểm tra trang Pages.
     lms_url: str = field(default_factory=lambda: env("LMS_URL").rstrip("/"))

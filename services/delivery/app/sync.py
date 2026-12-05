@@ -21,36 +21,13 @@ import time
 
 from . import db, targets
 from .config import Config
-from .queue import Stopper
 
-# Hàm tự code số 3 của SON. Giao diện: CircuitBreaker(failure_threshold, reset_timeout), allow(),
-# record_success(), record_failure(), state. Chưa có file thì chạy như không có breaker.
-try:
-    from .breaker import CircuitBreaker
-except ImportError:
-    CircuitBreaker = None
+# Hàm tự code số 3 của SON (app/breaker.py), cắm qua app/guards.py. Chưa có file thì chạy như không có breaker.
+from .guards import CircuitBreaker, NoBreaker, make_breaker  # noqa: F401  (test_sync dùng sync.NoBreaker)
+from .queue import Stopper
 
 BATCH = 5
 LEASE = 120   # giây; lớn hơn thời gian xử lý một lô (mỗi đích tối đa 2 lần gọi × SYNC_TIMEOUT_SECONDS)
-
-
-class NoBreaker:
-    state = "closed"
-
-    def allow(self):
-        return True
-
-    def record_success(self):
-        pass
-
-    def record_failure(self):
-        pass
-
-
-def make_breaker(cfg):
-    if CircuitBreaker is None:
-        return NoBreaker()
-    return CircuitBreaker(failure_threshold=cfg.breaker_threshold, reset_timeout=cfg.breaker_reset)
 
 
 def payload_for(data):
