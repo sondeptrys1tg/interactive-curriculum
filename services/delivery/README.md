@@ -15,9 +15,12 @@ CI publish ──(CloudEvent ký HMAC)──► API ──► Postgres: events, 
                                      relay ◄───────┘  tin tới hạn → Redis Streams, mỗi kênh một stream
                                        │
                 ┌──────────────────────┼──────────────────────┐
-           worker-email          worker-telegram          worker-teams
-           (SMTP)                (Bot API, 25 tin/giây)    (webhook)
-                └───────── kết quả ghi lại Postgres: sent, thử lại sau, hoặc dead ─┘
+   worker-email  worker-telegram  worker-teams  worker-discord  worker-zalo  worker-messenger
+   (SMTP)        (Bot API)        (webhook)     (webhook)       (OA API)     (Send API)
+        │   mỗi tin dùng tài khoản kênh của KHOA phát hành (channel_accounts, mã hóa), không có thì tài khoản chung
+        └───────── kết quả ghi lại Postgres: sent, thử lại sau, chờ khoa sửa token, hoặc dead ─┘
+
+           digest: gom tin của người chọn "mỗi tuần một lần" thành một bản tin
 
            sync: đưa LMS về đúng phiên bản mới nhất, kiểm tra Pages (xem "Đồng bộ hệ thống đích")
 ```
@@ -33,7 +36,10 @@ CI publish ──(CloudEvent ký HMAC)──► API ──► Postgres: events, 
 | Worker chết giữa chừng | Tin chưa ACK nằm trong pending list của Redis. Worker khởi động lại lấy lại bằng `XAUTOCLAIM` | Có: SIGKILL worker email, 0 tin mất |
 | Hai worker cùng lấy một tin | Khóa dòng `FOR UPDATE SKIP LOCKED` trong lúc gửi. Tin đã `sent` thì bỏ qua | Có: 0 thư trùng |
 | Redis mất dữ liệu, relay chết | Postgres là nguồn sự thật. Tin nằm ở `queued` quá `QUEUED_TIMEOUT_SECONDS` được đẩy lại | Đọc code `app/relay.py` |
-| Người nhận không muốn nhận | Mỗi email có link chọn kênh và link hủy. Token riêng cho từng người | Có |
+| Người nhận không muốn nhận | Mỗi email có link chọn kênh và link hủy. Token riêng cho từng người. Email có `List-Unsubscribe` (RFC 8058): nút "Hủy đăng ký" của Gmail/Outlook gọi `POST /unsubscribe` | Có (`distribution_e2e.py`) |
+| Ai đó đăng ký bằng email người khác | Chưa bấm nút xác nhận thì không nhận gì. Email đã có thì không đổi lựa chọn, chỉ gửi lại thư; tối đa một thư mỗi `CONFIRM_COOLDOWN_SECONDS` | Có (`distribution_e2e.py`) |
+| Trình quét link của hộp thư mở link xác nhận | Link chỉ mở trang có nút; xác nhận bằng POST | Có (`distribution_e2e.py`) |
+| Token kênh của khoa bị thu hồi, hết hạn | Tài khoản khoa chuyển `failing`, tin chờ (không tăng số lần thử, không `dead`). Khoa dán token mới thì tin đi ngay. Zalo có refresh token thì tự gia hạn | Có (`distribution_e2e.py`) |
 
 Đây là đảm bảo **ít nhất một lần** (at-least-once). Nếu worker chết đúng sau khi SMTP nhận thư mà chưa kịp ghi `sent`, thư đó có thể được gửi lần hai. Hai bản có cùng `Message-ID`, nên hộp thư thường gộp lại. Trong các lần chạy thử, số thư trùng là 0.
 
@@ -80,8 +86,15 @@ Kết quả một lần chạy ở máy (CI ghi kết quả của mỗi lần v�
 | `POST /events/{id}/retry` | Quản trị | Gửi lại các tin `dead` |
 | `GET /deliveries?event=&status=` | Quản trị | Danh sách tin. Địa chỉ được che (`s***@gmail.com`) |
 | `POST /subscribers/import` | Quản trị | Nạp người nhận, cùng dạng `subscribers.yaml`. Giữ nguyên lựa chọn kênh và trạng thái hủy của người cũ |
-| `GET/POST /preferences?token=` | Người nhận | Trang tự chọn kênh: email, Telegram cá nhân |
-| `GET /unsubscribe?token=` | Người nhận | Hủy nhận tin |
+| `GET/POST /subscribe` | Ai cũng vào được | Tự đăng ký bằng email: loại (sinh viên, giảng viên, người theo dõi), ngành, môn, khi nào nhận, tần suất. Gửi thư xác nhận qua outbox |
+| `GET/POST /confirm?token=` | Người nhận | GET hiện nút, POST xác nhận |
+| `GET/POST /preferences?token=` | Người nhận | Trang tự chọn kênh (email, Telegram, Zalo, Messenger: chỉ kênh người đó có địa chỉ và khoa đã kết nối), chủ đề, tần suất |
+| `GET /unsubscribe?token=` | Người nhận | Hủy nhận tin. `POST` là hủy một chạm (RFC 8058) |
+| `POST /digest/run` | Quản trị | Gom bản tin tuần ngay, không chờ lịch |
+| `PUT /faculties/{khoa}/programs` | Cổng web | Ngành nào thuộc khoa nào (để chọn tài khoản kênh) |
+| `GET /faculties/{khoa}/channels` | Cổng web | Tài khoản kênh của khoa: trạng thái, bản che, trường cần nhập, nhật ký |
+| `PUT/DELETE /faculties/{khoa}/channels/{kênh}` | Cổng web | Kết nối, thay, ngắt tài khoản kênh của khoa. Kiểm tra cấu hình, mã hóa, ghi nhật ký, đưa lại tin đang chờ |
+| `POST /faculties/{khoa}/channels/{kênh}/test` | Cổng web | Gửi thử một tin bằng tài khoản của khoa, cập nhật trạng thái |
 | `GET /sync?program=&target=` | Quản trị | Trạng thái đồng bộ của từng (đích, ngành): phiên bản mong muốn, đích đang có, số lần thử, lỗi gần nhất, thời gian hội tụ |
 | `GET /sync/log?program=` | Quản trị | Nhật ký đồng bộ: nhận phiên bản, lỗi, đẩy, khớp, phát hiện lệch, bỏ qua sự kiện cũ |
 | `POST /sync/reconcile?program=&target=` | Quản trị | Đối soát ngay, không chờ lịch |
@@ -134,7 +147,31 @@ Dịch vụ dùng lại hàm `personal_emails` của `curriculum/tools/notify.py
 - sinh viên có môn bị kéo theo qua chuỗi tiên quyết (gián tiếp);
 - giảng viên phụ trách các môn đó.
 
-Khác biệt duy nhất: dịch vụ lấy danh sách người nhận từ Postgres và tôn trọng kênh mà từng người đã chọn.
+Khác biệt: dịch vụ lấy danh sách người nhận từ Postgres và tôn trọng lựa chọn của từng người (`app/messages.py`):
+
+- chỉ người `active` và đã xác nhận (`confirmed`); người do quản trị nạp coi như đã xác nhận;
+- `mode = all`: nhận mọi lần phát hành của các ngành trong `programs` (sinh viên: cả ngành mình học), kể cả khi không
+  có môn nào của mình bị đổi; `mode = affected` (mặc định): như trên, chỉ khi liên quan;
+- người theo dõi (`follower`) có danh sách môn được xét như giảng viên: môn bị đổi, bị kéo theo, hoặc đổi đề cương;
+- `frequency = weekly`: không tạo tin ngay, ghi một mục vào `digest_items`, tiến trình `digest` gom vào
+  `DIGEST_WEEKDAY` lúc `DIGEST_HOUR` (giờ `DIGEST_TZ`, mặc định thứ Hai 8 giờ);
+- chỉ tạo tin cho kênh mà khoa của ngành đó có tài khoản (của khoa hoặc chung); thiếu thì đếm vào `unavailable_channels`.
+
+Thiết kế và lý do: [ADR 0016](../../docs/adr/0016-phan-phoi-theo-dang-ky-va-tai-khoan-kenh-cua-khoa.md).
+
+## Tài khoản kênh của từng khoa
+
+Người duyệt của khoa vào cổng web, trang khoa, mục **Kênh thông báo của khoa**, dán token (bot Telegram, webhook
+Discord/Teams, Zalo OA, trang Facebook, SMTP), bấm **Gửi thử**. Cổng web gọi API `/faculties/...` ở trên bằng
+`DELIVERY_ADMIN_TOKEN`. Dịch vụ:
+
+- kiểm tra cấu hình (trường bắt buộc, cổng SMTP, message tag Messenger; webhook phải là https của Discord hoặc
+  Microsoft để không bị lợi dụng gọi vào địa chỉ nội bộ);
+- mã hóa bằng Fernet với `CHANNEL_SECRET_KEY` rồi mới ghi DB; chỉ trả bản che (`…abcd`);
+- tin của ngành thuộc khoa đi bằng tài khoản của khoa; khoa chưa kết nối thì dùng tài khoản chung nếu có;
+- token hỏng: tài khoản `failing`, tin chờ; khoa sửa xong tin đi ngay.
+
+Đổi khóa: đặt `CHANNEL_SECRET_KEY=khóa_mới,khóa_cũ` (khóa đầu để mã hóa, các khóa sau vẫn giải mã được).
 
 ## Cấu hình
 
@@ -147,6 +184,12 @@ Xem `.env.example`. Copy thành `.env` rồi `docker compose up -d --build`. Kê
 | `PUBLIC_URL` | `http://localhost:8080` | Dùng để tạo link chọn kênh và link hủy trong email |
 | `SMTP_*`, `MAIL_FROM` | | Giống secret của workflow publish |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TEAMS_WEBHOOK_URL` | | Giống secret của workflow publish |
+| `DISCORD_WEBHOOK_URL`, `ZALO_ACCESS_TOKEN`, `MESSENGER_PAGE_TOKEN` | (trống) | Tài khoản CHUNG của kênh mới. Thường để trống: khoa tự kết nối tài khoản của mình |
+| `CHANNEL_SECRET_KEY` | (trống: khoa chưa kết nối được) | Khóa Fernet mã hóa tài khoản kênh của khoa. Nhiều khóa cách nhau dấu phẩy khi đổi khóa |
+| `SUBSCRIBE_EMAIL_DOMAINS` | (trống: mọi miền) | Chỉ cho tự đăng ký bằng email các miền này |
+| `PROGRAMS` | `cs,ce,ne,ds` | Ngành hiện trên trang đăng ký khi chưa có khoa nào được gán ngành |
+| `CONFIRM_COOLDOWN_SECONDS` | 600 | Tối đa một thư xác nhận mỗi khoảng này cho một người |
+| `DIGEST_WEEKDAY`, `DIGEST_HOUR`, `DIGEST_TZ` | 0, 8, `Asia/Ho_Chi_Minh` | Lịch bản tin tuần (0 = thứ Hai) |
 | `MAX_ATTEMPTS` | 8 | Số lần thử tối đa trước khi chuyển `dead` |
 | `BACKOFF_BASE_SECONDS`, `BACKOFF_MAX_SECONDS` | 2, 600 | Thời gian chờ giữa các lần thử: base·2^(n−1), tối đa 600 giây |
 | `CLAIM_IDLE_MS` | 60000 | Sau bao lâu thì worker khác lấy lại tin của worker đã chết |
@@ -163,4 +206,7 @@ Xem `.env.example`. Copy thành `.env` rồi `docker compose up -d --build`. Kê
 2. **(Xong, ADR 0010)** Workflow publish gọi dịch vụ bằng `send_event.py` qua `curriculum/tools/send_notifications.sh` khi có biến `DELIVERY_URL`, rồi `send_event.py wait` chờ gửi xong. Dịch vụ không trả lời thì gửi trực tiếp như cũ. `tests/publish_path.py` kiểm tra cả ba đường trong CI.
 3. **(Xong code, ADR 0011)** Chạy trên máy Azure: Terraform tạo máy (`infra/terraform/azure`), Ansible cài và deploy (`infra/ansible`), `compose.prod.yaml` dùng image trên GHCR và Caddy HTTPS, workflow `delivery-deploy.yml` deploy sau mỗi merge và tự quay về image cũ khi bản mới hỏng. Cách tạo tài khoản và máy: [infra/terraform/azure/README.md](../../infra/terraform/azure/README.md).
 4. **(PR này, ADR 0012)** Đồng bộ và đối soát LMS, Pages: worker `sync`, bảng `sync_targets` và `sync_log`, `tests/sync_e2e.py`.
-5. Thêm Prometheus và Grafana đọc `/metrics`, rồi đo tải bằng k6.
+5. **(Xong, ADR 0016, code do Claude viết)** Phân phối theo đăng ký: chủ đề, xác nhận hai bước, bản tin tuần, Discord,
+   Zalo OA, Messenger, tài khoản kênh của từng khoa. `tests/distribution_e2e.py` trong CI.
+6. Chịu tải (SON tự viết): token bucket theo tài khoản kênh, circuit breaker cho kênh, ưu tiên tin, đo 10.000 người
+   nhận bằng k6; rồi Prometheus và Grafana đọc `/metrics`.

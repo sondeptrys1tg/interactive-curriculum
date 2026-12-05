@@ -33,6 +33,22 @@ services:
     image: ${DELIVERY_IMAGE:?đặt DELIVERY_IMAGE, ví dụ ghcr.io/<chủ>/<repo>/delivery:<commit>}
     build: !reset null
 
+  worker-discord:
+    image: ${DELIVERY_IMAGE:?đặt DELIVERY_IMAGE, ví dụ ghcr.io/<chủ>/<repo>/delivery:<commit>}
+    build: !reset null
+
+  worker-zalo:
+    image: ${DELIVERY_IMAGE:?đặt DELIVERY_IMAGE, ví dụ ghcr.io/<chủ>/<repo>/delivery:<commit>}
+    build: !reset null
+
+  worker-messenger:
+    image: ${DELIVERY_IMAGE:?đặt DELIVERY_IMAGE, ví dụ ghcr.io/<chủ>/<repo>/delivery:<commit>}
+    build: !reset null
+
+  digest:
+    image: ${DELIVERY_IMAGE:?đặt DELIVERY_IMAGE, ví dụ ghcr.io/<chủ>/<repo>/delivery:<commit>}
+    build: !reset null
+
   sync:
     image: ${DELIVERY_IMAGE:?đặt DELIVERY_IMAGE, ví dụ ghcr.io/<chủ>/<repo>/delivery:<commit>}
     build: !reset null

@@ -51,3 +51,9 @@ table{border-collapse:collapse;width:100%;margin:8px 0}th,td{text-align:left;pad
 @media (max-width:640px){main{padding:10px}.board{grid-auto-flow:row;grid-auto-columns:auto}}
 pre.message{white-space:pre-wrap;font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px;margin:8px 0}
 .answer{white-space:pre-wrap;font-size:1.05em}
+/* Kênh thông báo của khoa */
+.ok-text{color:var(--good)}
+details.channel{border-top:1px solid var(--line);padding:8px 0}
+details.channel summary{cursor:pointer}
+details.channel form.stack{display:flex;flex-direction:column;gap:6px;max-width:520px;margin:8px 0}
+details.channel form.stack label{display:flex;flex-direction:column;gap:2px;font-size:14px}

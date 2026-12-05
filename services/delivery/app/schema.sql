@@ -84,3 +84,92 @@ CREATE TABLE IF NOT EXISTS sync_log (
     detail  text NOT NULL DEFAULT '',
     at      timestamptz NOT NULL DEFAULT now()
 );
+
+-- ---------------------------------------------------------------- Phân phối theo đăng ký (phần 1, 12/2026)
+-- Các bảng trên tạo bằng CREATE TABLE IF NOT EXISTS nên DB đã có sẵn không nhận cột mới; vì vậy cột mới thêm bằng
+-- ALTER TABLE ... IF NOT EXISTS, CHECK thì bỏ rồi tạo lại. Chạy lại nhiều lần vẫn không sao.
+
+-- Người nhận: thêm người theo dõi (trưởng khoa, phòng đào tạo...), chủ đề, tần suất, xác nhận hai bước, kênh mới.
+ALTER TABLE subscribers DROP CONSTRAINT IF EXISTS subscribers_kind_check;
+ALTER TABLE subscribers ADD CONSTRAINT subscribers_kind_check CHECK (kind IN ('student', 'teacher', 'follower'));
+ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS programs text[] NOT NULL DEFAULT '{}';   -- ngành theo dõi thêm
+ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS mode text NOT NULL DEFAULT 'affected';  -- affected | all
+ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS frequency text NOT NULL DEFAULT 'now';  -- now | weekly
+-- Người có sẵn trước khi thêm cột (do quản trị nạp) coi là đã xác nhận; người tự đăng ký về sau mặc định chưa.
+ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS confirmed boolean NOT NULL DEFAULT true;
+ALTER TABLE subscribers ALTER COLUMN confirmed SET DEFAULT false;
+ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS confirm_sent_at timestamptz;          -- chống gửi thư xác nhận liên tục
+ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS confirm_count integer NOT NULL DEFAULT 0;
+ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'import'; -- import | web
+ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS zalo_user_id text;
+ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS messenger_psid text;
+ALTER TABLE subscribers DROP CONSTRAINT IF EXISTS subscribers_mode_check;
+ALTER TABLE subscribers ADD CONSTRAINT subscribers_mode_check CHECK (mode IN ('affected', 'all'));
+ALTER TABLE subscribers DROP CONSTRAINT IF EXISTS subscribers_frequency_check;
+ALTER TABLE subscribers ADD CONSTRAINT subscribers_frequency_check CHECK (frequency IN ('now', 'weekly'));
+CREATE UNIQUE INDEX IF NOT EXISTS subscribers_email_lower ON subscribers (lower(email)) WHERE source = 'web';
+
+-- Tin: kênh mới; tin không thuộc sự kiện phát hành nào (thư xác nhận, bản tin gộp) có event_id NULL;
+-- khoa của tin để worker lấy đúng tài khoản kênh của khoa; header hủy nhận một chạm cho email.
+ALTER TABLE deliveries DROP CONSTRAINT IF EXISTS deliveries_channel_check;
+ALTER TABLE deliveries ADD CONSTRAINT deliveries_channel_check
+    CHECK (channel IN ('email', 'telegram', 'teams', 'discord', 'zalo', 'messenger'));
+ALTER TABLE deliveries ALTER COLUMN event_id DROP NOT NULL;
+ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS faculty text;
+ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS unsubscribe_url text;
+
+-- Bản tin gộp tuần: người chọn 'weekly' không nhận tin ngay; mỗi lần phát hành để lại một mục ở đây.
+-- digest_delivery = id tin bản tin đã gom mục này (NULL = chưa gom). Gom và đánh dấu trong cùng một giao dịch.
+CREATE TABLE IF NOT EXISTS digest_items (
+    id              bigserial PRIMARY KEY,
+    subscriber_id   text NOT NULL REFERENCES subscribers (id) ON DELETE CASCADE,
+    event_id        text NOT NULL REFERENCES events (id),
+    tag             text NOT NULL,
+    relation        text NOT NULL,                    -- direct | indirect | follow
+    subject         text NOT NULL,
+    lines           jsonb NOT NULL,
+    digest_key      text,                             -- khóa lần gom (NULL = chưa gom)
+    created_at      timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (subscriber_id, event_id)
+);
+CREATE INDEX IF NOT EXISTS digest_items_pending ON digest_items (subscriber_id) WHERE digest_key IS NULL;
+
+-- Mỗi tuần chỉ chạy gom một lần dù có nhiều tiến trình digest (INSERT ... ON CONFLICT DO NOTHING).
+CREATE TABLE IF NOT EXISTS digest_runs (
+    week   text PRIMARY KEY,                          -- 2026-W49
+    ran_at timestamptz NOT NULL DEFAULT now(),
+    sent   integer NOT NULL DEFAULT 0
+);
+
+-- Khoa tự kết nối kênh (bước 1.5b). Delivery Service không giữ tài khoản Zalo, Discord... chung cho mọi khoa:
+-- mỗi khoa gắn tài khoản của mình qua cổng web. config là JSON đã mã hóa bằng Fernet (khóa CHANNEL_SECRET_KEY
+-- nằm ngoài DB), API không bao giờ trả lại bản rõ.
+CREATE TABLE IF NOT EXISTS channel_accounts (
+    faculty         text NOT NULL,
+    channel         text NOT NULL CHECK (channel IN ('email', 'telegram', 'teams', 'discord', 'zalo', 'messenger')),
+    config          text NOT NULL,                    -- Fernet token
+    summary         jsonb NOT NULL DEFAULT '{}',      -- bản che để hiện lại (s***@gmail.com, ...ab12)
+    status          text NOT NULL DEFAULT 'connected' CHECK (status IN ('connected', 'failing')),
+    last_error      text,
+    last_checked_at timestamptz,
+    updated_by      text NOT NULL DEFAULT '',
+    updated_at      timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (faculty, channel)
+);
+
+-- Ngành thuộc khoa nào (cổng web gửi sang, vì chỉ cổng web biết khoa).
+CREATE TABLE IF NOT EXISTS program_faculties (
+    program text PRIMARY KEY,
+    faculty text NOT NULL
+);
+
+-- Nhật ký thay đổi tài khoản kênh: ai đổi, lúc nào, làm gì (không ghi token).
+CREATE TABLE IF NOT EXISTS channel_audit (
+    id      bigserial PRIMARY KEY,
+    faculty text NOT NULL,
+    channel text NOT NULL,
+    action  text NOT NULL,     -- set, delete, test, failing, recovered
+    actor   text NOT NULL DEFAULT '',
+    detail  text NOT NULL DEFAULT '',
+    at      timestamptz NOT NULL DEFAULT now()
+);

@@ -416,6 +416,15 @@ jobs:
             cat "$RUNNER_TEMP/delivery-e2e.json"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Test end-to-end phân phối (tự đăng ký, xác nhận, tài khoản kênh của khoa, bản tin tuần)
+        run: |
+          python tests/distribution_e2e.py | tee "$RUNNER_TEMP/distribution.txt"
+          {
+            echo "### Phân phối: kết quả end-to-end"
+            echo '```'
+            grep -E '^(  ok|  FAIL|[0-9]\.)' "$RUNNER_TEMP/distribution.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Đường gửi của publish (qua dịch vụ, chạy lại không trùng, dịch vụ tắt thì gửi trực tiếp)
         run: |
           pip install -r ../../curriculum/requirements.txt

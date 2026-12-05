@@ -91,11 +91,12 @@ Branch ruleset `ci-ok` vẫn áp dụng: cổng web merge qua API, không vượ
 | `PORTAL_GITHUB_REPO`, `PORTAL_GITHUB_TOKEN` | | Chế độ github |
 | `PORTAL_REQUIRED_CHECK` | `ci-ok` | Check phải xanh mới được merge |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | | Gửi link đăng nhập. Dùng chung secret với publish |
+| `DELIVERY_URL`, `DELIVERY_ADMIN_TOKEN` | (trống) | Địa chỉ và token quản trị của Delivery Service (`services/delivery`). Có thì trang khoa hiện mục **Kênh thông báo của khoa** cho người duyệt: dán token bot, webhook, Zalo OA, trang Facebook, SMTP của khoa, gửi thử, ngắt. Token được dịch vụ mã hóa, cổng web không lưu |
 | `AI_URL` | (trống) | Địa chỉ dịch vụ AI (`services/ai`). Có thì hiện nút "Xem thông báo mẫu sẽ gửi" ở mỗi yêu cầu và trang **Hỏi đáp**. Trống hoặc dịch vụ lỗi thì cổng web vẫn chạy, chỉ thiếu hai phần đó |
 
 ## Giới hạn hiện tại
 
 - Chưa nhận file Excel/JSON tải lên (đã có ở nhánh `feature/excel-template`, sẽ nối vào sau khi thống nhất).
 - Chưa thêm/bớt môn khỏi chương trình, chưa sửa danh mục môn (catalog): chỉ đổi kỳ, đổi chỗ, sửa đề cương, phát hành phiên bản.
-- Đăng ký nhận thông báo cho sinh viên, trưởng khoa (buổi họp 30/11) chưa làm, nằm trong kế hoạch.
+- Tự đăng ký nhận thông báo nằm ở Delivery Service (`/subscribe`), không ở cổng web; cổng web chỉ lo tài khoản kênh của khoa.
 - Một tiến trình, khóa git trong bộ nhớ: đủ cho vài khoa cùng sửa. Nhiều máy chủ sau load balancer cần chuyển khóa sang Postgres.

@@ -1,4 +1,5 @@
-# Dịch vụ gửi thông báo: API + relay + một worker cho mỗi kênh + worker đồng bộ (LMS, Pages), Postgres, Redis.
+# Dịch vụ gửi thông báo: API + relay + một worker cho mỗi kênh + bản tin tuần + worker đồng bộ (LMS, Pages),
+# Postgres, Redis.
 #   docker compose up -d --build                                      (cần file .env, xem .env.example)
 #   docker compose -f compose.yaml -f compose.test.yaml up -d --build  (thử ở máy: Mailpit + Telegram/Teams giả)
 name: delivery
@@ -25,6 +26,16 @@ x-app: &app
     TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
     TELEGRAM_API_BASE: ${TELEGRAM_API_BASE:-https://api.telegram.org}
     TEAMS_WEBHOOK_URL: ${TEAMS_WEBHOOK_URL:-}
+    # Tài khoản CHUNG của kênh mới (tùy chọn). Thường để trống: mỗi khoa tự kết nối tài khoản của mình
+    # trên cổng web, cấu hình lưu mã hóa bằng CHANNEL_SECRET_KEY (app/accounts.py, ADR 0016).
+    DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+    ZALO_ACCESS_TOKEN: ${ZALO_ACCESS_TOKEN:-}
+    MESSENGER_PAGE_TOKEN: ${MESSENGER_PAGE_TOKEN:-}
+    CHANNEL_SECRET_KEY: ${CHANNEL_SECRET_KEY:-}
+    SUBSCRIBE_EMAIL_DOMAINS: ${SUBSCRIBE_EMAIL_DOMAINS:-}
+    PROGRAMS: ${PROGRAMS:-cs,ce,ne,ds}
+    DIGEST_WEEKDAY: ${DIGEST_WEEKDAY:-0}
+    DIGEST_HOUR: ${DIGEST_HOUR:-8}
     CLAIM_IDLE_MS: ${CLAIM_IDLE_MS:-60000}
     BACKOFF_BASE_SECONDS: ${BACKOFF_BASE_SECONDS:-2}
     LMS_URL: ${LMS_URL:-}
@@ -88,6 +99,22 @@ services:
   worker-teams:
     <<: *app
     command: ["python", "-m", "app.worker", "teams"]
+
+  worker-discord:
+    <<: *app
+    command: ["python", "-m", "app.worker", "discord"]
+
+  worker-zalo:
+    <<: *app
+    command: ["python", "-m", "app.worker", "zalo"]
+
+  worker-messenger:
+    <<: *app
+    command: ["python", "-m", "app.worker", "messenger"]
+
+  digest:   # bản tin gộp tuần cho người chọn "mỗi tuần một lần" (app/digest.py)
+    <<: *app
+    command: ["python", "-m", "app.digest"]
 
   sync:   # đối soát: đưa LMS và kiểm tra Pages về phiên bản mới nhất của mỗi ngành (app/sync.py)
     <<: *app

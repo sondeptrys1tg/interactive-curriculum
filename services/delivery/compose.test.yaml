@@ -1,7 +1,8 @@
-# Ghép với compose.yaml để thử ở máy và trong CI: email vào Mailpit, Telegram và Teams vào máy chủ giả có tiêm lỗi,
+# Ghép với compose.yaml để thử ở máy và trong CI: email vào Mailpit, Telegram, Teams, Discord, Zalo, Messenger vào
+# máy chủ giả có tiêm lỗi,
 # LMS và trang Pages giả (tests/mock_lms.py) có công tắc sập.
 #   docker compose -f compose.yaml -f compose.test.yaml up -d --build --wait
-#   python tests/e2e.py
+#   python tests/e2e.py && python tests/distribution_e2e.py
 x-test-env: &test-env
   DATABASE_URL: postgresql://delivery:delivery@postgres:5432/delivery
   REDIS_URL: redis://redis:6379/0
@@ -16,6 +17,13 @@ x-test-env: &test-env
   TELEGRAM_CHAT_ID: "-100123"
   TELEGRAM_API_BASE: http://mock-chat:9000
   TEAMS_WEBHOOK_URL: http://mock-chat:9000/teams
+  # Kênh mới: KHÔNG có tài khoản chung, để test khoa tự kết nối (tests/distribution_e2e.py).
+  ZALO_API_BASE: http://mock-chat:9000
+  ZALO_OAUTH_URL: http://mock-chat:9000/zalo/oauth
+  MESSENGER_API_BASE: http://mock-chat:9000
+  ALLOW_ANY_WEBHOOK_HOST: "1"   # chỉ cho test: webhook Discord trỏ vào máy chủ giả
+  CHANNEL_SECRET_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=   # khóa test, không dùng thật
+  CONFIRM_COOLDOWN_SECONDS: "2"
   CLAIM_IDLE_MS: "3000"
   BACKOFF_BASE_SECONDS: "0.5"
   BACKOFF_MAX_SECONDS: "5"
@@ -72,6 +80,14 @@ services:
       <<: *test-env
       RATE_PER_SEC: "0"
   worker-teams:
+    environment: *test-env
+  worker-discord:
+    environment: *test-env
+  worker-zalo:
+    environment: *test-env
+  worker-messenger:
+    environment: *test-env
+  digest:
     environment: *test-env
   sync:
     environment: *test-env
