@@ -57,7 +57,7 @@ jobs:
       - name: Dựng stack (compose.yaml + compose.test.yaml + compose.load.yaml)
         run: $COMPOSE up -d --build --wait
       - name: Test đặc tả TokenBucket và CircuitBreaker (bỏ qua nếu chưa có app/ratelimit.py, app/breaker.py)
-        run: REDIS_URL=redis://localhost:6379/0 pytest -q -rs tests/test_ratelimit.py tests/test_breaker.py
+        run: REDIS_URL=redis://localhost:6379/0 pytest -q -rs tests/test_ratelimit.py tests/test_breaker.py tests/test_load.py
       - name: Thử tải (single)
         if: inputs.scenario == 'single'
         env:

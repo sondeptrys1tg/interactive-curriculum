@@ -192,7 +192,7 @@ Hai file của SON chưa có thì dịch vụ chạy như cũ. Đặc tả của
 
 ```bash
 docker compose -f compose.yaml -f compose.test.yaml -f compose.load.yaml up -d --build --wait
-REDIS_URL=redis://localhost:6379/0 pytest -q tests/test_ratelimit.py tests/test_breaker.py
+REDIS_URL=redis://localhost:6379/0 pytest -q tests/test_ratelimit.py tests/test_breaker.py tests/test_load.py
 python tests/load/fanout.py --recipients 10000 --out experiments/sau-1-worker.json
 python tests/load/fanout.py --workers 3                        # 3 worker mỗi kênh: có bị 429 không?
 python tests/load/fanout.py --workers 1 --fault smtp-down     # máy chủ email sập 5 phút: có tin nào dead không?
