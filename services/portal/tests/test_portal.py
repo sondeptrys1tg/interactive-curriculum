@@ -174,3 +174,29 @@ def test_release_version_must_increase(env):
     rid = request_id(page)
     page = editor.post(f"/yeu-cau/{rid}/phat-hanh", data={"enabled": "on", "version": "2020.1"}).text
     assert "phải lớn hơn" in page
+
+
+def test_local_ci_survives_windows_console_encoding(env, monkeypatch):
+    """Windows: tiến trình con in ra pipe bằng cp1252 thì chết khi in "lỗi"/"cảnh báo". Mô phỏng bằng
+    PYTHONIOENCODING=cp1252; kiểm tra tự động vẫn phải đạt với dữ liệu đúng."""
+    _, repo = env
+    monkeypatch.setenv("PYTHONIOENCODING", "cp1252")
+    monkeypatch.delenv("PYTHONUTF8", raising=False)
+    git(repo, "branch", "yeu-cau/1")
+    local = LocalRepo(repo, TOOLS)
+    st = local.status({"ref": "yeu-cau/1", "status": "pending"})
+    assert st["ci"] == "success" and "error" not in st
+
+
+def test_local_ci_failure_shows_reason(env):
+    _, repo = env
+    git(repo, "checkout", "-q", "-b", "yeu-cau/2")
+    cs = repo / "curriculum" / "data" / "programs" / "cs.yaml"
+    data = yaml.safe_load(cs.read_text(encoding="utf-8"))
+    data["terms"][0]["courses"] += data["terms"][1]["courses"]          # kỳ 1 quá nhiều tín chỉ
+    cs.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "hỏng")
+    git(repo, "checkout", "-q", "main")
+    st = LocalRepo(repo, TOOLS).status({"ref": "yeu-cau/2", "status": "pending"})
+    assert st["ci"] == "failure"
+    assert st["error"].startswith("[LỖI]") and "cs.yaml" in st["error"]
