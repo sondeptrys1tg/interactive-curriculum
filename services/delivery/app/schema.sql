@@ -173,3 +173,10 @@ CREATE TABLE IF NOT EXISTS channel_audit (
     detail  text NOT NULL DEFAULT '',
     at      timestamptz NOT NULL DEFAULT now()
 );
+
+-- ---------------------------------------------------------------- Chịu tải (phần 2, 12/2026)
+-- Mức ưu tiên của tin: 0 = trực tiếp (môn của người nhận bị đổi; thư xác nhận), 1 = gián tiếp, giảng viên, kênh chung,
+-- 2 = theo dõi cả ngành, 3 = bản tin tuần. Relay lấy tin theo (priority, id) và chỉ đẩy vào Redis khi hàng đợi của
+-- kênh còn chỗ (RELAY_MAX_BACKLOG), nên lúc 10.000 tin dồn một lúc, tin trực tiếp vẫn đi trước tin theo dõi.
+ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS priority smallint NOT NULL DEFAULT 1;
+CREATE INDEX IF NOT EXISTS deliveries_ready ON deliveries (channel, priority, id) WHERE status = 'pending';

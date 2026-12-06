@@ -114,7 +114,9 @@ async def receive_event(request: Request):
             (ev["id"], ev["type"], ev["source"], data["tag"], json.dumps(data))).fetchone()
         if not inserted:
             return JSONResponse({"event": ev["id"], "duplicate": True, "created": 0}, status_code=200)
-        rows = conn.execute("SELECT * FROM subscribers WHERE active AND confirmed").fetchall()
+        # Chọn trước trong SQL (messages.candidates): 10.000 người nhưng chỉ vài nghìn có thể liên quan tới sự kiện.
+        where, params = messages.candidates(data)
+        rows = conn.execute(f"SELECT * FROM subscribers WHERE {where}", params).fetchall()
         faculty = acc.faculty_of(conn, data["program"])
         accounts = {}
         for ch in CHANNELS:
@@ -131,10 +133,10 @@ async def receive_event(request: Request):
         # Một câu INSERT cho cả lô; trùng idem_key (cùng tag, kênh, người nhận) thì bỏ qua.
         cur = conn.execute(
             "INSERT INTO deliveries (event_id, idem_key, recipient, kind, channel, address, subject, body, faculty, "
-            "unsubscribe_url) SELECT %s, x.idem_key, x.recipient, x.kind, x.channel, x.address, x.subject, x.body, "
-            "x.faculty, x.unsubscribe_url FROM jsonb_to_recordset(%s::jsonb) AS x(idem_key text, recipient text, "
-            "kind text, channel text, address text, subject text, body text, faculty text, unsubscribe_url text) "
-            "ON CONFLICT (idem_key) DO NOTHING",
+            "unsubscribe_url, priority) SELECT %s, x.idem_key, x.recipient, x.kind, x.channel, x.address, x.subject, "
+            "x.body, x.faculty, x.unsubscribe_url, x.priority FROM jsonb_to_recordset(%s::jsonb) AS x(idem_key text, "
+            "recipient text, kind text, channel text, address text, subject text, body text, faculty text, "
+            "unsubscribe_url text, priority smallint) ON CONFLICT (idem_key) DO NOTHING",
             (ev["id"], json.dumps(msgs)))
         created = cur.rowcount
         # Người chọn gộp tuần: một mục bản tin, gom vào thứ Hai (app/digest.py).
@@ -320,8 +322,8 @@ def _queue_mail(conn, row, kind, subject, body, key):
     """Thư hệ thống (xác nhận, link quản lý) đi qua outbox như mọi tin khác: SMTP chậm hay sập thì trang vẫn trả lời
     ngay, và thư được thử lại."""
     faculty = next(iter(_faculties_of(conn, row)))
-    conn.execute("INSERT INTO deliveries (event_id, idem_key, recipient, kind, channel, address, subject, body, faculty) "
-                 "VALUES (NULL, %s, %s, %s, 'email', %s, %s, %s, %s) ON CONFLICT (idem_key) DO NOTHING",
+    conn.execute("INSERT INTO deliveries (event_id, idem_key, recipient, kind, channel, address, subject, body, faculty, "
+                 "priority) VALUES (NULL, %s, %s, %s, 'email', %s, %s, %s, %s, 0) ON CONFLICT (idem_key) DO NOTHING",
                  (key, row["id"], kind, row["email"], subject, body, faculty))
 
 

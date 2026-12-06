@@ -76,7 +76,7 @@ def run_digest(conn, cfg, box=None):
                     continue
                 cur = conn.execute(
                     "INSERT INTO deliveries (event_id, idem_key, recipient, kind, channel, address, subject, body, "
-                    "faculty, unsubscribe_url) VALUES (NULL, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
+                    "faculty, unsubscribe_url, priority) VALUES (NULL, %s, %s, %s, %s, %s, %s, %s, %s, %s, 3) "
                     "ON CONFLICT (idem_key) DO NOTHING",
                     (f"digest|{row['id']}|{key}|{channel}", row["id"], KIND, channel, str(address), subject, text,
                      faculty, unsubscribe if channel == "email" else None))

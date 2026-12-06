@@ -1,0 +1,62 @@
+# Thử tải (tests/load/, phần 2): ghép SAU compose.test.yaml.
+#   docker compose -f compose.yaml -f compose.test.yaml -f compose.load.yaml up -d --build --wait
+#   python tests/load/fanout.py --recipients 10000
+#   docker compose -f compose.yaml -f compose.test.yaml -f compose.load.yaml --profile k6 run --rm k6
+# Khác compose.test.yaml: thử lại như chạy thật (2 s, gấp đôi, tối đa 8 lần ≈ 4 phút rồi dead) để thấy rõ chuyện
+# gì xảy ra khi máy chủ email sập 5 phút; mỗi kênh chat có tốc độ ngay dưới giới hạn của nền tảng (máy chủ giả bật
+# giới hạn bằng POST /admin/limits, xem tests/load/fanout.py).
+x-load: &load
+  BACKOFF_BASE_SECONDS: "2"
+  BACKOFF_MAX_SECONDS: "600"
+  MAX_ATTEMPTS: "8"
+  CLAIM_IDLE_MS: "15000"
+  QUEUED_TIMEOUT_SECONDS: "120"
+  RELAY_MAX_BACKLOG: "200"
+  BREAKER_FAILURE_THRESHOLD: "5"
+  BREAKER_RESET_SECONDS: "30"
+
+services:
+  mailpit:
+    environment:
+      MP_ENABLE_CHAOS: "true"   # fanout.py --fault smtp-down: SMTP trả 451 (lỗi tạm thời) cho mọi thư trong N giây
+
+  redis:
+    ports: ["6379:6379"]   # tests/test_ratelimit.py chạy từ máy chủ test
+
+  relay:
+    environment: *load
+  worker-email:
+    environment:
+      <<: *load
+      RATE_PER_SEC: "0"
+  worker-telegram:
+    environment:
+      <<: *load
+      RATE_PER_SEC: "25"   # giới hạn giả 30/giây mỗi bot
+  worker-zalo:
+    environment:
+      <<: *load
+      RATE_PER_SEC: "15"   # giới hạn giả 20/giây mỗi OA
+  worker-messenger:
+    environment:
+      <<: *load
+      RATE_PER_SEC: "30"   # giới hạn giả 40/giây mỗi trang
+  worker-discord:
+    environment:
+      <<: *load
+      RATE_PER_SEC: "2"    # giới hạn 5 yêu cầu / 2 giây mỗi webhook
+      RATE_BURST: "5"
+
+  # Thử tải các link người nhận bấm (trang tự quản lý, trang xác nhận): ~100 yêu cầu/giây.
+  # Token lấy từ tests/load/out/tokens.json do fanout.py ghi ra.
+  k6:
+    image: grafana/k6:1.4.2
+    profiles: ["k6"]
+    command: ["run", "--summary-export=/out/k6-summary.json", "/scripts/links.js"]
+    environment:
+      BASE_URL: http://api:8080
+    volumes:
+      - ./tests/load:/scripts:ro
+      - ./tests/load/out:/out
+    depends_on:
+      api: { condition: service_healthy }

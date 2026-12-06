@@ -1,0 +1,110 @@
+# Thử tải Delivery Service (phần 2): chạy tay ở tab Actions, không chạy theo PR vì mất 5-20 phút.
+# Kết quả: bảng ở Summary của lần chạy và file JSON trong artifact "delivery-load" (chép vào
+# services/delivery/experiments/ nếu muốn giữ làm số liệu cho báo cáo).
+#   scenario = single   một lần chạy với recipients / workers / fault đã chọn
+#   scenario = matrix   bảng so sánh: 1 worker, 3 worker, SMTP sập 5 phút, kill worker, khởi động lại Redis
+name: Delivery load
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: "single = một lần chạy; matrix = đủ các ca để so sánh"
+        type: choice
+        options: [single, matrix]
+        default: single
+      recipients:
+        description: "Số người nhận"
+        default: "10000"
+      workers:
+        description: "Số worker mỗi kênh cá nhân (single)"
+        default: "1"
+      fault:
+        description: "Lỗi tiêm vào (single)"
+        type: choice
+        options: [none, smtp-down, kill-worker, redis-restart]
+        default: none
+      k6:
+        description: "Chạy thêm k6 ~100 yêu cầu/giây vào /preferences và /confirm"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: delivery-load
+  cancel-in-progress: false
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: services/delivery
+    env:
+      COMPOSE: docker compose -f compose.yaml -f compose.test.yaml -f compose.load.yaml
+      RECIPIENTS: ${{ inputs.recipients }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/delivery/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Dựng stack (compose.yaml + compose.test.yaml + compose.load.yaml)
+        run: $COMPOSE up -d --build --wait
+      - name: Test đặc tả TokenBucket và CircuitBreaker (bỏ qua nếu chưa có app/ratelimit.py, app/breaker.py)
+        run: REDIS_URL=redis://localhost:6379/0 pytest -q -rs tests/test_ratelimit.py tests/test_breaker.py tests/test_load.py
+      - name: Thử tải (single)
+        if: inputs.scenario == 'single'
+        env:
+          WORKERS: ${{ inputs.workers }}
+          FAULT: ${{ inputs.fault }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/load"
+          python tests/load/fanout.py --recipients "$RECIPIENTS" --workers "$WORKERS" --fault "$FAULT" \
+            --label "$RECIPIENTS người, $WORKERS worker, lỗi: $FAULT" \
+            --out "$RUNNER_TEMP/load/load-$WORKERS-$FAULT.json" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Thử tải (matrix)
+        if: inputs.scenario == 'matrix'
+        run: |
+          mkdir -p "$RUNNER_TEMP/load"
+          status=0
+          run() {   # nhãn, số worker, lỗi
+            python tests/load/fanout.py --recipients "$RECIPIENTS" --workers "$2" --fault "$3" --label "$1" \
+              --out "$RUNNER_TEMP/load/load-$2-$3.json" --summary "$GITHUB_STEP_SUMMARY" || status=1
+          }
+          run "1 worker mỗi kênh" 1 none
+          run "3 worker mỗi kênh" 3 none
+          run "Máy chủ email sập 5 phút" 1 smtp-down
+          run "Kill worker email lúc đã gửi 30%" 1 kill-worker
+          run "Khởi động lại Redis lúc đã gửi 30%" 1 redis-restart
+          exit $status
+      - name: k6 (~100 yêu cầu/giây vào link trong tin)
+        if: inputs.k6
+        run: |
+          chmod a+rwx tests/load/out   # k6 chạy bằng user khác trong container
+          $COMPOSE --profile k6 run --rm k6
+          cp tests/load/out/k6-summary.json "$RUNNER_TEMP/load/"
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          m = json.load(open("tests/load/out/k6-summary.json"))["metrics"]
+          d, f, n = m["http_req_duration"], m["http_req_failed"], m["http_reqs"]
+          print("**k6: link trong tin (/preferences, /confirm)**\n")
+          print("| Yêu cầu | Yêu cầu/giây | p95 | Lỗi |\n|---|---|---|---|")
+          print(f"| {n['count']} | {n['rate']:.0f} | {d['p(95)']:.0f} ms | {f['value'] * 100:.2f}% |")
+          EOF
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: delivery-load
+          path: ${{ runner.temp }}/load/
+      - name: Log khi lỗi
+        if: failure()
+        run: $COMPOSE logs --tail 200
+      - name: Dọn stack
+        if: always()
+        run: $COMPOSE down -v

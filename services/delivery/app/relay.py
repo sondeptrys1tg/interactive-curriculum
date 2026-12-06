@@ -6,6 +6,9 @@ XADD lỗi thì trả các tin đó về 'pending'. Relay chết giữa hai bư�
 ở 'queued' quá QUEUED_TIMEOUT_SECONDS sẽ được trả về 'pending' để đẩy lại. Tin vào stream hai lần cũng
 không sao: worker kiểm tra trạng thái trong Postgres nên không gửi trùng.
 
+Ưu tiên (phần 2): lấy theo (priority, id), mỗi kênh chỉ đẩy khi stream của kênh còn dưới RELAY_MAX_BACKLOG tin chưa
+xong. Stream Redis là hàng đợi vào trước ra trước, nên thứ tự ưu tiên chỉ có tác dụng với phần tin còn nằm ở Postgres.
+
 Chạy: python -m app.relay
 """
 import time
@@ -13,32 +16,63 @@ import time
 import redis
 
 from . import db
+from .accounts import CHANNELS
 from .config import Config
-from .queue import MAXLEN, Stopper, stream
+from .queue import GROUP, MAXLEN, Stopper, stream
 
 BATCH = 500
 
 
-def run_once(conn, r, cfg):
+def backlog(r, channel):
+    """Số tin trong stream của kênh mà worker chưa xong: chưa phát cho worker nào (lag) + đã phát chưa ACK (pending).
+    None nếu Redis không báo được lag (khi đó coi như còn chỗ, giống trước đây)."""
+    try:
+        groups = r.xinfo_groups(stream(channel))
+    except redis.ResponseError:   # stream chưa có (worker kênh này chưa chạy lần nào)
+        return 0
+    for g in groups:
+        if g.get("name") == GROUP:
+            lag = g.get("lag")
+            return None if lag is None else int(lag) + int(g.get("pending") or 0)
+    return 0
+
+
+def run_once(conn, r, cfg, channels=CHANNELS):
+    """Đẩy tin tới hạn vào stream, theo thứ tự (priority, id), và chỉ khi hàng đợi của kênh còn chỗ
+    (RELAY_MAX_BACKLOG). Nếu đẩy hết một lúc, 10.000 tin theo dõi đã nằm trong stream (vào trước ra trước) thì tin
+    trực tiếp tới sau phải xếp sau tất cả; giữ phần lớn tin ở Postgres thì tin ưu tiên cao vẫn chen lên được."""
     with conn.transaction():
         conn.execute("UPDATE deliveries SET status = 'pending', updated_at = now() "
                      "WHERE status = 'queued' AND updated_at < now() - make_interval(secs => %s)", (cfg.queued_timeout,))
-        rows = conn.execute(
-            "WITH due AS (SELECT id FROM deliveries WHERE status = 'pending' AND next_attempt_at <= now() "
-            "             ORDER BY id LIMIT %s FOR UPDATE SKIP LOCKED) "
-            "UPDATE deliveries d SET status = 'queued', updated_at = now() FROM due WHERE d.id = due.id "
-            "RETURNING d.id, d.channel", (BATCH,)).fetchall()
-    if rows:
+    total = 0
+    for channel in channels:
+        room = BATCH
+        if cfg.relay_max_backlog > 0:
+            used = backlog(r, channel)
+            if used is not None:
+                room = min(BATCH, cfg.relay_max_backlog - used)
+        if room <= 0:
+            continue
+        with conn.transaction():
+            rows = conn.execute(
+                "WITH due AS (SELECT id FROM deliveries WHERE status = 'pending' AND channel = %s "
+                "             AND next_attempt_at <= now() ORDER BY priority, id LIMIT %s FOR UPDATE SKIP LOCKED) "
+                "UPDATE deliveries d SET status = 'queued', updated_at = now() FROM due WHERE d.id = due.id "
+                "RETURNING d.id, d.priority", (channel, room)).fetchall()
+        if not rows:
+            continue
+        rows.sort(key=lambda row: (row["priority"], row["id"]))   # RETURNING không giữ thứ tự của ORDER BY
         try:
             pipe = r.pipeline(transaction=False)
             for row in rows:
-                pipe.xadd(stream(row["channel"]), {"id": row["id"]}, maxlen=MAXLEN, approximate=True)
+                pipe.xadd(stream(channel), {"id": row["id"]}, maxlen=MAXLEN, approximate=True)
             pipe.execute()
         except (redis.RedisError, OSError):
             conn.execute("UPDATE deliveries SET status = 'pending', updated_at = now() "
                          "WHERE id = ANY(%s) AND status = 'queued'", ([row["id"] for row in rows],))
             raise
-    return len(rows)
+        total += len(rows)
+    return total
 
 
 def main():

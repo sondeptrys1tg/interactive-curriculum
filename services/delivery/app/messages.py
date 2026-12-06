@@ -31,8 +31,39 @@ from notify import personal_emails, summary_lines, teams_payload
 from .accounts import global_account
 from .channels import discord_webhook
 
+# Mức ưu tiên trong hàng đợi (cột deliveries.priority, nhỏ đi trước). Thư xác nhận đăng ký cũng là 0 (main.py),
+# bản tin tuần là 3 (digest.py).
+PRIORITY_DIRECT, PRIORITY_NORMAL, PRIORITY_FOLLOW, PRIORITY_DIGEST = 0, 1, 2, 3
+
 SHORT_LIMIT = 900          # Zalo, Messenger: đọc trên điện thoại, giống giới hạn của services/ai
 KIND_LABEL = {"follow": "theo dõi"}
+
+
+def priority(row, relation):
+    """Sinh viên có môn trong kế hoạch bị đổi: 0. Chỉ theo dõi cả ngành: 2. Còn lại (gián tiếp, giảng viên, người
+    theo dõi môn, kênh chung): 1."""
+    if relation == "follow":
+        return PRIORITY_FOLLOW
+    if relation == "direct" and row["kind"] == "student":
+        return PRIORITY_DIRECT
+    return PRIORITY_NORMAL
+
+
+def candidates(data):
+    """(điều kiện SQL, tham số) chọn trước trong Postgres những người CÓ THỂ nhận tin của sự kiện, để không phải đọc
+    cả 10.000 người lên Python. Là tập cha của những người pick() chọn (pick() vẫn quyết định cuối cùng):
+      - sinh viên của ngành phát hành: kế hoạch có môn bị đổi/kéo theo, hoặc muốn nhận mọi lần, hoặc bản đầu tiên;
+      - ai chọn "mọi lần phát hành" của ngành này;
+      - giảng viên, người theo dõi có môn bị đổi, bị kéo theo, hoặc đổi đề cương."""
+    changes, report = data.get("changes"), data.get("report") or {}
+    touched = set((changes or {}).get("affected_courses", []))
+    touched |= {d["course"] for d in report.get("downstream_courses", [])}
+    touched |= {d["course"] for d in report.get("details_changes", [])}
+    where = ("active AND confirmed AND ("
+             "(kind = 'student' AND lower(program) = %(p)s AND (%(first)s OR mode = 'all' OR courses && %(touched)s::text[]))"
+             " OR (mode = 'all' AND EXISTS (SELECT 1 FROM unnest(programs) AS x WHERE lower(x) = %(p)s))"
+             " OR (kind <> 'student' AND NOT %(first)s AND courses && %(touched)s::text[]))")
+    return where, {"p": data["program"].lower(), "first": changes is None, "touched": sorted(touched)}
 
 
 def subscribers_view(rows):
@@ -123,7 +154,7 @@ def plan(data, rows, cfg, accounts=None):
     tg = accounts.get("telegram") or {}
     if tg.get("chat_id"):
         out.append({"recipient": "broadcast", "kind": "kênh chung", "channel": "telegram",
-                    "address": str(tg["chat_id"]), "subject": title, "body": text})
+                    "address": str(tg["chat_id"]), "subject": title, "body": text, "priority": PRIORITY_NORMAL})
     if "teams" in accounts:
         out.append({"recipient": "broadcast", "kind": "kênh chung", "channel": "teams", "address": "webhook",
                     "subject": title, "body": json.dumps(teams_payload(title, lines + link_lines, links.get("site", "")),
@@ -170,10 +201,12 @@ def plan(data, rows, cfg, accounts=None):
                 skipped[channel] = skipped.get(channel, 0) + 1
                 continue
             out.append({"recipient": row["id"], "kind": label, "channel": channel, "address": str(address),
-                        "subject": subject, "body": msg_body, "unsubscribe_url": unsub})
+                        "subject": subject, "body": msg_body, "unsubscribe_url": unsub,
+                        "priority": priority(row, relation)})
     for m in out:
         m["idem_key"] = f"{tag}|{m['channel']}|{m['recipient']}"
         m.setdefault("unsubscribe_url", None)
+        m.setdefault("priority", PRIORITY_NORMAL)
     return {"messages": out, "digest": digest, "skipped": skipped}
 
 
