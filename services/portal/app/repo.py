@@ -36,6 +36,24 @@ def version_of(text):
     return m[1] if m else None
 
 
+def run_validate(tools_dir, data_dir):
+    """Chạy validate.py ở tiến trình con. Ép UTF-8 cho tiến trình con: trên Windows, khi stdout là pipe, Python dùng
+    bảng mã của máy (cp1252) và chết với UnicodeEncodeError ngay khi in chữ Việt ("lỗi", "cảnh báo"), làm kiểm tra
+    tự động báo "không đạt" dù dữ liệu không có lỗi nào."""
+    env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
+    return subprocess.run([sys.executable, str(Path(tools_dir) / "validate.py"), "--data", str(data_dir)],
+                          check=False, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
+
+
+def failure_reason(run):
+    """Một dòng giải thích vì sao kiểm tra không đạt, để hiện ngay cạnh chữ "không đạt" thay vì bắt người dùng đoán."""
+    lines = [ln.strip() for ln in (run.stdout or "").splitlines() if ln.startswith("[LỖI]")]
+    if lines:
+        return "; ".join(lines[:3]) + (f" (và {len(lines) - 3} lỗi khác)" if len(lines) > 3 else "")
+    tail = [ln.strip() for ln in ((run.stderr or "") + (run.stdout or "")).splitlines() if ln.strip()]
+    return f"validate.py thoát với mã {run.returncode}: " + (tail[-1] if tail else "không có thông báo")[:300]
+
+
 class LocalRepo:
     mode = "local"
 
@@ -100,12 +118,14 @@ class LocalRepo:
         tmp = Path(tempfile.mkdtemp(prefix="portal-ci-"))
         try:
             git(self.path, "worktree", "add", "-q", "--detach", str(tmp), branch)
-            run = subprocess.run([sys.executable, str(self.tools_dir / "validate.py"), "--data", str(tmp / "curriculum" / "data")],
-                                 check=False, capture_output=True, text=True, encoding="utf-8")
+            run = run_validate(self.tools_dir, tmp / "curriculum" / "data")
             ci = "success" if run.returncode == 0 else "failure"
         finally:
             self._drop_worktree(tmp)
-        return {"ci": ci, "merged": merged, "open": not merged}
+        out = {"ci": ci, "merged": merged, "open": not merged}
+        if ci == "failure":
+            out["error"] = failure_reason(run)
+        return out
 
     def merge(self, req, title):
         with self.lock:
