@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block crumbs %}<span>Phân phối</span><span>Tin đã gửi (kênh giả)</span>{% endblock %}
+{% block actions %}<a class="button secondary" href="/kenh-gia/tin-nhan{{ '?kenh=' ~ kenh if kenh }}">Tải lại</a>{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Tin đã gửi qua kênh giả</h1>
+  <p class="muted">Máy chủ giả của stack thử đóng vai Telegram, Zalo OA, Messenger, Discord và Teams. Cột Tài khoản cho
+    biết tin đi bằng tài khoản của khoa nào (ví dụ <span class="mono">khoa-cntt</span>, <span class="mono">bot-cntt</span>).
+    Email nằm ở Mailpit.</p></div></div>
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+<nav class="tabs" aria-label="Lọc theo kênh">
+  <a href="/kenh-gia/tin-nhan" class="{{ 'on' if not kenh }}">Tất cả <span class="count">{{ data.counts.values()|sum }}</span></a>
+  {% for ch, label in MOCK_LABELS.items() %}<a href="/kenh-gia/tin-nhan?kenh={{ ch }}" class="{{ 'on' if kenh == ch }}">{{ label }} <span class="count">{{ data.counts.get(ch, 0) }}</span></a>{% endfor %}
+</nav>
+<section class="card flush">
+<div class="table-wrap">
+<table class="data">
+<thead><tr><th>#</th><th>Kênh</th><th>Tài khoản</th><th>Người nhận</th><th>Nội dung</th></tr></thead>
+<tbody>
+{% for r in data.rows %}
+<tr><td class="mono muted">{{ r.n }}</td><td><span class="chip">{{ MOCK_LABELS[r.channel] }}</span></td><td class="mono">{{ r.account }}</td>
+  <td class="mono">{{ r.to }}</td>
+  <td>{% if r.body != r.title %}<details><summary>{{ r.title }}</summary><pre class="message">{{ r.body }}</pre></details>{% else %}{{ r.title }}{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">Chưa có tin nào. Bấm "Gửi thử" ở trang khoa, hoặc gửi một sự kiện phát hành.</td></tr>{% endfor %}
+</tbody></table>
+</div>
+</section>
+<p class="hint">Hiện tối đa {{ limit }} tin mới nhất mỗi kênh; tin mới ở trên.</p>
+{% endblock %}

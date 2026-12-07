@@ -1,25 +1,36 @@
 {% extends "base.html" %}
 {% block body %}
-<h1>Xin chào</h1>
+<div class="page-head">
+  <h1>Chào mừng trở lại, {{ me.email.split("@")[0] }}</h1>
+  {% if SUBSCRIBE_URL %}<a class="button" href="/dang-ky-nhan-tin">Đăng ký nhận tin</a>{% endif %}
+</div>
+{% if faculties %}
+<section class="kpis" aria-label="Số liệu chính">
+  <a class="kpi" href="#nganh"><span class="kpi-label">Ngành đang quản lý</span><strong>{{ kpi.programs }}</strong><span class="kpi-foot">{{ faculties|length }} khoa</span></a>
+  <a class="kpi{% if kpi.waiting %} kpi-warn{% endif %}" href="/yeu-cau"><span class="kpi-label">Chờ bạn duyệt</span><strong>{{ kpi.waiting }}</strong><span class="kpi-foot">{{ "cần xử lý" if kpi.waiting else "không có việc tồn" }}</span></a>
+  <a class="kpi" href="/yeu-cau"><span class="kpi-label">Yêu cầu của bạn đang mở</span><strong>{{ kpi.mine }}</strong><span class="kpi-foot">đang soạn hoặc chờ duyệt</span></a>
+  <a class="kpi" href="/yeu-cau"><span class="kpi-label">Đã phát hành</span><strong>{{ kpi.merged }}</strong><span class="kpi-foot">qua cổng web</span></a>
+</section>
+{% endif %}
 {% if waiting %}
 <section class="card attention">
-  <h2>Chờ bạn duyệt ({{ waiting|length }})</h2>
+  <h2 class="card-title">Chờ bạn duyệt ({{ waiting|length }})</h2>
   <ul>{% for r in waiting %}<li><a href="/yeu-cau/{{ r.id }}">#{{ r.id }} {{ r.program|upper }}</a> của {{ r.author }}</li>{% endfor %}</ul>
 </section>
 {% endif %}
 {% if mine %}
 <section class="card">
-  <h2>Yêu cầu của bạn</h2>
-  <ul>{% for r in mine %}<li><a href="/yeu-cau/{{ r.id }}">#{{ r.id }} {{ r.program|upper }}</a> · {{ STATUS[r.status] }} · {{ r.ops|length }} thay đổi</li>{% endfor %}</ul>
+  <h2 class="card-title">Yêu cầu của bạn</h2>
+  <ul>{% for r in mine %}<li><a href="/yeu-cau/{{ r.id }}">#{{ r.id }} {{ r.program|upper }}</a> · <span class="badge {{ r.status }}">{{ STATUS[r.status] }}</span> · {{ r.ops|length }} thay đổi</li>{% endfor %}</ul>
 </section>
 {% endif %}
 {% for f in faculties %}
-<section class="card">
-  <h2>{{ f.name }} <a class="small" href="/khoa/{{ f.slug }}">thành viên</a></h2>
+<section class="card" id="nganh">
+  <h2 class="card-title">{{ f.name }} <a class="small" href="/khoa/{{ f.slug }}">thành viên</a></h2>
   {% if f.programs %}
   <div class="grid">
     {% for p in f.programs %}
-    <a class="tile" href="/nganh/{{ p.slug }}"><strong>{{ p.slug|upper }}</strong><span>{{ p.name }}</span><span class="muted">phiên bản {{ p.version }}</span></a>
+    <a class="tile" href="/nganh/{{ p.slug }}"><strong>{{ p.slug|upper }}</strong><span>{{ p.name }}</span><span class="muted mono">phiên bản {{ p.version }}</span></a>
     {% endfor %}
   </div>
   {% else %}<p class="muted">Khoa chưa được gán ngành nào. Quản trị nền tảng sẽ gán.</p>{% endif %}

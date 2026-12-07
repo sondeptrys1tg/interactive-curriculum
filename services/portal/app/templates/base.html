@@ -6,24 +6,59 @@
   <title>{% block title %}Cổng chương trình đào tạo{% endblock %}</title>
   <link rel="stylesheet" href="/static/portal.css">
 </head>
-<body>
-<header class="top">
-  <a class="brand" href="/">Cổng chương trình đào tạo</a>
-  {% if me %}
-  <nav>
-    <a href="/">Trang chủ</a>
-    <a href="/yeu-cau">Yêu cầu</a>
-    {% if AI_ON %}<a href="/hoi-dap">Hỏi đáp</a>{% endif %}
-    {% if me.admin %}<a href="/admin">Quản trị</a>{% endif %}
-    <span class="who">{{ me.email }}</span>
-    <form method="post" action="/dang-xuat" class="inline"><button class="link">Đăng xuất</button></form>
+{% set path = request.url.path %}
+{% macro item(href, label, icon, exact=False) -%}
+  <a href="{{ href }}" class="nav-item{% if (exact and path == href) or (not exact and path.startswith(href)) %} active{% endif %}"
+     {% if (exact and path == href) or (not exact and path.startswith(href)) %}aria-current="page"{% endif %}>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="{{ icon }}"/></svg><span>{{ label }}</span></a>
+{%- endmacro %}
+<body class="{{ 'app' if me else 'bare' }}">
+{% if me %}
+<aside class="sidebar">
+  <a class="workspace" href="/">
+    <span class="logo" aria-hidden="true">CT</span>
+    <span><small>Cổng chương trình</small><strong>{% if me.admin %}Quản trị nền tảng{% elif me.roles %}{{ me.roles|list|join(", ")|upper }}{% else %}Chưa có khoa{% endif %}</strong></span>
+  </a>
+  <nav aria-label="Menu chính">
+    <p class="nav-group">Chương trình</p>
+    {{ item("/", "Tổng quan", "M4 13h7V4H4zm0 7h7v-5H4zm9 0h7v-9h-7zm0-16v5h7V4z", exact=True) }}
+    {{ item("/yeu-cau", "Yêu cầu thay đổi", "M7 3h10l4 4v14H3V3h4zm0 2v4h8V5zm-2 8h14v-2H5zm0 4h10v-2H5z") }}
+    {% if AI_ON %}{{ item("/hoi-dap", "Hỏi đáp", "M4 4h16v12H8l-4 4zm4 5h8V7H8zm0 4h6v-2H8z") }}{% endif %}
+    {% if SUBSCRIBE_URL or MOCK_ON %}
+    <p class="nav-group">Phân phối</p>
+    {% if SUBSCRIBE_URL %}{{ item("/dang-ky-nhan-tin", "Đăng ký nhận tin", "M3 5h18v14H3zm2 2v.5l7 4.5 7-4.5V7zm0 3v7h14v-7l-7 4.5z") }}{% endif %}
+    {% if MOCK_ON and (me.admin or "approver" in me.roles.values()) %}
+    {{ item("/kenh-gia/tin-nhan", "Tin đã gửi (kênh giả)", "M3 4h18v13H7l-4 4zm4 5h10V7H7zm0 4h7v-2H7z") }}
+    {{ item("/kenh-gia/thong-ke", "Thống kê kênh", "M4 20V10h3v10zm6 0V4h3v16zm6 0v-7h3v7z") }}
+    {% endif %}
+    {% endif %}
+    {% if me.roles or me.admin %}<p class="nav-group">Quản lý</p>{% endif %}
+    {% for slug in me.roles %}{{ item("/khoa/" ~ slug, "Khoa " ~ slug|upper, "M12 3 2 8l10 5 8-4v6h2V8zM6 12.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-3.5l-6 3z") }}{% endfor %}
+    {% if me.admin %}{{ item("/admin", "Quản trị nền tảng", "M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5zm0 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6z") }}{% endif %}
   </nav>
+  <div class="user-card">
+    <span class="avatar" aria-hidden="true">{{ me.email[:1]|upper }}</span>
+    <span class="user-text"><strong>{{ me.email.split("@")[0] }}</strong>
+      <small>{% if me.admin %}Quản trị{% elif "approver" in me.roles.values() %}Người duyệt{% elif me.roles %}Người soạn{% else %}Thành viên{% endif %}</small></span>
+    <form method="post" action="/dang-xuat"><button class="icon-btn" title="Đăng xuất" aria-label="Đăng xuất">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4H4v16h6v-2H6V6h4zm6 3-1.4 1.4 2.6 2.6H9v2h8.2l-2.6 2.6L16 17l5-5z"/></svg></button></form>
+  </div>
+</aside>
+{% endif %}
+<div class="content">
+  {% if me %}
+  <header class="topbar">
+    <nav class="crumbs" aria-label="Đường dẫn">{% block crumbs %}<span>Tổng quan</span>{% endblock %}</nav>
+    <div class="top-actions">{% block actions %}{% endblock %}</div>
+  </header>
+  {% else %}
+  <header class="topbar bare-top"><a class="brand" href="/">Cổng chương trình đào tạo</a></header>
   {% endif %}
-</header>
-<main>
-  {% for f in flashes %}<p class="flash {{ f.kind }}" role="status">{{ f.text }}</p>{% endfor %}
-  {% block body %}{% endblock %}
-</main>
+  <main>
+    {% for f in flashes %}<p class="flash {{ f.kind }}" role="status">{{ f.text }}</p>{% endfor %}
+    {% block body %}{% endblock %}
+  </main>
+</div>
 <script src="/static/portal.js"></script>
 </body>
 </html>

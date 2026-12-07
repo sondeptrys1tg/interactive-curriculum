@@ -1,6 +1,6 @@
 {% extends "base.html" %}
+{% block crumbs %}<a href="/yeu-cau">Yêu cầu thay đổi</a><a href="/yeu-cau/{{ req.id }}">#{{ req.id }}</a><span>Thông báo mẫu</span>{% endblock %}
 {% block body %}
-<p><a href="/yeu-cau/{{ req.id }}">← Về yêu cầu #{{ req.id }}</a></p>
 <h1>Thông báo mẫu · {{ req.program|upper }} {{ version }}</h1>
 <p class="muted">AI viết lại thông báo cho từng kiểu người nhận và từng kênh, chỉ từ các thay đổi trong yêu cầu này.
 Bản AI nhắc sai mã môn, phiên bản hay đường link thì bị loại và dùng câu mẫu. AI không sửa hay phát hành chương trình.

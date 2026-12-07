@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block crumbs %}<span>Phân phối</span><span>Thống kê kênh</span>{% endblock %}
+{% block actions %}<label class="check small live"><input type="checkbox" id="live" checked> Tự cập nhật 5 giây</label>{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Thống kê kênh</h1>
+  <p class="muted">Số tin máy chủ chat giả đã nhận, số tin trùng và số lần trả "quá tải" theo kênh. Dùng khi demo
+    phát hành và khi chạy thử tải 10.000 người (tests/load/fanout.py).</p></div></div>
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+{% if data %}
+<div id="stats-root" data-src="/api/kenh-gia/thong-ke">
+<section class="kpis" aria-label="Tổng">
+  <div class="kpi"><span class="kpi-label">Tin đã nhận</span><strong data-k="received">{{ "{:,}".format(data.received).replace(",", ".") }}</strong><span class="kpi-foot">5 kênh chat</span></div>
+  <div class="kpi"><span class="kpi-label">Tin trùng</span><strong data-k="duplicates">{{ "{:,}".format(data.duplicates).replace(",", ".") }}</strong><span class="kpi-foot" data-dup>{{ "có tin trùng" if data.duplicates else "không trùng" }}</span></div>
+  <div class="kpi"><span class="kpi-label">Lần bị giới hạn tốc độ</span><strong data-k="limited">{{ "{:,}".format(data.limited).replace(",", ".") }}</strong><span class="kpi-foot">429 hoặc lỗi quá tải của nền tảng</span></div>
+  <div class="kpi"><span class="kpi-label">Yêu cầu tới máy giả</span><strong data-k="requests">{{ "{:,}".format(data.requests).replace(",", ".") }}</strong><span class="kpi-foot">gồm cả lần bị từ chối</span></div>
+</section>
+<div class="split even">
+  <section class="card">
+    <h2 class="card-title">Tin đã nhận theo kênh</h2>
+    <ul class="hbars" role="list">
+      {% for c in data.channels %}
+      <li data-ch="{{ c.channel }}" title="{{ c.label }}: {{ c.received }} tin">
+        <span class="hb-label">{{ c.label }}</span>
+        <span class="hb-track"><span class="hb-bar" style="width:{{ c.pct }}%"></span></span>
+        <span class="hb-value mono">{{ "{:,}".format(c.received).replace(",", ".") }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section class="card flush">
+    <h2 class="card-title pad">Chi tiết</h2>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Kênh</th><th class="num">Đã nhận</th><th class="num">Khác nhau</th><th class="num">Trùng</th><th class="num">Bị giới hạn</th></tr></thead>
+      <tbody>
+      {% for c in data.channels %}
+      <tr data-ch="{{ c.channel }}"><td>{{ c.label }}</td><td class="num mono" data-f="received">{{ c.received }}</td><td class="num mono" data-f="unique">{{ c.unique }}</td>
+        <td class="num" data-f="duplicates"><span class="badge {{ 'rejected' if c.duplicates else 'merged' }}">{{ c.duplicates }}</span></td>
+        <td class="num mono" data-f="limited">{{ c.limited }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+</div>
+</div>
+<p class="hint">Trùng = cùng người nhận nhận cùng một tin hai lần. Bị giới hạn = nền tảng giả trả "quá tải" vì gửi nhanh hơn
+  giới hạn của tài khoản (token bucket sẽ giảm số này). Xem từng tin ở <a href="/kenh-gia/tin-nhan">Tin đã gửi</a>.</p>
+{% endif %}
+{% endblock %}

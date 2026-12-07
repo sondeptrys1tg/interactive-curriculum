@@ -40,6 +40,12 @@ class Config:
     # Delivery Service (services/delivery). Có thì người duyệt của khoa tự kết nối tài khoản kênh trên trang khoa.
     delivery_url: str = field(default_factory=lambda: env("DELIVERY_URL").rstrip("/"))
     delivery_admin_token: str = field(default_factory=lambda: env("DELIVERY_ADMIN_TOKEN"))
+    # Địa chỉ Delivery Service mà TRÌNH DUYỆT mở được (trang tự đăng ký /subscribe). Mặc định = DELIVERY_URL; đặt riêng
+    # khi cổng web gọi dịch vụ bằng tên nội bộ (ví dụ http://api:8080 trong Docker).
+    delivery_public_url: str = field(default_factory=lambda: (env("DELIVERY_PUBLIC_URL") or env("DELIVERY_URL")).rstrip("/"))
+    # Máy chủ chat giả của stack thử (services/delivery/tests/mock_chat.py, cổng 9000). Chỉ đặt khi thử hoặc demo:
+    # cổng web hiện tin đã gửi và số liệu theo kênh. Để trống khi chạy thật.
+    mock_chat_url: str = field(default_factory=lambda: env("MOCK_CHAT_URL").rstrip("/"))
 
     smtp_host: str = field(default_factory=lambda: env("SMTP_HOST"))
     smtp_port: int = field(default_factory=lambda: int(env("SMTP_PORT", "587") or 587))

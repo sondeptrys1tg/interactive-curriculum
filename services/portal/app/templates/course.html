@@ -1,6 +1,6 @@
 {% extends "base.html" %}
+{% block crumbs %}<a href="/">Tổng quan</a><a href="/nganh/{{ slug }}">{{ slug|upper }}</a><span>{{ code }}</span>{% endblock %}
 {% block body %}
-<p><a href="/nganh/{{ slug }}">← Về chương trình {{ slug|upper }}</a></p>
 <h1>{{ code }} {{ course.name }} <span class="muted">{{ course.credits }} tín chỉ</span></h1>
 <p class="muted">Trạng thái đề cương: <strong>{{ "chính thức" if info.status == "official" else "bản nháp" }}</strong>{% if info.source %} · {{ info.source }}{% endif %}</p>
 <form method="post" class="card" action="/nganh/{{ slug }}/mon/{{ code }}">

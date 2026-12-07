@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% block crumbs %}<span>Quản lý</span><span>Quản trị nền tảng</span>{% endblock %}
 {% block body %}
 <h1>Quản trị nền tảng</h1>
 <p class="muted">Kho dữ liệu: {{ "GitHub (PR thật)" if mode == "github" else "repo cục bộ (thử)" }}. Quản trị chỉ tạo khoa, gán ngành và theo dõi; các khoa tự soạn, tự duyệt, tự phát hành.</p>
-<div class="stats">{% for k, v in STATUS.items() %}<div><strong>{{ counts[k] }}</strong><span>{{ v }} (30 yêu cầu gần nhất)</span></div>{% endfor %}</div>
+<section class="kpis" aria-label="30 yêu cầu gần nhất">{% for k, v in STATUS.items() %}<div class="kpi"><span class="kpi-label">{{ v }}</span><strong>{{ counts[k] }}</strong><span class="kpi-foot">trong 30 yêu cầu gần nhất</span></div>{% endfor %}</section>
 
 <section class="card">
   <h2>Khoa</h2>
