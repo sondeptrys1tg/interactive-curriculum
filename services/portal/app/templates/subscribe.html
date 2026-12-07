@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block crumbs %}<span>Phân phối</span><span>Đăng ký nhận tin</span>{% endblock %}
+{% block actions %}<a class="button secondary" href="{{ SUBSCRIBE_URL }}" target="_blank" rel="noopener">Mở trang riêng ↗</a>{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div><h1>Đăng ký nhận tin</h1>
+  <p class="muted">Trang công khai cho sinh viên, giảng viên và người theo dõi tự chọn nhận gì, qua kênh nào, bao lâu một lần.
+    Đây đúng là trang người nhận thấy; đăng ký ở đây cũng phải xác nhận qua email.</p></div>
+</div>
+<div class="split">
+  <section class="card flush frame-card">
+    <iframe src="{{ SUBSCRIBE_URL }}" title="Trang tự đăng ký nhận thông báo" loading="lazy"></iframe>
+  </section>
+  <aside class="card">
+    <h2 class="card-title">Chia sẻ trang này</h2>
+    <label>Link cho sinh viên
+      <span class="copy-row"><input id="sub-link" readonly value="{{ SUBSCRIBE_URL }}"><button type="button" class="secondary" data-copy="sub-link">Chép</button></span></label>
+    <label>Nhúng vào website khoa
+      <span class="copy-row"><input id="sub-embed" readonly value='&lt;iframe src="{{ SUBSCRIBE_URL }}" width="100%" height="900" style="border:0"&gt;&lt;/iframe&gt;'><button type="button" class="secondary" data-copy="sub-embed">Chép</button></span></label>
+    <p class="hint">Người đăng ký chọn ngành, môn, kênh (email, Zalo, Messenger, Telegram nếu khoa đã kết nối) và nhận ngay
+      hoặc bản tin tuần. Hủy một chạm từ mọi thư.</p>
+    {% if MOCK_ON %}<p class="hint">Stack thử: thư xác nhận nằm ở Mailpit (http://localhost:8025).</p>{% endif %}
+  </aside>
+</div>
+{% endblock %}

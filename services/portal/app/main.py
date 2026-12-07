@@ -17,7 +17,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import and_, select
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import ai, db
+from . import ai, db, mockchat
 from . import curriculum as cur
 from . import delivery as dlv
 from .config import Config
@@ -29,7 +29,7 @@ STATUS = {"draft": "Đang soạn", "submitted": "Chờ duyệt", "merged": "Đã
 ROLES = {"editor": "Soạn thảo", "approver": "Duyệt và phát hành"}
 
 
-def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None):
+def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=None):
     cfg = cfg or Config()
     engine = db.make_engine(cfg.database_url)
     repo = repo or make_repo(cfg)
@@ -42,6 +42,9 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None):
     tpl.env.globals.update(STATUS=STATUS, ROLES=ROLES, FIELDS=cur.FIELDS, AI_ON=ai_http is not None, CHANNELS=ai.CHANNELS)
     app.state.cfg, app.state.engine, app.state.repo, app.state.ai = cfg, engine, repo, ai_http
     delivery_http = delivery_http or dlv.client(cfg)
+    mock_http = mock_http or mockchat.client(cfg)
+    tpl.env.globals.update(SUBSCRIBE_URL=f"{cfg.delivery_public_url}/subscribe" if cfg.delivery_public_url else "",
+                           MOCK_ON=mock_http is not None, MOCK_LABELS=mockchat.LABELS)
 
     # ------------------------------------------------------------ tiện ích
 
@@ -195,7 +198,11 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None):
         mine = [r for r in reqs if r["author"] == me["email"] and r["status"] in ("draft", "submitted")]
         waiting = [r for r in reqs if r["status"] == "submitted" and can_approve(me, r["faculty"])]
         own_pending = [f for f in facs if f["status"] == "pending" and f["contact"] == me["email"]]
-        return render(request, "home.html", faculties=visible, mine=mine, waiting=waiting, own_pending=own_pending)
+        own = [r for r in reqs if me["admin"] or r["faculty"] in me["roles"]]
+        kpi = {"programs": sum(len(f["programs"]) for f in visible), "waiting": len(waiting), "mine": len(mine),
+               "merged": sum(1 for r in own if r["status"] == "merged")}
+        return render(request, "home.html", faculties=visible, mine=mine, waiting=waiting, own_pending=own_pending,
+                      kpi=kpi)
 
     # ------------------------------------------------------------ khoa tự đăng ký không gian
 
@@ -605,6 +612,45 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None):
                 except dlv.DeliveryError as e:
                     flash(request, f"Đã gán ngành, nhưng chưa báo được dịch vụ gửi thông báo: {e}", "error")
         return go("/admin")
+
+    # ------------------------------------------------------------ phân phối: trang đăng ký, kênh giả của stack thử
+
+    @app.get("/dang-ky-nhan-tin", response_class=HTMLResponse)
+    def subscribe_page(request: Request, me=Depends(me_dep)):
+        if not cfg.delivery_public_url:
+            raise HTTPException(404, "Chưa bật dịch vụ gửi thông báo (DELIVERY_URL).")
+        return render(request, "subscribe.html")
+
+    def mock_dep(me=Depends(me_dep)):
+        if mock_http is None:
+            raise HTTPException(404, "Chưa đặt MOCK_CHAT_URL (chỉ có ở stack thử).")
+        if not (me["admin"] or "approver" in me["roles"].values()):
+            raise HTTPException(403, "Chỉ quản trị và người duyệt của khoa xem được kênh giả.")
+        return me
+
+    @app.get("/kenh-gia/tin-nhan", response_class=HTMLResponse)
+    def mock_messages(request: Request, kenh: str = "", me=Depends(mock_dep)):
+        channel = kenh if kenh in mockchat.CHANNELS else None
+        try:
+            data, error = mockchat.messages(mock_http, channel), None
+        except mockchat.MockError as e:
+            data, error = {"counts": {}, "rows": []}, str(e)
+        return render(request, "mock_messages.html", data=data, error=error, kenh=channel, limit=mockchat.LIMIT)
+
+    @app.get("/kenh-gia/thong-ke", response_class=HTMLResponse)
+    def mock_stats(request: Request, me=Depends(mock_dep)):
+        try:
+            data, error = mockchat.stats(mock_http), None
+        except mockchat.MockError as e:
+            data, error = None, str(e)
+        return render(request, "mock_stats.html", data=data, error=error)
+
+    @app.get("/api/kenh-gia/thong-ke")
+    def api_mock_stats(me=Depends(mock_dep)):
+        try:
+            return mockchat.stats(mock_http)
+        except mockchat.MockError as e:
+            raise HTTPException(502, str(e)) from e
 
     # ------------------------------------------------------------ máy đọc
 

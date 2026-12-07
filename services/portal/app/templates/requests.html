@@ -1,12 +1,17 @@
 {% extends "base.html" %}
+{% block crumbs %}<a href="/">Tổng quan</a><span>Yêu cầu thay đổi</span>{% endblock %}
 {% block body %}
-<h1>Yêu cầu thay đổi</h1>
-<table>
-<thead><tr><th>#</th><th>Ngành</th><th>Trạng thái</th><th>Người soạn</th><th>Thay đổi</th><th>Phát hành</th><th>Cập nhật</th></tr></thead>
+<div class="page-head"><h1>Yêu cầu thay đổi</h1></div>
+<section class="card flush">
+<div class="table-wrap">
+<table class="data">
+<thead><tr><th>#</th><th>Ngành</th><th>Trạng thái</th><th>Người soạn</th><th class="num">Thay đổi</th><th>Phát hành</th><th>Cập nhật</th></tr></thead>
 <tbody>
 {% for r in rows %}
-<tr><td><a href="/yeu-cau/{{ r.id }}">#{{ r.id }}</a></td><td>{{ r.program|upper }}</td><td><span class="badge {{ r.status }}">{{ STATUS[r.status] }}</span></td>
-<td>{{ r.author }}</td><td>{{ r.ops|length }}</td><td>{{ r.release.version if r.release else "" }}</td><td>{{ r.updated_at.strftime("%d/%m %H:%M") if r.updated_at else "" }}</td></tr>
+<tr><td class="mono"><a href="/yeu-cau/{{ r.id }}">#{{ r.id }}</a></td><td>{{ r.program|upper }}</td><td><span class="badge {{ r.status }}">{{ STATUS[r.status] }}</span></td>
+<td>{{ r.author }}</td><td class="num mono">{{ r.ops|length }}</td><td class="mono">{{ r.release.version if r.release else "" }}</td><td class="mono muted">{{ r.updated_at.strftime("%d/%m %H:%M") if r.updated_at else "" }}</td></tr>
 {% else %}<tr><td colspan="7" class="muted">Chưa có yêu cầu nào.</td></tr>{% endfor %}
 </tbody></table>
+</div>
+</section>
 {% endblock %}

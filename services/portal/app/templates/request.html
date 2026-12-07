@@ -1,6 +1,6 @@
 {% extends "base.html" %}
+{% block crumbs %}<a href="/yeu-cau">Yêu cầu thay đổi</a><a href="/nganh/{{ req.program }}">{{ req.program|upper }}</a><span>#{{ req.id }}</span>{% endblock %}
 {% block body %}
-<p><a href="/nganh/{{ req.program }}">← Về chương trình {{ req.program|upper }}</a></p>
 <h1>Yêu cầu #{{ req.id }} · {{ req.program|upper }} <span class="badge {{ req.status }}">{{ STATUS[req.status] }}</span></h1>
 <p class="muted">Người soạn {{ req.author }}{% if req.reviewer %} · người duyệt {{ req.reviewer }}{% endif %}{% if req.url %} · <a href="{{ req.url }}">xem trên GitHub</a>{% endif %}</p>
 {% if req.review_note %}<p class="flash error">Người duyệt trả lại: {{ req.review_note }}</p>{% endif %}
