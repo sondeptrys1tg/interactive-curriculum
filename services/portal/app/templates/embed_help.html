@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block crumbs %}<a href="/">Tổng quan</a><span>Nhúng vào web khác</span>{% endblock %}
+{% block title %}Nhúng vào web khác · Cổng chương trình đào tạo{% endblock %}
+{% block body %}
+<div class="head">
+  <h1>Nhúng vào web khác</h1>
+  <p class="muted">Dán một đoạn dưới đây vào trang của web khoa, web trường hoặc web interactive curriculum. Khung nhúng
+    chỉ hiện dữ liệu <strong>đã phát hành</strong>, không cần đăng nhập và tự co giãn chiều cao. Công cụ soạn và duyệt
+    không nhúng được: mở cổng web ở tab riêng.</p>
+</div>
+
+<section class="card">
+  <h2>Web được phép nhúng</h2>
+  {% if origins %}
+  <ul>{% for o in origins %}<li><code>{{ o }}</code></li>{% endfor %}</ul>
+  {% else %}
+  <p class="flash info">Chưa có web nào. Quản trị đặt biến <code>PORTAL_EMBED_ORIGINS</code> (ví dụ
+    <code>https://scse.hcmiu.edu.vn,https://*.hcmiu.edu.vn</code>) rồi khởi động lại cổng web. Web không có trong danh
+    sách sẽ thấy khung trống vì trình duyệt chặn.</p>
+  {% endif %}
+</section>
+
+{% set views = [("", "Danh sách ngành")] %}
+{% for p in programs %}{% set _ = views.append(("nganh/" ~ p.slug, "Lộ trình " ~ p.slug|upper ~ " " ~ p.name)) %}{% endfor %}
+{% if AI_ON %}{% set _ = views.append(("hoi-dap", "Hỏi đáp")) %}{% endif %}
+{% for v, label in views %}
+<section class="card snippet">
+  <strong>{{ label }}</strong>
+  <span class="muted"><a href="/nhung/{{ v }}" target="_blank" rel="noopener">Xem trước</a></span>
+  <textarea id="snip-{{ loop.index }}" rows="2" readonly>&lt;script src="{{ public_url }}/static/embed.js" data-view="{{ v }}" async&gt;&lt;/script&gt;</textarea>
+  <span><button type="button" class="secondary" data-copy="snip-{{ loop.index }}">Chép đoạn script</button>
+    <span class="muted">Web không cho chèn script (ví dụ một số trình soạn của WordPress)? Dùng
+      <code>&lt;iframe src="{{ public_url }}/nhung/{{ v }}" width="100%" height="800" style="border:0"&gt;&lt;/iframe&gt;</code></span></span>
+</section>
+{% endfor %}
+{% if SUBSCRIBE_URL %}
+<section class="card"><strong>Đăng ký nhận tin</strong>
+  <p class="muted">Trang tự đăng ký nằm ở dịch vụ gửi thông báo; cách nhúng ở trang <a href="/dang-ky-nhan-tin">Đăng ký nhận tin</a>.</p></section>
+{% endif %}
+{% endblock %}

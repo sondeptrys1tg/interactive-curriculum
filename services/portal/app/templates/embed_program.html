@@ -1,0 +1,21 @@
+{% extends "embed_base.html" %}
+{% block title %}{{ board.program }} {{ board.name }}{% endblock %}
+{% block body %}
+<h1>{{ board.program }} {{ board.name }} <span class="muted">phiên bản {{ board.version }}</span></h1>
+<div class="board readonly">
+  {% for t in board.terms %}
+  <section class="term" aria-label="Kỳ {{ t.term }}">
+    <header><strong>Kỳ {{ t.term }}</strong> <span class="muted">{{ t.label }}</span>
+      <span class="credits" title="tín chỉ của kỳ">{{ t.credits }} TC</span></header>
+    {% for c in t.cards %}
+      {% if c.slot %}
+      <div class="course slot"><span>{{ c.name }}</span><span class="muted">{{ c.credits }} TC</span></div>
+      {% else %}
+      <div class="course"><span><strong>{{ c.code }}</strong> {{ c.name }}</span>
+        <span class="muted">{{ c.credits }} TC{% if not c.counts %} (không tính){% endif %}</span></div>
+      {% endif %}
+    {% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}
