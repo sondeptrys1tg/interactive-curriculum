@@ -5,6 +5,12 @@
 <p class="muted">Kho dữ liệu: {{ "GitHub (PR thật)" if mode == "github" else "repo cục bộ (thử)" }}. Quản trị chỉ tạo khoa, gán ngành và theo dõi; các khoa tự soạn, tự duyệt, tự phát hành.</p>
 <section class="kpis" aria-label="30 yêu cầu gần nhất">{% for k, v in STATUS.items() %}<div class="kpi"><span class="kpi-label">{{ v }}</span><strong>{{ counts[k] }}</strong><span class="kpi-foot">trong 30 yêu cầu gần nhất</span></div>{% endfor %}</section>
 
+<section class="card"><h2>Kết nối dịch vụ</h2>
+<table><thead><tr><th>Dịch vụ</th><th>Biến</th><th>Trạng thái</th></tr></thead><tbody>
+{% for name, var, ok, note in services %}<tr><td>{{ name }}</td><td><code>{{ var }}</code></td>
+  <td>{% if ok is none %}<span class="muted">{{ note }}</span>{% elif ok %}{{ note }}{% else %}<span class="error-text">{{ note }}</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></section>
+
 <section class="card">
   <h2>Khoa</h2>
   <table><thead><tr><th>Khoa</th><th>Trạng thái</th><th>Ngành</th><th>Thành viên</th><th></th></tr></thead><tbody>

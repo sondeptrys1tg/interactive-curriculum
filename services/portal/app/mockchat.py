@@ -3,6 +3,8 @@ Telegram, Teams, Discord, Zalo, Messenger và số liệu theo kênh, thay vì p
 JSON. Chỉ bật khi đặt MOCK_CHAT_URL (thử, demo). Máy chủ giả không có xác thực nên cổng web chỉ đọc, không xóa."""
 import httpx
 
+from . import httpclient
+
 CHANNELS = ("telegram", "zalo", "messenger", "discord", "teams")
 LABELS = {"telegram": "Telegram", "zalo": "Zalo OA", "messenger": "Messenger", "discord": "Discord", "teams": "Teams"}
 LIMIT = 200   # số tin mới nhất hiện cho mỗi kênh; sau thử tải 10.000 người có hàng chục nghìn tin
@@ -13,16 +15,17 @@ class MockError(Exception):
 
 
 def client(cfg):
-    return httpx.Client(base_url=cfg.mock_chat_url, timeout=10) if cfg.mock_chat_url else None
+    return httpclient.make_client(cfg.mock_chat_url, 10)
 
 
 def _get(http, path):
     try:
-        r = http.get(path)
+        r = httpclient.request(http, "GET", path)
         r.raise_for_status()
         return r.json()
     except (httpx.HTTPError, ValueError) as e:
-        raise MockError(f"Không đọc được máy chủ chat giả ({e.__class__.__name__}). Stack thử ở services/delivery "
+        detail = httpclient.explain(e, http) if isinstance(e, httpx.HTTPError) else type(e).__name__
+        raise MockError(f"Không đọc được máy chủ chat giả: {detail}. Stack thử ở services/delivery "
                         "đã chạy chưa? docker compose -f compose.yaml -f compose.test.yaml up -d") from e
 
 
