@@ -2,7 +2,7 @@
 
 - Trạng thái: Chấp nhận
 - Ngày: 2026-12-04
-- Người viết code: Claude (theo yêu cầu của SON; phần 2 "chịu tải" do SON tự viết)
+- Người viết code: Claude (theo yêu cầu của SON; phần 2 "chịu tải": xem ADR 0017)
 
 ## Bối cảnh
 
@@ -55,6 +55,6 @@ khoa khác.
 
 - Thêm 6 bảng/cột (xem `app/schema.sql`, mục "Phân phối theo đăng ký"); người nhận cũ giữ nguyên, coi như đã xác nhận.
 - Mất `CHANNEL_SECRET_KEY` là mất mọi tài khoản kênh của khoa (khoa phải nhập lại); đổi khóa bằng "khóa_mới,khóa_cũ".
-- Phần 2 (chịu tải: token bucket theo tài khoản, circuit breaker, ưu tiên) do SON tự viết, cắm vào `worker.process`.
+- Phần 2 (chịu tải: token bucket theo tài khoản, circuit breaker, ưu tiên) cắm vào `worker.process`, xem ADR 0017.
 - Test: `tests/test_distribution.py` (đơn vị), `tests/distribution_e2e.py` (Docker, chạy trong CI), portal
   `tests/test_delivery_link.py`.

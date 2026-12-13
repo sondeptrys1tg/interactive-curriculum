@@ -12,12 +12,12 @@ thật: 2 giây, gấp đôi, tối đa 8 lần. Chạy trên một máy (Docker
 | `truoc-smtp.json` | như trên | máy chủ email trả 451 cho mọi thư trong 5 phút |
 | `truoc-kill.json` | như trên | `docker kill` worker email lúc đã gửi 30%, bật lại sau 5 giây |
 | `truoc-redis.json` | như trên | khởi động lại Redis lúc đã gửi 30% |
-| `sau-1w.json` | PR phần 2: ưu tiên, chọn trước trong SQL; **chưa có** token bucket và breaker của SON | 1 worker mỗi kênh |
+| `sau-1w.json` | PR phần 2: ưu tiên, chọn trước trong SQL; **chưa có** token bucket và breaker | 1 worker mỗi kênh |
 | `sau-k6-links.json` | như trên | k6 ~85 yêu cầu/giây trong 90 giây vào `/preferences`, `/confirm` |
 
 ## Kết quả
 
-Ô "chờ SON" điền sau khi có `app/ratelimit.py` và `app/breaker.py` (chạy lại đúng ca đó, lưu `sau-<ca>.json`).
+Ô "chờ đo" điền sau khi chạy lại đúng ca đó với `app/ratelimit.py` và `app/breaker.py` (lưu `sau-<ca>.json`).
 
 | Chỉ số | Trước | Sau | Ghi chú |
 |---|---|---|---|
@@ -26,12 +26,12 @@ thật: 2 giây, gấp đôi, tối đa 8 lần. Chạy trên một máy (Docker
 | Nạp 10.000 người (`/subscribers/import`) | 0,72 s | 0,61 s | Không phải điểm nghẽn, giữ nguyên `executemany` |
 | Tới tin cuối, 1 worker | 143 s | 142 s | Zalo là kênh chậm nhất: 2.113 tin, 15 tin/giây cho cả hai khoa |
 | p95 email: sinh viên có môn bị đổi / người theo dõi ngành | 43 s / 46 s | **24 s / 43 s** | Hàng ưu tiên + relay giữ stream ngắn |
-| 3 worker: số lần nền tảng trả 429 | 3.753 | chờ SON | Token bucket chung cho mọi worker của tài khoản |
-| 3 worker: lần thử bị phí | 3.646 | chờ SON | |
-| 3 worker: tới tin cuối | 140 s | chờ SON | Xô theo tài khoản: mỗi khoa 15/giây thay vì chia nhau 15/giây |
-| Máy chủ email lỗi 5 phút: tin dead | 0 | chờ SON | Mọi thư đã tới lần thử 7-8/8: lỗi lâu thêm khoảng 1 phút là thư bắt đầu chết |
-| Máy chủ email lỗi 5 phút: lần thử bị phí | 45.689 (≈ 6,6 lần mỗi thư) | chờ SON | Breaker mở thì không gọi, không tính lần thử |
-| Máy chủ email lỗi 5 phút: tới thư cuối | 411 s | chờ SON | |
+| 3 worker: số lần nền tảng trả 429 | 3.753 | chờ đo | Token bucket chung cho mọi worker của tài khoản |
+| 3 worker: lần thử bị phí | 3.646 | chờ đo | |
+| 3 worker: tới tin cuối | 140 s | chờ đo | Xô theo tài khoản: mỗi khoa 15/giây thay vì chia nhau 15/giây |
+| Máy chủ email lỗi 5 phút: tin dead | 0 | chờ đo | Mọi thư đã tới lần thử 7-8/8: lỗi lâu thêm khoảng 1 phút là thư bắt đầu chết |
+| Máy chủ email lỗi 5 phút: lần thử bị phí | 45.689 (≈ 6,6 lần mỗi thư) | chờ đo | Breaker mở thì không gọi, không tính lần thử |
+| Máy chủ email lỗi 5 phút: tới thư cuối | 411 s | chờ đo | |
 | Kill worker email: mất / trùng | 0 / 0 | | Worker bật lại lấy lại tin chưa ACK (XAUTOCLAIM) |
 | Khởi động lại Redis: mất / trùng | 0 / 1 | | 1 tin Zalo trùng: đúng đảm bảo "ít nhất một lần" (ADR 0006) |
 | k6 `/preferences`, `/confirm`: p95 / lỗi | | 3,6 ms / 0% (7.599 yêu cầu) | Ngưỡng: p95 < 500 ms, lỗi < 1% |
@@ -44,4 +44,4 @@ thật: 2 giây, gấp đôi, tối đa 8 lần. Chạy trên một máy (Docker
 - Máy chủ email "sập" được giả bằng chế độ chaos của Mailpit (trả 451 cho mọi thư), không dừng container (lý do:
   ADR 0017).
 - Phần viết bởi ai: kịch bản tải, ưu tiên, chọn trước SQL, chỗ cắm và số liệu "trước" do Claude viết và đo; token
-  bucket và circuit breaker do SON viết (cột "Sau" của các dòng tương ứng).
+  bucket và circuit breaker cũng do Claude viết (2026-12-13, theo yêu cầu của SON).

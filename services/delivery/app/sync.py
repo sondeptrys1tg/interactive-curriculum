@@ -10,7 +10,7 @@ Khác với tin trong outbox (gửi một lần, quá số lần thử thì 'dea
          đích lỗi hoặc sập    → failing, thử lại theo backoff mũ, thưa nhất SYNC_BACKOFF_MAX_SECONDS; không bỏ cuộc
     Publish không chờ bước này và không rollback vì LMS sập: trang và thông báo vẫn đi, LMS tự bắt kịp khi sống lại.
 
-Circuit breaker cho từng đích: nếu có app/breaker.py (lớp CircuitBreaker, SON tự viết, xem README) thì dùng,
+Circuit breaker cho từng đích: nếu có app/breaker.py (lớp CircuitBreaker, xem README) thì dùng,
 không có thì dùng NoBreaker (luôn cho gọi). Breaker mở thì bỏ qua lần gọi, không tính là một lần lỗi.
 
 Chạy: python -m app.sync
@@ -22,7 +22,7 @@ import time
 from . import db, targets
 from .config import Config
 
-# Hàm tự code số 3 của SON (app/breaker.py), cắm qua app/guards.py. Chưa có file thì chạy như không có breaker.
+# CircuitBreaker (app/breaker.py) cắm qua app/guards.py. Chưa có file thì chạy như không có breaker.
 from .guards import CircuitBreaker, NoBreaker, make_breaker  # noqa: F401  (test_sync dùng sync.NoBreaker)
 from .queue import Stopper
 

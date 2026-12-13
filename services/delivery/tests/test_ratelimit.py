@@ -1,5 +1,5 @@
-"""Đặc tả TokenBucket (app/ratelimit.py), hàm tự code của SON cho phần 2. Cần Redis thật (biến REDIS_URL) vì xô
-nằm trong Redis để mọi worker của cùng tài khoản dùng chung. Chưa có file hoặc chưa có Redis thì bỏ qua.
+"""Đặc tả TokenBucket (app/ratelimit.py). Viết ngày 2026-12-13. Cần Redis thật (biến REDIS_URL) vì xô
+nằm trong Redis để mọi worker của cùng tài khoản dùng chung. Chưa có Redis thì bỏ qua.
 
 Giao diện cần có:
     TokenBucket(redis, key, rate, burst)
@@ -24,10 +24,9 @@ import time
 import uuid
 
 import pytest
+import redis
 
-ratelimit = pytest.importorskip("app.ratelimit", reason="SON chưa thêm app/ratelimit.py")
-redis = pytest.importorskip("redis")
-TokenBucket = ratelimit.TokenBucket
+from app.ratelimit import TokenBucket
 
 URL = os.environ.get("REDIS_URL", "")
 pytestmark = pytest.mark.skipif(not URL, reason="cần REDIS_URL (Redis thật)")

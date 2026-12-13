@@ -12,9 +12,9 @@
   của khoa chứ không của người nhận, nên tin không được chết dần trong lúc chờ khoa dán token mới. Zalo có refresh
   token thì tự đổi token mới một lần rồi gửi lại.
 
-- Chịu tải (phần 2): trước khi gửi, lấy một token trong xô của tài khoản (app/ratelimit.py của SON, dùng chung
+- Chịu tải (phần 2): trước khi gửi, lấy một token trong xô của tài khoản (app/ratelimit.py, dùng chung
   qua Redis cho mọi worker của kênh); hết token thì KHÔNG ACK, chờ rồi xử lý lại chính tin đó. Circuit breaker
-  (app/breaker.py của SON) cho mỗi (khoa, kênh): mở thì hoãn tin BREAKER_RESET_SECONDS mà không tăng số lần thử,
+  (app/breaker.py) cho mỗi (khoa, kênh): mở thì hoãn tin BREAKER_RESET_SECONDS mà không tăng số lần thử,
   nên máy chủ SMTP sập 5 phút không làm tin chết dần. Chỉ lỗi tạm thời (RetryLater, lỗi lạ) mới tính là một lần
   lỗi của breaker; lỗi vĩnh viễn là lỗi của người nhận, không phải của kênh. Chưa có hai file đó thì chạy như cũ
   (app/guards.py).
