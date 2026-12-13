@@ -4,6 +4,8 @@ nhận token quản trị (DELIVERY_ADMIN_TOKEN), mã hóa cấu hình và khôn
 Không có DELIVERY_URL thì phần "Kênh thông báo" không hiện, các phần khác của cổng web vẫn chạy."""
 import httpx
 
+from . import httpclient
+
 LABELS = {"email": "Email (SMTP của khoa)", "telegram": "Telegram", "teams": "Microsoft Teams", "discord": "Discord",
           "zalo": "Zalo OA", "messenger": "Facebook Messenger"}
 HELP = {
@@ -24,17 +26,15 @@ class DeliveryError(Exception):
 
 
 def client(cfg):
-    if not cfg.delivery_url:
-        return None
-    return httpx.Client(base_url=cfg.delivery_url, timeout=20,
-                        headers={"Authorization": f"Bearer {cfg.delivery_admin_token}"})
+    return httpclient.make_client(cfg.delivery_url, 20, {"Authorization": f"Bearer {cfg.delivery_admin_token}"})
 
 
 def _call(http, method, path, payload=None):
     try:
-        r = http.request(method, path, json=payload)
+        r = httpclient.request(http, method, path, json=payload)
     except httpx.HTTPError as e:
-        raise DeliveryError("Không gọi được dịch vụ gửi thông báo.") from e
+        raise DeliveryError(f"Không gọi được dịch vụ gửi thông báo: {httpclient.explain(e, http)}. "
+                            "Kiểm tra stack ở services/delivery đã chạy và DELIVERY_URL của cổng web.") from e
     if r.status_code >= 400:
         try:
             detail = r.json().get("detail")

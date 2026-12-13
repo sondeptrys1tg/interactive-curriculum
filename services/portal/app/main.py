@@ -17,7 +17,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import and_, select
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import ai, db, mockchat
+from . import ai, db, httpclient, mockchat
 from . import curriculum as cur
 from . import delivery as dlv
 from .config import Config
@@ -596,8 +596,11 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
         reqs = conn.execute(select(db.requests).order_by(db.requests.c.id.desc()).limit(30)).mappings().all()
         log = conn.execute(select(db.audit).order_by(db.audit.c.id.desc()).limit(50)).mappings().all()
         counts = {s: sum(1 for r in reqs if r["status"] == s) for s in STATUS}
+        services = [("Dịch vụ gửi thông báo", "DELIVERY_URL", *httpclient.health(delivery_http, "/healthz")),
+                    ("Dịch vụ AI", "AI_URL", *httpclient.health(ai_http, "/health")),
+                    ("Kênh chat giả (stack thử)", "MOCK_CHAT_URL", *httpclient.health(mock_http, "/health"))]
         return render(request, "admin.html", facs=facs, assigned=assigned, all_programs=cur.programs(repo.data),
-                      members=members, reqs=reqs, log=log, counts=counts, mode=repo.mode)
+                      members=members, reqs=reqs, log=log, counts=counts, mode=repo.mode, services=services)
 
     @app.post("/admin/khoa")
     def admin_faculty(request: Request, slug: str = Form(...), name: str = Form(""), action: str = Form("create"),

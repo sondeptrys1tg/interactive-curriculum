@@ -97,6 +97,11 @@ Branch ruleset `ci-ok` vẫn áp dụng: cổng web merge qua API, không vượ
 | `PORTAL_EMBED_ORIGINS` | (trống) | Các web được nhúng trang `/nhung/...` (lộ trình ngành chỉ đọc, hỏi đáp), cách nhau bằng dấu phẩy, ví dụ `https://scse.hcmiu.edu.vn,https://*.hcmiu.edu.vn`. Trống thì không web nào khác nhúng được. Mọi trang khác của cổng luôn cấm nhúng (chống clickjacking). Đoạn mã để dán: trang **Nhúng vào web khác** (ADR 0018) |
 | `AI_URL` | (trống) | Địa chỉ dịch vụ AI (`services/ai`). Có thì hiện nút "Xem thông báo mẫu sẽ gửi" ở mỗi yêu cầu và trang **Hỏi đáp**. Trống hoặc dịch vụ lỗi thì cổng web vẫn chạy, chỉ thiếu hai phần đó |
 
+Các địa chỉ dịch vụ (`DELIVERY_URL`, `AI_URL`, `MOCK_CHAT_URL`) gõ thiếu `http://` vẫn được, cổng web tự thêm. Địa chỉ
+`localhost`/`127.0.0.1` không đi qua `HTTP_PROXY` của máy. Trang **Quản trị nền tảng** có mục **Kết nối dịch vụ** cho
+biết từng dịch vụ có trả lời ở địa chỉ đã đặt không; khi gọi lỗi, câu báo ghi rõ địa chỉ và lý do (dịch vụ chưa chạy,
+sai cổng, bị proxy chặn, vừa khởi động lại).
+
 ## Giới hạn hiện tại
 
 - Chưa nhận file Excel/JSON tải lên (đã có ở nhánh `feature/excel-template`, sẽ nối vào sau khi thống nhất).

@@ -1,6 +1,8 @@
 """Gọi dịch vụ AI (services/ai). Không có AI_URL hoặc dịch vụ lỗi thì cổng web vẫn chạy, chỉ thiếu phần AI."""
 import httpx
 
+from . import httpclient
+
 CHANNELS = {"zalo": "Zalo", "messenger": "Messenger", "discord": "Discord", "telegram": "Telegram",
             "email": "Email", "teams": "Teams"}
 
@@ -10,16 +12,16 @@ class AIError(Exception):
 
 
 def client(cfg):
-    return httpx.Client(base_url=cfg.ai_url, timeout=60) if cfg.ai_url else None
+    return httpclient.make_client(cfg.ai_url, 60)
 
 
 def _post(http, path, payload):
     if http is None:
         raise AIError("Chưa bật dịch vụ AI (AI_URL).")
     try:
-        r = http.post(path, json=payload)
+        r = httpclient.request(http, "POST", path, json=payload)
     except httpx.HTTPError as e:
-        raise AIError("Không gọi được dịch vụ AI.") from e
+        raise AIError(f"Không gọi được dịch vụ AI: {httpclient.explain(e, http)}.") from e
     if r.status_code != 200:
         raise AIError(f"Dịch vụ AI trả lỗi {r.status_code}.")
     return r.json()

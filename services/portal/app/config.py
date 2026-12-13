@@ -3,6 +3,8 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .httpclient import normalize_url
+
 
 def env(name, default=""):
     return os.environ.get(name, default).strip()
@@ -50,16 +52,16 @@ class Config:
     tools_dir: Path = field(default_factory=lambda: Path(env("CURRICULUM_TOOLS", str(Path(__file__).resolve().parents[3] / "curriculum" / "tools"))))
 
     # Dịch vụ AI (services/ai). Trống thì dùng câu thông báo mẫu không cần AI.
-    ai_url: str = field(default_factory=lambda: env("AI_URL").rstrip("/"))
+    ai_url: str = field(default_factory=lambda: normalize_url(env("AI_URL")))
     # Delivery Service (services/delivery). Có thì người duyệt của khoa tự kết nối tài khoản kênh trên trang khoa.
-    delivery_url: str = field(default_factory=lambda: env("DELIVERY_URL").rstrip("/"))
+    delivery_url: str = field(default_factory=lambda: normalize_url(env("DELIVERY_URL")))
     delivery_admin_token: str = field(default_factory=lambda: env("DELIVERY_ADMIN_TOKEN"))
     # Địa chỉ Delivery Service mà TRÌNH DUYỆT mở được (trang tự đăng ký /subscribe). Mặc định = DELIVERY_URL; đặt riêng
     # khi cổng web gọi dịch vụ bằng tên nội bộ (ví dụ http://api:8080 trong Docker).
-    delivery_public_url: str = field(default_factory=lambda: (env("DELIVERY_PUBLIC_URL") or env("DELIVERY_URL")).rstrip("/"))
+    delivery_public_url: str = field(default_factory=lambda: normalize_url(env("DELIVERY_PUBLIC_URL") or env("DELIVERY_URL")))
     # Máy chủ chat giả của stack thử (services/delivery/tests/mock_chat.py, cổng 9000). Chỉ đặt khi thử hoặc demo:
     # cổng web hiện tin đã gửi và số liệu theo kênh. Để trống khi chạy thật.
-    mock_chat_url: str = field(default_factory=lambda: env("MOCK_CHAT_URL").rstrip("/"))
+    mock_chat_url: str = field(default_factory=lambda: normalize_url(env("MOCK_CHAT_URL")))
 
     # Web được phép nhúng các trang /nhung/... (iframe), cách nhau bằng dấu phẩy, ví dụ
     # "https://scse.hcmiu.edu.vn,https://curriculum.example.edu". Để trống = chỉ chính cổng web nhúng được.
