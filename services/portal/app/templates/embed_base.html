@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}Chương trình đào tạo{% endblock %}</title>
+  <link rel="stylesheet" href="/static/portal.css">
+  {# Link trong khung nhúng mở tab mới, để không kéo cả web trường đi chỗ khác. Form đặt target="_self". #}
+  <base target="_blank">
+</head>
+<body class="embed">
+<main>
+  {% block body %}{% endblock %}
+  <p class="embed-foot muted">Dữ liệu từ bản đã phát hành · <a href="{{ public_url }}/nhung/">Cổng chương trình đào tạo</a></p>
+</main>
+<script src="/static/embed-frame.js"></script>
+</body>
+</html>

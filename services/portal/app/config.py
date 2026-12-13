@@ -12,6 +12,20 @@ def _list(name):
     return {x.strip().lower() for x in env(name).split(",") if x.strip()}
 
 
+def _origins(name):
+    """Danh sách origin (scheme://host[:port], cho phép "https://*.hcmiu.edu.vn") hợp lệ; bỏ qua mục sai để không
+    mở nhầm cho mọi web (ví dụ "*" hay "https:" một mình)."""
+    out = []
+    for x in env(name).split(","):
+        x = x.strip().rstrip("/").lower()
+        scheme, _, host = x.partition("://")
+        bare = host.removeprefix("*.")
+        ok_host = bare and ("." in bare or bare.startswith("localhost")) and not any(ch in bare for ch in "/*; '\"")
+        if scheme in ("https", "http") and ok_host:
+            out.append(x)
+    return tuple(dict.fromkeys(out))
+
+
 @dataclass(frozen=True)
 class Config:
     database_url: str = field(default_factory=lambda: env("DATABASE_URL", "sqlite:///portal.db"))
@@ -46,6 +60,11 @@ class Config:
     # Máy chủ chat giả của stack thử (services/delivery/tests/mock_chat.py, cổng 9000). Chỉ đặt khi thử hoặc demo:
     # cổng web hiện tin đã gửi và số liệu theo kênh. Để trống khi chạy thật.
     mock_chat_url: str = field(default_factory=lambda: env("MOCK_CHAT_URL").rstrip("/"))
+
+    # Web được phép nhúng các trang /nhung/... (iframe), cách nhau bằng dấu phẩy, ví dụ
+    # "https://scse.hcmiu.edu.vn,https://curriculum.example.edu". Để trống = chỉ chính cổng web nhúng được.
+    # Mọi trang khác của cổng (duyệt, phát hành...) không bao giờ cho nhúng, để chống clickjacking.
+    embed_origins: tuple = field(default_factory=lambda: _origins("PORTAL_EMBED_ORIGINS"))
 
     smtp_host: str = field(default_factory=lambda: env("SMTP_HOST"))
     smtp_port: int = field(default_factory=lambda: int(env("SMTP_PORT", "587") or 587))

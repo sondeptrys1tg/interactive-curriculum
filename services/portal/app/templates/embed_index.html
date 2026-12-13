@@ -1,0 +1,14 @@
+{% extends "embed_base.html" %}
+{% block body %}
+<h1>Chương trình đào tạo</h1>
+{% if programs %}
+<ul class="embed-list">
+  {% for p in programs %}
+  <li><a href="/nhung/nganh/{{ p.slug }}" target="_self"><strong>{{ p.slug|upper }}</strong> {{ p.name }}</a>
+    <span class="muted">phiên bản {{ p.version }} · {{ p.faculty }}</span></li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted">Chưa có ngành nào được công khai.</p>
+{% endif %}
+{% endblock %}

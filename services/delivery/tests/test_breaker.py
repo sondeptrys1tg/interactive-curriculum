@@ -1,4 +1,4 @@
-"""Đặc tả CircuitBreaker (app/breaker.py), hàm tự code số 3 của SON. Chưa có file thì cả file test này được bỏ qua.
+"""Đặc tả CircuitBreaker (app/breaker.py). Không cần Redis: đồng hồ truyền vào qua tham số clock.
 
 Giao diện cần có:
     CircuitBreaker(failure_threshold, reset_timeout, clock=time.monotonic)
@@ -20,8 +20,7 @@ Chạy riêng: pytest -q tests/test_breaker.py
 """
 import pytest
 
-breaker = pytest.importorskip("app.breaker", reason="SON chưa thêm app/breaker.py")
-CircuitBreaker = breaker.CircuitBreaker
+from app.breaker import CircuitBreaker
 
 
 class Clock:

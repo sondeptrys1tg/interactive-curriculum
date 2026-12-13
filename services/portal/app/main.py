@@ -37,6 +37,23 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
     app.add_middleware(SessionMiddleware, secret_key=cfg.secret_key, session_cookie="portal",
                        same_site="lax", https_only=cfg.public_url.startswith("https"), max_age=8 * 3600)
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+
+    # Chỉ các trang /nhung/... được nhúng vào web khác, và chỉ vào các web trong PORTAL_EMBED_ORIGINS. Mọi trang còn
+    # lại (duyệt, phát hành, quản trị) cấm nhúng hẳn: một web lạ không thể đặt cổng web vào iframe trong suốt rồi lừa
+    # người duyệt bấm "Phát hành" (clickjacking).
+    embed_ancestors = " ".join(["'self'", *cfg.embed_origins])
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        resp = await call_next(request)
+        if request.url.path.startswith("/nhung/"):
+            resp.headers["Content-Security-Policy"] = f"frame-ancestors {embed_ancestors}"
+        else:
+            resp.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
+            resp.headers["X-Frame-Options"] = "DENY"
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        return resp
     tpl = Jinja2Templates(directory=HERE / "templates")
     ai_http = ai_http or ai.client(cfg)
     tpl.env.globals.update(STATUS=STATUS, ROLES=ROLES, FIELDS=cur.FIELDS, AI_ON=ai_http is not None, CHANNELS=ai.CHANNELS)
@@ -651,6 +668,69 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
             return mockchat.stats(mock_http)
         except mockchat.MockError as e:
             raise HTTPException(502, str(e)) from e
+
+    # ------------------------------------------------------------ chế độ nhúng: trang công khai cho web trường
+
+    # Trang /nhung/... không cần đăng nhập, không có thanh bên, chỉ đọc dữ liệu đã phát hành (nhánh main của repo,
+    # vì phát hành = merge) của các ngành thuộc khoa đang hoạt động. Web nhúng bằng static/embed.js (tự co giãn chiều
+    # cao) hoặc một thẻ iframe. Công cụ soạn và duyệt không nhúng: mở ở tab riêng (xem ADR 0018).
+
+    def public_programs(conn):
+        rows = conn.execute(select(db.faculty_programs.c.program, db.faculties.c.name)
+                            .join(db.faculties, db.faculties.c.slug == db.faculty_programs.c.faculty)
+                            .where(db.faculties.c.status == "active")).all()
+        out = []
+        for slug, faculty in sorted(rows):
+            try:
+                prog = cur.program(repo.data, slug)
+            except cur.OpError:
+                continue
+            out.append({"slug": slug, "name": prog.get("name", slug.upper()), "version": str(prog["version"]),
+                        "faculty": faculty})
+        return out
+
+    def embed(request, name, **ctx):
+        ctx.update(request=request, public_url=cfg.public_url)
+        return tpl.TemplateResponse(request, name, ctx)
+
+    @app.get("/nhung/", response_class=HTMLResponse)
+    def embed_index(request: Request, conn=Depends(conn_dep)):
+        repo.refresh()
+        return embed(request, "embed_index.html", programs=public_programs(conn))
+
+    @app.get("/nhung/nganh/{slug}", response_class=HTMLResponse)
+    def embed_program(request: Request, slug: str, conn=Depends(conn_dep)):
+        repo.refresh()
+        if slug not in {p["slug"] for p in public_programs(conn)}:
+            raise HTTPException(404, "Không có ngành này hoặc khoa chưa công khai.")
+        return embed(request, "embed_program.html", board=cur.board(repo.data, slug), slug=slug)
+
+    def embed_ai():
+        if app.state.ai is None:
+            raise HTTPException(404, "Chưa bật hỏi đáp (AI_URL).")
+
+    @app.get("/nhung/hoi-dap", response_class=HTMLResponse)
+    def embed_ask_page(request: Request, nganh: str = "", conn=Depends(conn_dep)):
+        embed_ai()
+        return embed(request, "embed_ask.html", q="", program=nganh.upper(), programs=public_programs(conn),
+                     result=None, error="")
+
+    @app.post("/nhung/hoi-dap", response_class=HTMLResponse)
+    def embed_ask(request: Request, q: str = Form(...), program: str = Form(""), conn=Depends(conn_dep)):
+        embed_ai()
+        result, error = None, ""
+        try:
+            result = ai.ask(app.state.ai, q.strip()[:500], program.upper() or None)
+        except ai.AIError as e:
+            error = str(e)
+        return embed(request, "embed_ask.html", q=q, program=program.upper(), programs=public_programs(conn),
+                     result=result, error=error)
+
+    @app.get("/nhung-vao-web", response_class=HTMLResponse)
+    def embed_help(request: Request, me=Depends(me_dep), conn=Depends(conn_dep)):
+        repo.refresh()
+        return render(request, "embed_help.html", programs=public_programs(conn), origins=cfg.embed_origins,
+                      public_url=cfg.public_url)
 
     # ------------------------------------------------------------ máy đọc
 

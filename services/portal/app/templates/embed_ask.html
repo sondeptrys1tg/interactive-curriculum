@@ -1,0 +1,23 @@
+{% extends "embed_base.html" %}
+{% block title %}Hỏi đáp chương trình đào tạo{% endblock %}
+{% block body %}
+<h1>Hỏi đáp chương trình đào tạo</h1>
+<p class="muted">Trả lời theo các phiên bản đã phát hành. Không có trong dữ liệu (học phí, lịch thi...) thì trợ lý nói là không có.</p>
+<form method="post" action="/nhung/hoi-dap" target="_self" class="card">
+  <label>Câu hỏi <input name="q" value="{{ q }}" maxlength="500" required placeholder="Ví dụ: IT013IU học kỳ mấy, cần học gì trước?"></label>
+  <label>Ngành
+    <select name="program">
+      <option value="" {% if not program %}selected{% endif %}>Tất cả</option>
+      {% for p in programs %}<option value="{{ p.slug|upper }}" {% if program == p.slug|upper %}selected{% endif %}>{{ p.slug|upper }}</option>{% endfor %}
+    </select>
+  </label>
+  <button>Hỏi</button>
+</form>
+{% if error %}<section class="card bad"><p>{{ error }}</p></section>{% endif %}
+{% if result %}
+<section class="card {% if result.found %}good{% endif %}">
+  <p class="answer">{{ result.answer }}</p>
+  <p class="muted">Nguồn: {% for s in result.sources %}{{ s.program }} {{ s.version }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+</section>
+{% endif %}
+{% endblock %}

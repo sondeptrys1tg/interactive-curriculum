@@ -1,9 +1,10 @@
 # 0017. Chịu tải: ưu tiên tin, token bucket theo tài khoản, circuit breaker theo khoa và kênh
 
-- Trạng thái: Chấp nhận (token bucket và circuit breaker: chờ code của SON)
+- Trạng thái: Chấp nhận (đủ code từ 2026-12-13)
 - Ngày: 2026-12-05
-- Người viết code: Claude viết kịch bản tải, ưu tiên, chỗ cắm và test đặc tả; SON tự viết `app/ratelimit.py`
-  (TokenBucket) và `app/breaker.py` (CircuitBreaker)
+- Người viết code: Claude viết kịch bản tải, ưu tiên, chỗ cắm và test đặc tả. `app/ratelimit.py` (TokenBucket) và
+  `app/breaker.py` (CircuitBreaker) lúc đầu để SON tự viết; ngày 2026-12-13 SON đổi ý (hoàn thiện khung trước, nâng
+  cấp sau) nên Claude viết cả hai
 
 ## Bối cảnh
 
@@ -41,8 +42,10 @@ Buổi họp 30/11 đặt mục tiêu 10.000 người nhận và nhiều khoa. �
 5. **Circuit breaker cho mỗi (khoa, kênh), trong bộ nhớ của từng worker.** Mở thì không gọi kênh và hoãn tin
    `BREAKER_RESET_SECONDS` mà không tăng số lần thử; nửa mở cho một lần gọi thử. Chỉ lỗi tạm thời (`RetryLater`, lỗi
    lạ) được tính; lỗi vĩnh viễn là lỗi của người nhận. Tài khoản của khoa A hỏng không làm dừng khoa B.
-6. **Hai lớp lõi do SON tự viết.** Chỗ cắm (`app/guards.py`) nhập thử hai file; chưa có thì chạy như trước. Đặc tả là
-   `tests/test_ratelimit.py` và `tests/test_breaker.py`, tự bỏ qua cho tới khi có file.
+6. **Hai lớp lõi tách file, cắm qua `app/guards.py`.** Chỗ cắm nhập thử hai file; thiếu file nào thì chạy như trước.
+   Đặc tả là `tests/test_ratelimit.py` (11 test, cần Redis) và `tests/test_breaker.py` (12 test). Token bucket tính
+   trong một script Lua (đọc, nạp lại, trừ, ghi trong một bước) với giờ của Redis (`TIME`), nên nhiều worker trên
+   nhiều máy dùng chung một xô và không lệch đồng hồ. Breaker có `clock` truyền vào để test không phải ngủ.
 
 ## Phương án đã cân nhắc
 

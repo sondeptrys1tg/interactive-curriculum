@@ -94,6 +94,7 @@ Branch ruleset `ci-ok` vẫn áp dụng: cổng web merge qua API, không vượ
 | `DELIVERY_URL`, `DELIVERY_ADMIN_TOKEN` | (trống) | Địa chỉ và token quản trị của Delivery Service (`services/delivery`). Có thì trang khoa hiện mục **Kênh thông báo của khoa** cho người duyệt: dán token bot, webhook, Zalo OA, trang Facebook, SMTP của khoa, gửi thử, ngắt. Token được dịch vụ mã hóa, cổng web không lưu |
 | `DELIVERY_PUBLIC_URL` | = `DELIVERY_URL` | Địa chỉ Delivery Service mà trình duyệt mở được. Có thì thanh bên có **Đăng ký nhận tin**: trang `/subscribe` của dịch vụ hiện ngay trong cổng web, kèm link và mã nhúng cho website khoa. Đặt riêng khi cổng web gọi dịch vụ bằng tên nội bộ (ví dụ `http://api:8080`) |
 | `MOCK_CHAT_URL` | (trống) | Chỉ cho stack thử: máy chủ chat giả `http://localhost:9000`. Có thì quản trị và người duyệt thấy **Tin đã gửi (kênh giả)** và **Thống kê kênh** (tự cập nhật 5 giây) thay vì mở `/admin/messages`, `/admin/stats` và đọc JSON. Để trống khi chạy thật |
+| `PORTAL_EMBED_ORIGINS` | (trống) | Các web được nhúng trang `/nhung/...` (lộ trình ngành chỉ đọc, hỏi đáp), cách nhau bằng dấu phẩy, ví dụ `https://scse.hcmiu.edu.vn,https://*.hcmiu.edu.vn`. Trống thì không web nào khác nhúng được. Mọi trang khác của cổng luôn cấm nhúng (chống clickjacking). Đoạn mã để dán: trang **Nhúng vào web khác** (ADR 0018) |
 | `AI_URL` | (trống) | Địa chỉ dịch vụ AI (`services/ai`). Có thì hiện nút "Xem thông báo mẫu sẽ gửi" ở mỗi yêu cầu và trang **Hỏi đáp**. Trống hoặc dịch vụ lỗi thì cổng web vẫn chạy, chỉ thiếu hai phần đó |
 
 ## Giới hạn hiện tại

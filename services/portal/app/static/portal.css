@@ -133,3 +133,14 @@ details.channel{border-top:1px solid var(--line);padding:8px 0}
 details.channel summary{cursor:pointer}
 details.channel form.stack{display:flex;flex-direction:column;gap:6px;max-width:520px;margin:8px 0}
 details.channel form.stack label{display:flex;flex-direction:column;gap:2px;font-size:14px}
+
+/* Chế độ nhúng (/nhung/...): không thanh bên, nền trong, vừa khung iframe của web trường */
+body.embed{background:transparent}
+body.embed main{max-width:none;padding:8px 4px 12px}
+body.embed h1{font-size:20px;margin:0 0 10px}
+.board.readonly .course{cursor:default}
+.embed-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.embed-list li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+.embed-foot{font-size:12px;margin-top:12px}
+.snippet{display:grid;gap:6px;margin:10px 0}
+.snippet textarea{width:100%;font:12px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical}

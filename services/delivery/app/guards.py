@@ -1,4 +1,6 @@
-"""Chỗ cắm hai hàm SON tự viết (phần 2, chịu tải) vào worker gửi tin và worker đồng bộ.
+"""Chỗ cắm token bucket và circuit breaker (phần 2, chịu tải) vào worker gửi tin và worker đồng bộ.
+
+Hai lớp do Claude viết ngày 2026-12-13 theo yêu cầu của SON (trước đó dự định SON tự viết).
 
     app/ratelimit.py   TokenBucket(redis, key, rate, burst).acquire(n=1) -> float
                        0 = được gửi (đã trừ token); > 0 = số giây phải chờ. Tính trong Redis (Lua + TIME) nên mọi

@@ -24,13 +24,12 @@
     {{ item("/", "Tổng quan", "M4 13h7V4H4zm0 7h7v-5H4zm9 0h7v-9h-7zm0-16v5h7V4z", exact=True) }}
     {{ item("/yeu-cau", "Yêu cầu thay đổi", "M7 3h10l4 4v14H3V3h4zm0 2v4h8V5zm-2 8h14v-2H5zm0 4h10v-2H5z") }}
     {% if AI_ON %}{{ item("/hoi-dap", "Hỏi đáp", "M4 4h16v12H8l-4 4zm4 5h8V7H8zm0 4h6v-2H8z") }}{% endif %}
-    {% if SUBSCRIBE_URL or MOCK_ON %}
     <p class="nav-group">Phân phối</p>
+    {{ item("/nhung-vao-web", "Nhúng vào web khác", "M8.6 16.6 4 12l4.6-4.6L7.2 6 1.2 12l6 6zm6.8 0L20 12l-4.6-4.6L16.8 6l6 6-6 6z") }}
     {% if SUBSCRIBE_URL %}{{ item("/dang-ky-nhan-tin", "Đăng ký nhận tin", "M3 5h18v14H3zm2 2v.5l7 4.5 7-4.5V7zm0 3v7h14v-7l-7 4.5z") }}{% endif %}
     {% if MOCK_ON and (me.admin or "approver" in me.roles.values()) %}
     {{ item("/kenh-gia/tin-nhan", "Tin đã gửi (kênh giả)", "M3 4h18v13H7l-4 4zm4 5h10V7H7zm0 4h7v-2H7z") }}
     {{ item("/kenh-gia/thong-ke", "Thống kê kênh", "M4 20V10h3v10zm6 0V4h3v16zm6 0v-7h3v7z") }}
-    {% endif %}
     {% endif %}
     {% if me.roles or me.admin %}<p class="nav-group">Quản lý</p>{% endif %}
     {% for slug in me.roles %}{{ item("/khoa/" ~ slug, "Khoa " ~ slug|upper, "M12 3 2 8l10 5 8-4v6h2V8zM6 12.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-3.5l-6 3z") }}{% endfor %}

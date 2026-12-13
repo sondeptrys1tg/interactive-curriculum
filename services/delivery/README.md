@@ -137,7 +137,7 @@ worker sync, lặp lại:  hỏi đích đang có bản nào ─► khớp: in_s
 
 LMS thật: đặt `LMS_URL` và `LMS_TOKEN`. Hiện chỉ có một bộ chuyển đổi cho REST API tối thiểu (`GET/PUT /api/programs/<ngành>` có `version`), như `tests/mock_lms.py`. Moodle cần viết thêm một lớp trong `app/targets.py` (web service `core_course_*`). Không có `LMS_URL` thì worker chỉ kiểm tra Pages.
 
-**Circuit breaker (hàm tự viết số 3).** `app/sync.py` dùng `app/breaker.py` nếu có file này, mỗi đích một breaker. Giao diện cần có: `CircuitBreaker(failure_threshold, reset_timeout)`, `allow() -> bool`, `record_success()`, `record_failure()`, `state`. Breaker mở thì worker không gọi đích, chỉ ghi `mạch ngắt` vào `last_error` và hẹn lại. Chưa có file thì worker chạy như không có breaker. Ngưỡng đọc từ `BREAKER_FAILURE_THRESHOLD` (5) và `BREAKER_RESET_SECONDS` (30).
+**Circuit breaker.** `app/sync.py` dùng `app/breaker.py` (xem mục "Chịu tải"), mỗi đích một breaker. Giao diện cần có: `CircuitBreaker(failure_threshold, reset_timeout)`, `allow() -> bool`, `record_success()`, `record_failure()`, `state`. Breaker mở thì worker không gọi đích, chỉ ghi `mạch ngắt` vào `last_error` và hẹn lại. Chưa có file thì worker chạy như không có breaker. Ngưỡng đọc từ `BREAKER_FAILURE_THRESHOLD` (5) và `BREAKER_RESET_SECONDS` (30).
 
 ## Chọn người nhận
 
@@ -184,11 +184,12 @@ Mục tiêu: 10.000 người nhận, nhiều khoa phát hành cùng lúc, nền 
 | Chọn trước người nhận trong SQL (không đọc cả 10.000 người lên Python) | `messages.candidates()`, `POST /events` | Claude |
 | Ưu tiên: cột `priority`, relay lấy theo `(priority, id)` và giữ stream ngắn | `app/relay.py`, `schema.sql` | Claude |
 | Chỗ cắm token bucket và circuit breaker vào worker | `app/guards.py`, `app/worker.py` | Claude |
-| **Token bucket** (Lua + Redis TIME, một xô cho mỗi tài khoản, chung cho mọi worker) | `app/ratelimit.py` | **SON** |
-| **Circuit breaker** (closed / open / half_open, một cái cho mỗi khoa và kênh) | `app/breaker.py` | **SON** |
+| **Token bucket** (Lua + Redis TIME, một xô cho mỗi tài khoản, chung cho mọi worker) | `app/ratelimit.py` | Claude (2026-12-13, theo yêu cầu của SON) |
+| **Circuit breaker** (closed / open / half_open, một cái cho mỗi khoa và kênh) | `app/breaker.py` | Claude (2026-12-13, theo yêu cầu của SON) |
 
-Hai file của SON chưa có thì dịch vụ chạy như cũ. Đặc tả của chúng là `tests/test_ratelimit.py` (cần Redis) và
-`tests/test_breaker.py`; hai file test tự bỏ qua cho tới khi có code:
+Ban đầu SON định tự viết hai lớp này; ngày 2026-12-13 SON đổi ý để hoàn thiện khung dự án trước, nên Claude viết.
+Nếu xoá hai file thì dịch vụ vẫn chạy như cũ (chỗ cắm nhập thử). Đặc tả: `tests/test_ratelimit.py` (cần Redis) và
+`tests/test_breaker.py`:
 
 ```bash
 docker compose -f compose.yaml -f compose.test.yaml -f compose.load.yaml up -d --build --wait
@@ -250,5 +251,5 @@ Xem `.env.example`. Copy thành `.env` rồi `docker compose up -d --build`. Kê
 4. **(PR này, ADR 0012)** Đồng bộ và đối soát LMS, Pages: worker `sync`, bảng `sync_targets` và `sync_log`, `tests/sync_e2e.py`.
 5. **(Xong, ADR 0016, code do Claude viết)** Phân phối theo đăng ký: chủ đề, xác nhận hai bước, bản tin tuần, Discord,
    Zalo OA, Messenger, tài khoản kênh của từng khoa. `tests/distribution_e2e.py` trong CI.
-6. **(Đang làm, ADR 0017)** Chịu tải: kịch bản 10.000 người, ưu tiên tin, chỗ cắm (Claude); token bucket và circuit
-   breaker (SON tự viết). Sau đó Prometheus và Grafana đọc `/metrics`.
+6. **(Xong code, ADR 0017, code do Claude viết)** Chịu tải: kịch bản 10.000 người, ưu tiên tin, chỗ cắm, token bucket
+   và circuit breaker. Sau đó Prometheus và Grafana đọc `/metrics`.

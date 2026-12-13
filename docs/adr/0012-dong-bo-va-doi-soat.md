@@ -22,7 +22,7 @@ Bản blueprint 34 trang đề xuất Kafka và một "distributed sync" riêng.
 4. **Bản cũ hơn không thắng bản mới.** Sự kiện của phiên bản thấp hơn bản đang mong muốn bị bỏ qua (so phiên bản bằng mảng số trong Postgres), nên sự kiện tới sai thứ tự không kéo LMS lùi.
 5. **Hai kiểu đích.** `push` (LMS) thì đẩy được. `observe` (Pages) thì chỉ kiểm tra, vì đẩy Pages là việc của workflow publish. Pages lệch, ví dụ sau khi publish tự rollback, thì báo `waiting`.
 6. **Không giữ khóa khi gọi mạng.** Worker nhận dòng bằng cách dời `next_check_at` thêm một khoảng lease rồi commit ngay. Kết quả chỉ ghi khi phiên bản mong muốn chưa đổi trong lúc gọi. Worker chết thì hết lease dòng tự tới hạn lại.
-7. **Chỗ cho circuit breaker.** Mỗi đích có một breaker. Nếu có `app/breaker.py` (hàm tự viết số 3 của SON) thì dùng, chưa có thì không chặn gì.
+7. **Chỗ cho circuit breaker.** Mỗi đích có một breaker. Nếu có `app/breaker.py` (viết ngày 2026-12-13, xem ADR 0017) thì dùng, chưa có thì không chặn gì.
 
 ## Phương án đã cân nhắc
 
