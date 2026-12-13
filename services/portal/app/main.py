@@ -596,7 +596,10 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
         reqs = conn.execute(select(db.requests).order_by(db.requests.c.id.desc()).limit(30)).mappings().all()
         log = conn.execute(select(db.audit).order_by(db.audit.c.id.desc()).limit(50)).mappings().all()
         counts = {s: sum(1 for r in reqs if r["status"] == s) for s in STATUS}
-        services = [("Dịch vụ gửi thông báo", "DELIVERY_URL", *httpclient.health(delivery_http, "/healthz")),
+        delivery_state = httpclient.health(delivery_http, "/healthz")
+        if delivery_state[0] and dlv.problem(delivery_http):
+            delivery_state = (False, dlv.problem(delivery_http))
+        services = [("Dịch vụ gửi thông báo", "DELIVERY_URL, DELIVERY_ADMIN_TOKEN", *delivery_state),
                     ("Dịch vụ AI", "AI_URL", *httpclient.health(ai_http, "/health")),
                     ("Kênh chat giả (stack thử)", "MOCK_CHAT_URL", *httpclient.health(mock_http, "/health"))]
         return render(request, "admin.html", facs=facs, assigned=assigned, all_programs=cur.programs(repo.data),

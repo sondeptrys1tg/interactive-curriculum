@@ -25,16 +25,36 @@ class DeliveryError(Exception):
     pass
 
 
+NO_TOKEN = ("Chưa đặt DELIVERY_ADMIN_TOKEN cho cổng web. Đặt bằng đúng ADMIN_TOKEN của dịch vụ gửi thông báo "
+            "(stack thử compose.test.yaml dùng test-admin), rồi chạy lại cổng web.")
+BAD_TOKEN = ("Dịch vụ gửi thông báo từ chối token quản trị: DELIVERY_ADMIN_TOKEN của cổng web phải trùng "
+             "ADMIN_TOKEN của dịch vụ (stack thử compose.test.yaml dùng test-admin).")
+
+
 def client(cfg):
-    return httpclient.make_client(cfg.delivery_url, 20, {"Authorization": f"Bearer {cfg.delivery_admin_token}"})
+    token = cfg.delivery_admin_token
+    http = httpclient.make_client(cfg.delivery_url, 20, {"Authorization": f"Bearer {token}"} if token else None)
+    if http is not None and not token:
+        # Header "Bearer " rỗng bị httpx từ chối (LocalProtocolError): báo thẳng thiếu biến thay vì lỗi khó hiểu.
+        http.missing_admin_token = True
+    return http
+
+
+def problem(http):
+    """Lỗi cấu hình thấy được trước khi gọi (cho trang Quản trị), hoặc None."""
+    return NO_TOKEN if getattr(http, "missing_admin_token", False) else None
 
 
 def _call(http, method, path, payload=None):
+    if problem(http):
+        raise DeliveryError(problem(http))
     try:
         r = httpclient.request(http, method, path, json=payload)
     except httpx.HTTPError as e:
         raise DeliveryError(f"Không gọi được dịch vụ gửi thông báo: {httpclient.explain(e, http)}. "
                             "Kiểm tra stack ở services/delivery đã chạy và DELIVERY_URL của cổng web.") from e
+    if r.status_code == 401:
+        raise DeliveryError(BAD_TOKEN)
     if r.status_code >= 400:
         try:
             detail = r.json().get("detail")
