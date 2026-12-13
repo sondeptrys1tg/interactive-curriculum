@@ -16,7 +16,7 @@
   qua Redis cho mọi worker của kênh); hết token thì KHÔNG ACK, chờ rồi xử lý lại chính tin đó. Circuit breaker
   (app/breaker.py) cho mỗi (khoa, kênh): mở thì hoãn tin BREAKER_RESET_SECONDS mà không tăng số lần thử,
   nên máy chủ SMTP sập 5 phút không làm tin chết dần. Chỉ lỗi tạm thời (RetryLater, lỗi lạ) mới tính là một lần
-  lỗi của breaker; lỗi vĩnh viễn là lỗi của người nhận, không phải của kênh. Chưa có hai file đó thì chạy như cũ
+  lỗi của breaker, trừ 429 (nền tảng vẫn sống, chỉ bảo chậm lại); lỗi vĩnh viễn là lỗi của người nhận, không phải của kênh. Chưa có hai file đó thì chạy như cũ
   (app/guards.py).
 
 Chạy: python -m app.worker email   (hoặc telegram, teams, discord, zalo, messenger)
@@ -130,7 +130,8 @@ def process(conn, cfg, delivery_id, send, r=None, accounts=None, guards=None):
         except PermanentError as e:
             error, delay = str(e), None
         except RetryLater as e:
-            breaker.record_failure()
+            if not e.throttled:     # 429: nền tảng vẫn sống, chỉ bảo chậm lại; không làm mở mạch
+                breaker.record_failure()
             error, delay = str(e), max(backoff(cfg, attempts), e.after or 0)
         except Exception as e:  # noqa: BLE001  (lỗi không lường trước: coi là tạm thời)
             breaker.record_failure()

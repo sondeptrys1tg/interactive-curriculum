@@ -15,9 +15,13 @@ from email.message import EmailMessage
 
 
 class RetryLater(Exception):
-    def __init__(self, message, after=None):
+    """Lỗi tạm thời, thử lại sau. throttled=True: nền tảng báo quá tải (429, giới hạn tốc độ). Nền tảng vẫn sống,
+    chỉ bảo gửi chậm lại, nên KHÔNG tính là một lần lỗi của circuit breaker; việc giữ tốc độ là của token bucket."""
+
+    def __init__(self, message, after=None, throttled=False):
         super().__init__(message)
         self.after = after
+        self.throttled = throttled
 
 
 class PermanentError(Exception):
@@ -50,7 +54,7 @@ def _classify_http(status, body, what):
             after = json.loads(body).get("parameters", {}).get("retry_after")
         except (ValueError, AttributeError):
             pass
-        raise RetryLater(f"{what} 429 quá tải", after=after)
+        raise RetryLater(f"{what} 429 quá tải", after=after, throttled=True)
     if status == 401:
         raise AuthError(f"{what} 401: token sai hoặc đã bị thu hồi")
     if status >= 500 or status in (408, 409):
@@ -95,7 +99,7 @@ def send_discord(cfg, acct, d):
             after = float(json.loads(body).get("retry_after"))
         except (ValueError, TypeError, AttributeError):
             after = None
-        raise RetryLater("Discord 429 quá tải", after=after)
+        raise RetryLater("Discord 429 quá tải", after=after, throttled=True)
     if status in (401, 403, 404):
         raise AuthError(f"Discord {status}: webhook sai hoặc đã bị xóa")
     _classify_http(status, body, "Discord")
@@ -162,8 +166,10 @@ def send_messenger(cfg, acct, d):
     code = err.get("code")
     if code in MESSENGER_AUTH_CODES:
         raise AuthError(f"Messenger {code}: {err.get('message', '')[:200]}")
-    if code in MESSENGER_RETRY_CODES or status >= 500:
-        raise RetryLater(f"Messenger {code or status}: quá tải hoặc lỗi máy chủ")
+    if code in MESSENGER_RETRY_CODES or status == 429:
+        raise RetryLater(f"Messenger {code or status}: quá tải", throttled=True)
+    if status >= 500:
+        raise RetryLater(f"Messenger {status}: lỗi máy chủ")
     raise PermanentError(f"Messenger {code or status}: {str(err.get('message', ''))[:200]}")
 
 

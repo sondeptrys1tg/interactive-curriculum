@@ -147,6 +147,7 @@ def test_throttled_does_not_touch_the_row():
     (RetryLater("SMTP 421"), ["failure"], "retry"),
     (OSError("refused"), ["failure"], "retry"),
     (PermanentError("bad address"), [], "dead"),                       # lỗi của người nhận, không phải của kênh
+    (RetryLater("Zalo 429 quá tải", throttled=True), [], "retry"),      # quá tải: kênh vẫn sống, không mở mạch
 ])
 def test_breaker_records_only_channel_failures(exc, recorded, outcome):
     g = FakeGuards()
