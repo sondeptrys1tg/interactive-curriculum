@@ -137,3 +137,13 @@ def test_enabled_targets_and_catalog_url():
     assert [t.name for t in targets.enabled(CFG, {**data, "links": {}})] == ["lms"]
     assert sync.payload_for(data)["catalog_url"] == "https://u.github.io/r/ds.json"
 
+
+
+def test_breaker_key_is_per_host():
+    """Breaker theo (đích, máy chủ): trang của web A sập không chặn việc kiểm tra trang của web B."""
+    pages = targets.Pages(timeout=1)
+    assert pages.endpoint({"catalog_url": "https://a.example.test/x/cs.json"}) == "a.example.test"
+    assert pages.endpoint({"catalog_url": "http://mock-lms:9100/site/ds.json"}) == "mock-lms:9100"
+    assert pages.endpoint({}) == ""
+    assert targets.Lms("http://mock-lms:9100", "", 1).endpoint({"catalog_url": "https://a.example.test/cs.json"}) \
+        == "mock-lms:9100"

@@ -11,6 +11,7 @@ Thêm đích mới (ví dụ Moodle thật): viết một lớp cùng ba thành 
 """
 import json
 import urllib.error
+import urllib.parse
 import urllib.request
 
 
@@ -56,6 +57,10 @@ class Lms:
     def __init__(self, url, token, timeout):
         self.url, self.token, self.timeout = url, token, timeout
 
+    def endpoint(self, payload):
+        """Máy chủ sẽ gọi: dùng làm khóa của circuit breaker (một LMS cho mọi ngành)."""
+        return urllib.parse.urlsplit(self.url).netloc
+
     def observe(self, program, payload):
         status, raw = _call("GET", f"{self.url}/api/programs/{program}", self.timeout, token=self.token)
         return _version(status, raw, "LMS")
@@ -74,6 +79,10 @@ class Pages:
 
     def __init__(self, timeout):
         self.timeout = timeout
+
+    def endpoint(self, payload):
+        """Mỗi sự kiện có link trang riêng: trang của web A sập không được chặn việc kiểm tra trang của web B."""
+        return urllib.parse.urlsplit(payload.get("catalog_url") or "").netloc
 
     def observe(self, program, payload):
         url = payload.get("catalog_url")

@@ -5,7 +5,7 @@ Chạy sau `docker compose -f compose.yaml -f compose.test.yaml up -d --build --
     python tests/sync_e2e.py --out sync.json
 
 Kịch bản "LMS sập lúc phát hành":
-  1. LMS sập. Phát hành ds-2026.31: dịch vụ vẫn nhận, thông báo vẫn gửi xong; LMS ở 'failing', thử lại nhiều lần.
+  1. LMS sập. Phát hành ds-2026.31: dịch vụ vẫn nhận, thông báo vẫn gửi xong; LMS ở 'failing', thử lại (breaker mở thì tạm thôi gọi).
      Trang Pages giả chưa có bản mới: đích pages ở 'waiting'.
   2. LMS sống lại: không ai làm gì, LMS tự lên 2026.31. Đo số giây từ lúc sống lại tới lúc khớp.
   3. Pages lên 2026.31: đích pages chuyển 'in_sync'.
@@ -105,10 +105,14 @@ def main():
     print("1. LMS sập, phát hành ds-2026.31")
     lms("/admin/outage", {"down": True})
     check(send("2026.31") == 0, "dịch vụ nhận sự kiện dù LMS đang sập")
-    secs, t = wait_for(lambda t: t.get("lms", {}).get("attempts", 0) >= 3 and "pages" in t, 30,
-                       "LMS bị thử lại ít nhất 3 lần")
-    check(t["lms"]["status"] == "failing" and "503" in (t["lms"]["last_error"] or ""),
-          f"LMS 'failing', lỗi ghi lại: {t['lms']['last_error']}")
+    # Có circuit breaker (app/breaker.py): sau vài lỗi liên tiếp với máy chủ LMS (mọi ngành cộng lại), worker thôi gọi
+    # một lúc và ghi "mạch ngắt" thay vì lỗi 503; lần gọi bị chặn không tính là một lần thử. Nên chỉ đòi ít nhất
+    # 2 lần thử thật, và lỗi ghi lại là 503 hoặc mạch ngắt.
+    secs, t = wait_for(lambda t: t.get("lms", {}).get("attempts", 0) >= 2 and "pages" in t
+                       and t.get("pages", {}).get("status") == "waiting", 30, "LMS bị thử lại, Pages đang chờ")
+    err = t["lms"]["last_error"] or ""
+    check(t["lms"]["status"] == "failing" and ("503" in err or "mạch ngắt" in err),
+          f"LMS 'failing', lỗi ghi lại: {err}")
     check(t["pages"]["status"] == "waiting", f"Pages chưa có bản mới: 'waiting' ({t['pages']['last_error']})")
     end = time.time() + 60
     while time.time() < end:

@@ -10,7 +10,7 @@ Khác với tin trong outbox (gửi một lần, quá số lần thử thì 'dea
          đích lỗi hoặc sập    → failing, thử lại theo backoff mũ, thưa nhất SYNC_BACKOFF_MAX_SECONDS; không bỏ cuộc
     Publish không chờ bước này và không rollback vì LMS sập: trang và thông báo vẫn đi, LMS tự bắt kịp khi sống lại.
 
-Circuit breaker cho từng đích: nếu có app/breaker.py (lớp CircuitBreaker, xem README) thì dùng,
+Circuit breaker cho từng (đích, máy chủ): nếu có app/breaker.py (lớp CircuitBreaker, xem README) thì dùng,
 không có thì dùng NoBreaker (luôn cho gọi). Breaker mở thì bỏ qua lần gọi, không tính là một lần lỗi.
 
 Chạy: python -m app.sync
@@ -73,7 +73,8 @@ def step(row, target, breaker, cfg):
     trả về (các cột cần cập nhật, next_in giây, danh sách (action, ok, detail) cho nhật ký)."""
     expected, program, payload = row["expected_version"], row["program"], row["payload"]
     if not breaker.allow():
-        return ({"last_error": f"mạch ngắt: tạm không gọi {row['target']}"}, cfg.sync_backoff_base, [])
+        return ({"last_error": f"mạch ngắt: tạm không gọi {row['target']} (lỗi liên tiếp, thử lại sau)"},
+                cfg.sync_backoff_base, [])
 
     def failed(e):
         breaker.record_failure()
@@ -165,7 +166,9 @@ def run_once(conn, cfg, breakers):
         if target is None:
             save(conn, row, {"last_error": "đích này chưa được cấu hình"}, cfg.sync_recheck)
             continue
-        breaker = breakers.setdefault(row["target"], make_breaker(cfg))
+        # Một breaker cho mỗi (đích, máy chủ): LMS chung một máy chủ cho mọi ngành; Pages theo link của từng sự kiện.
+        endpoint = getattr(target, "endpoint", lambda payload: "")(row["payload"] or {})
+        breaker = breakers.setdefault((row["target"], endpoint), make_breaker(cfg))
         upd, next_in, logs = step(row, target, breaker, cfg)
         if not save(conn, row, upd, next_in):
             continue   # vừa có phiên bản mới hơn: vòng sau xử lý
