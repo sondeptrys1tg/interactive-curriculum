@@ -48,6 +48,19 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - name: Danh sách người nhận thật (secret SUBSCRIBERS_YAML)
+        # Email thật không nằm trong Git (scripts/check_pii.py chặn). Có secret thì ghi đè file giả của repo,
+        # chỉ trong máy chạy này; không có thì dùng danh sách giả (example.com, không tới hộp thư thật).
+        env:
+          SUBSCRIBERS_YAML: ${{ secrets.SUBSCRIBERS_YAML }}
+        run: |
+          if [ -z "$SUBSCRIBERS_YAML" ]; then
+            echo "::notice::Chưa có secret SUBSCRIBERS_YAML: dùng danh sách người nhận giả trong repo."; exit 0
+          fi
+          printf '%s\n' "$SUBSCRIBERS_YAML" > subscribers.yaml
+          python -c "import sys, yaml; d = yaml.safe_load(open('subscribers.yaml', encoding='utf-8')); sys.exit(0 if isinstance(d, dict) and isinstance(d.get('students', []), list) else 1)" \
+            || { echo "::error::Secret SUBSCRIBERS_YAML không đúng dạng curriculum/subscribers.yaml"; exit 1; }
+          echo "SUBSCRIBERS_FILE=$PWD/subscribers.yaml" >> "$GITHUB_ENV"
       - name: Đọc tag
         id: tag
         run: |
@@ -339,6 +352,19 @@ jobs:
         with:
           name: curriculum-changes
           path: curriculum
+      - name: Danh sách người nhận thật (secret SUBSCRIBERS_YAML)
+        # Email thật không nằm trong Git (scripts/check_pii.py chặn). Có secret thì ghi đè file giả của repo,
+        # chỉ trong máy chạy này; không có thì dùng danh sách giả (example.com, không tới hộp thư thật).
+        env:
+          SUBSCRIBERS_YAML: ${{ secrets.SUBSCRIBERS_YAML }}
+        run: |
+          if [ -z "$SUBSCRIBERS_YAML" ]; then
+            echo "::notice::Chưa có secret SUBSCRIBERS_YAML: dùng danh sách người nhận giả trong repo."; exit 0
+          fi
+          printf '%s\n' "$SUBSCRIBERS_YAML" > subscribers.yaml
+          python -c "import sys, yaml; d = yaml.safe_load(open('subscribers.yaml', encoding='utf-8')); sys.exit(0 if isinstance(d, dict) and isinstance(d.get('students', []), list) else 1)" \
+            || { echo "::error::Secret SUBSCRIBERS_YAML không đúng dạng curriculum/subscribers.yaml"; exit 1; }
+          echo "SUBSCRIBERS_FILE=$PWD/subscribers.yaml" >> "$GITHUB_ENV"
       - name: Gửi thông báo
         # Có biến DELIVERY_URL: gửi qua Delivery Service (chạy lại cùng tag không gửi trùng), dịch vụ không nhận
         # thì gửi trực tiếp như trước. Chưa có DELIVERY_URL: gửi trực tiếp. Xem docs/adr/0010.

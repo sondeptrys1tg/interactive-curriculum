@@ -244,7 +244,7 @@ Ví dụ nội dung form nằm ở `examples/requests/`. CI chạy cả bốn v�
 | WordPress | `WP_URL`, `WP_USER`, `WP_APP_PASSWORD` (biến `WP_STATUS=draft` nếu muốn khoa duyệt trước) | Tạo tài khoản quyền Editor cho hệ thống, vào Users → Profile → Application Passwords. Website phải chạy https (hoặc khai báo môi trường `local` như bản demo). |
 | Zalo | `ZALO_ACCESS_TOKEN`, hoặc `ZALO_APP_ID` + `ZALO_APP_SECRET` + `ZALO_REFRESH_TOKEN` (kèm `GH_SECRETS_TOKEN` để lưu refresh token mới); biến `ZALO_USER_IDS` | Zalo Official Account + ứng dụng trên developers.zalo.me. Chỉ nhắn được cho người đã quan tâm OA và có tương tác gần đây; sinh viên nhận tin riêng khi có `zalo_id` trong `subscribers.yaml`. |
 
-- **Người nhận:** `subscribers.yaml` là dữ liệu giả lập (email `example.com`) cho tới khi app có kế hoạch học thật. Khi demo, đổi email thành của nhóm.
+- **Người nhận:** `subscribers.yaml` là dữ liệu giả lập (email `example.com`). **Không ghi email thật vào file này** (CI chặn bằng `scripts/check_pii.py`). Danh sách thật, cùng dạng file, để trong secret `SUBSCRIBERS_YAML`: workflow publish ghi đè file giả khi chạy (ADR 0020).
 - **Zalo:** code đã có nhưng mới thử với máy chủ giả lập, chưa thử với Official Account thật.
 
 ### Đề cương từng môn (tự sửa)

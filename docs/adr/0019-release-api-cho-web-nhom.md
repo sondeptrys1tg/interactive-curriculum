@@ -1,6 +1,6 @@
 # 0019. Release API cho web của nhóm: giao diện kéo thả thuộc web, phát hành thuộc DevOps
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Chấp nhận; mục 2 (token chung) chỉ còn cho môi trường thử, chạy thật thay bởi [0020](0020-khoa-rieng-cho-tung-ben-tich-hop.md)
 - Ngày: 2026-12-14
 - Người viết code: Claude (theo lựa chọn "Release API + hợp đồng" của SON)
 

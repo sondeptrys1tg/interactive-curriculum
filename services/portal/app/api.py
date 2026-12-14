@@ -4,9 +4,12 @@ Web lo giao diện và đăng nhập người dùng; API này lo phần sau khi 
 gợi ý, rủi ro, bao nhiêu người bị ảnh hưởng), gửi duyệt (mở PR, CI chạy), duyệt bốn mắt, trả lại và theo dõi trạng
 thái. Dữ liệu và luật vẫn một chỗ: cùng curriculum/tools, cùng bảng requests, cùng repo như trang kéo thả mẫu của cổng.
 
-Xác thực máy với máy: web gửi `Authorization: Bearer <RELEASE_API_TOKEN>` (bí mật chung, chỉ máy chủ web giữ, không bao
-giờ xuống trình duyệt) và `X-User-Email` của người đang thao tác (web đã đăng nhập họ). Quyền soạn/duyệt vẫn tính theo
-vai trò của email đó ở từng khoa trong cổng. Không đặt RELEASE_API_TOKEN thì cả /v1 tắt (503).
+Xác thực máy với máy (ADR 0020): mỗi bên tích hợp có khóa riêng `Authorization: Bearer icp_<id>.<bí mật>` (quản trị
+cấp ở trang Quản trị hoặc `python -m app.apikeys create`, chỉ máy chủ của bên đó giữ, không bao giờ xuống trình duyệt),
+kèm `X-User-Email` của người đang thao tác (bên đó đã đăng nhập họ). Quyền = vai trò của email ở từng khoa, GIAO với
+phạm vi khoa của khóa. Mỗi khóa có giới hạn lời gọi mỗi phút (429) và mọi thao tác ghi vào nhật ký kèm tên bên gọi.
+RELEASE_API_TOKEN (bí mật chung, không phạm vi) chỉ còn dùng khi thử (PORTAL_DEV_LOGIN=1). Không có khóa nào và không
+có token thử thì cả /v1 tắt (503).
 
 Hợp đồng: contracts/release-api.yaml. Đổi API = sửa hợp đồng trong cùng PR (test so khớp hai bên). Xem ADR 0019.
 """
@@ -24,8 +27,8 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import and_, select
 
+from . import apikeys, db
 from . import curriculum as cur
-from . import db
 from .repo import RepoError
 
 # Số yêu cầu vượt kiểu số nguyên của CSDL làm SQLite/Postgres báo lỗi 500 (Schemathesis tìm ra), nên chặn từ cửa.
@@ -118,19 +121,53 @@ def router(ctx):
 
     # ------------------------------------------------------------ xác thực
 
+    limiter = apikeys.RateLimiter()
+    # Token chung kiểu cũ: đủ quyền mọi khoa và không giới hạn, nên chỉ nhận khi thử (stack một lệnh, test, demo).
+    legacy = {"id": "legacy", "name": "RELEASE_API_TOKEN (chỉ dùng thử)", "faculties": None, "rate_per_min": None}
+    legacy_on = bool(cfg.release_api_token) and cfg.dev_login
+
+    def client_of(conn, token):
+        if token.startswith(apikeys.PREFIX):
+            return apikeys.authenticate(conn, token)
+        if legacy_on and hmac.compare_digest(token.encode(), cfg.release_api_token.encode()):
+            return legacy
+        return None
+
     def caller(authorization: str = Header(""), x_user_email: str = Header(""), conn=Depends(ctx.conn_dep)):
-        if not cfg.release_api_token:
-            raise HTTPException(503, "Release API chưa bật: quản trị đặt RELEASE_API_TOKEN cho cổng web.")
+        if not legacy_on and not apikeys.any_key(conn):
+            raise HTTPException(503, "Release API chưa bật: quản trị cấp khóa cho bên tích hợp ở trang Quản trị "
+                                     "(hoặc đặt RELEASE_API_TOKEN khi thử).")
         scheme, _, token = authorization.partition(" ")
-        if scheme.lower() != "bearer" or not hmac.compare_digest(token.strip().encode(), cfg.release_api_token.encode()):
-            raise HTTPException(401, "Sai hoặc thiếu token của web (Authorization: Bearer ...).")
+        client = client_of(conn, token.strip()) if scheme.lower() == "bearer" else None
+        if client is None:
+            hint = (" RELEASE_API_TOKEN chỉ dùng khi thử; chạy thật mỗi bên dùng khóa riêng icp_..."
+                    if cfg.release_api_token and not legacy_on else "")
+            raise HTTPException(401, "Sai, thiếu hoặc đã thu hồi khóa của bên tích hợp (Authorization: Bearer ...)." + hint)
+        if client["rate_per_min"]:
+            ok, wait = limiter.allow(client["id"], client["rate_per_min"])
+            if not ok:
+                raise HTTPException(429, f"Khóa {client['id']} đã gọi quá {client['rate_per_min']} lần trong một phút. "
+                                         f"Thử lại sau {wait} giây.", headers={"Retry-After": str(wait)})
         email = x_user_email.strip().lower()
         local, at, domain = email.partition("@")
         if not (local and at and "." in domain) or len(email) > 200 or any(ch.isspace() for ch in email):
             raise HTTPException(401, "Thiếu X-User-Email của người đang thao tác (web phải đăng nhập họ trước).")
         if cfg.email_domains and domain not in cfg.email_domains:
             raise HTTPException(403, "Email này không thuộc tên miền được phép.")
-        return ctx.access(conn, email)
+        me = ctx.access(conn, email)
+        scope = client["faculties"]
+        if scope is not None:
+            # Quyền = vai trò của người đó GIAO phạm vi khóa. Quản trị nền tảng gọi qua khóa của một bên
+            # cũng chỉ có quyền duyệt trong phạm vi đó, không thành quản trị toàn nền tảng.
+            roles = {f: r for f, r in me["roles"].items() if f in scope}
+            if me["admin"]:
+                roles = {f: "approver" for f in scope}
+            me = {**me, "admin": False, "roles": roles}
+        return {**me, "client": client["id"], "client_name": client["name"]}
+
+    def actor(me):
+        """Nhật ký ghi cả người lẫn bên gọi: biết thao tác đến từ web nào."""
+        return f"{me['email']} qua {me['client_name']}"
 
     def program_of(conn, me, slug):
         fac = ctx.owner(conn, slug)
@@ -264,7 +301,7 @@ def router(ctx):
             raise HTTPException(502, f"Không mở được yêu cầu duyệt trên kho dữ liệu: {e}") from e
         conn.execute(db.requests.update().where(db.requests.c.id == rid).values(
             status="submitted", ref=ref, url=url, updated_at=db.now()))
-        db.log(conn, me["email"], "submit", f"#{rid} gửi duyệt qua Release API: {title}", fac)
+        db.log(conn, actor(me), "submit", f"#{rid} gửi duyệt qua Release API: {title}", fac)
         response.headers["Location"] = f"/v1/requests/{rid}"
         return request_out(conn, {**req, "status": "submitted", "ref": ref, "url": url})
 
@@ -304,7 +341,7 @@ def router(ctx):
         conn.execute(db.requests.update().where(db.requests.c.id == rid).values(
             status="merged", reviewer=me["email"], updated_at=db.now()))
         tags = ", ".join(result.get("tags", []))
-        db.log(conn, me["email"], "approve", f"#{rid} duyệt và phát hành qua Release API" + (f" (tag {tags})" if tags else ""),
+        db.log(conn, actor(me), "approve", f"#{rid} duyệt và phát hành qua Release API" + (f" (tag {tags})" if tags else ""),
                req["faculty"])
         return request_out(conn, load_request(conn, me, rid), detail=True)
 
@@ -324,7 +361,7 @@ def router(ctx):
         values = {"status": "closed", "updated_at": db.now()} if withdraw else {
             "status": "rejected", "reviewer": me["email"], "review_note": note, "updated_at": db.now()}
         conn.execute(db.requests.update().where(db.requests.c.id == rid).values(**values))
-        db.log(conn, me["email"], "withdraw" if withdraw else "reject",
+        db.log(conn, actor(me), "withdraw" if withdraw else "reject",
                f"#{rid} " + ("rút lại qua Release API" if withdraw else f"trả lại qua Release API: {note}"), req["faculty"])
         return request_out(conn, load_request(conn, me, rid), detail=True)
 

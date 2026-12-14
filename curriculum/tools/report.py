@@ -15,6 +15,7 @@ Cách dùng (trong thư mục curriculum/):
 """
 import argparse
 import json
+import os
 import re
 import subprocess
 from html import escape
@@ -22,6 +23,7 @@ from pathlib import Path
 
 import diff as difftool
 import impact
+import yaml
 
 TAG_RE = re.compile(r"^([a-z]+)-(\d{4}\.\d+)$")
 RISK_CLASS = {"không đổi": "none", "thấp": "low", "trung bình": "mid", "cao": "high"}
@@ -48,10 +50,19 @@ def releases(data):
     return out
 
 
+def subscribers(tag):
+    """Danh sách người nhận để đếm sinh viên bị ảnh hưởng. Workflow publish đặt SUBSCRIBERS_FILE khi có secret
+    SUBSCRIBERS_YAML (email thật không nằm trong Git); không có thì đọc file giả trong repo tại tag."""
+    path = os.environ.get("SUBSCRIBERS_FILE")
+    if path and Path(path).is_file():
+        return yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    return impact.git_yaml(tag, Path("subscribers.yaml")) or {}
+
+
 def build(data, slug, tag, prev):
     new = impact.git_yaml(tag, data / "programs" / f"{slug}.yaml")
     cat_new = impact.git_yaml(tag, data / "catalog.yaml")
-    subs = impact.git_yaml(tag, Path("subscribers.yaml")) or {}
+    subs = subscribers(tag)
     commit = git("rev-list", "-n1", tag)
     meta = {"tag": tag, "previous_tag": prev, "name": new.get("name", new["program"]),
             "date": git("log", "-1", "--format=%cs", tag), "commit": commit}

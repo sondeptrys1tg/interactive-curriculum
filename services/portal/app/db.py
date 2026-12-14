@@ -81,6 +81,21 @@ requests = Table(
     UniqueConstraint("id"),
 )
 
+# Khóa của từng bên tích hợp Release API (app/apikeys.py, ADR 0020). Chỉ lưu sha256 của bí mật.
+api_clients = Table(
+    "api_clients", meta,
+    Column("id", String(16), primary_key=True),                # công khai, nằm trong khóa: icp_<id>.<bí mật>
+    Column("name", String(80), nullable=False),                # tên bên tích hợp, ví dụ web-nhom
+    Column("faculties", JSON, nullable=False, default=list),   # phạm vi: chỉ các khoa này
+    Column("secret_hash", String(64), nullable=False),
+    Column("rate_per_min", Integer, nullable=False, default=120),
+    Column("status", String(20), nullable=False, default="active"),   # active · revoked
+    Column("created_by", String(200)),
+    Column("created_at", DateTime(timezone=True), default=now),
+    Column("last_used_at", DateTime(timezone=True)),
+    Column("revoked_at", DateTime(timezone=True)),
+)
+
 audit = Table(
     "audit", meta,
     Column("id", Integer, primary_key=True, autoincrement=True),

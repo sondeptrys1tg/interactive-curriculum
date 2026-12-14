@@ -95,7 +95,7 @@ Branch ruleset `ci-ok` vẫn áp dụng: cổng web merge qua API, không vượ
 | `DELIVERY_PUBLIC_URL` | = `DELIVERY_URL` | Địa chỉ Delivery Service mà trình duyệt mở được. Có thì thanh bên có **Đăng ký nhận tin**: trang `/subscribe` của dịch vụ hiện ngay trong cổng web, kèm link và mã nhúng cho website khoa. Đặt riêng khi cổng web gọi dịch vụ bằng tên nội bộ (ví dụ `http://api:8080`) |
 | `MOCK_CHAT_URL` | (trống) | Chỉ cho stack thử: máy chủ chat giả `http://localhost:9000`. Có thì quản trị và người duyệt thấy **Tin đã gửi (kênh giả)** và **Thống kê kênh** (tự cập nhật 5 giây) thay vì mở `/admin/messages`, `/admin/stats` và đọc JSON. Để trống khi chạy thật |
 | `PORTAL_EMBED_ORIGINS` | (trống) | Các web được nhúng trang `/nhung/...` (lộ trình ngành chỉ đọc, hỏi đáp), cách nhau bằng dấu phẩy, ví dụ `https://scse.hcmiu.edu.vn,https://*.hcmiu.edu.vn`. Trống thì không web nào khác nhúng được. Mọi trang khác của cổng luôn cấm nhúng (chống clickjacking). Đoạn mã để dán: trang **Nhúng vào web khác** (ADR 0018) |
-| `RELEASE_API_TOKEN` | (trống = tắt `/v1`) | Bí mật chung giữa máy chủ web của nhóm và cổng web để gọi Release API (xem mục dưới). Tạo bằng `openssl rand -hex 32`, chỉ để ở máy chủ web, không đưa xuống trình duyệt |
+| `RELEASE_API_TOKEN` | (trống) | **Chỉ khi thử** (`PORTAL_DEV_LOGIN=1`): bí mật chung đủ quyền mọi khoa để gọi Release API. Chạy thật cổng không nhận token này; mỗi bên tích hợp dùng khóa riêng (mục dưới, ADR 0020) |
 | `AI_URL` | (trống) | Địa chỉ dịch vụ AI (`services/ai`). Có thì hiện nút "Xem thông báo mẫu sẽ gửi" ở mỗi yêu cầu và trang **Hỏi đáp**. Trống hoặc dịch vụ lỗi thì cổng web vẫn chạy, chỉ thiếu hai phần đó |
 
 Các địa chỉ dịch vụ (`DELIVERY_URL`, `AI_URL`, `MOCK_CHAT_URL`) gõ thiếu `http://` vẫn được, cổng web tự thêm. Địa chỉ
@@ -105,11 +105,24 @@ sai cổng, bị proxy chặn, vừa khởi động lại).
 
 ## Release API cho web của nhóm (`/v1`)
 
-Giao diện kéo thả là việc của web nhóm; cổng web lo phần phát hành phía sau (ADR 0019). Web gọi từ **máy chủ** của nó:
+Giao diện kéo thả là việc của web nhóm; cổng web lo phần phát hành phía sau (ADR 0019). Mỗi bên tích hợp (web nhóm,
+cổng thông tin trường, web của một khoa) có **khóa riêng** (ADR 0020): quản trị cấp ở trang **Quản trị nền tảng**, mục
+**Bên tích hợp Release API**, hoặc bằng lệnh:
+
+```bash
+python -m app.apikeys create --name web-nhom --faculty cse        # in khóa icp_<id>.<bí mật> MỘT lần
+python -m app.apikeys list                                         # không hiện bí mật
+python -m app.apikeys revoke <id>                                  # bị từ chối (401) ngay lời gọi sau
+# trong stack một lệnh: docker compose exec portal python -m app.apikeys ...
+```
+
+Khóa chỉ dùng được với các khoa ghi trên khóa: quyền = vai trò của `X-User-Email` ở từng khoa, giao với phạm vi khóa.
+Mỗi khóa có giới hạn lời gọi mỗi phút (mặc định 120; vượt thì 429 + `Retry-After`); nhật ký ghi "người qua bên nào".
+Xoay khóa: tạo khóa mới cho cùng bên, bên đó đổi sang, thu hồi khóa cũ. Bên đó gọi từ **máy chủ** của họ:
 
 ```bash
 curl -s http://localhost:8090/v1/changes/preview \
-  -H "Authorization: Bearer $RELEASE_API_TOKEN" -H "X-User-Email: thuky@hcmiu.edu.vn" \
+  -H "Authorization: Bearer $KHOA_CUA_BEN_DO" -H "X-User-Email: thuky@hcmiu.edu.vn" \
   -H "Content-Type: application/json" \
   -d '{"program":"cs","changes":[{"type":"move","course":"IT013IU","term":3,"swap":"IT089IU"}]}'
 ```
