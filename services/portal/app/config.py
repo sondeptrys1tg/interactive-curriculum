@@ -28,6 +28,13 @@ def _origins(name):
     return tuple(dict.fromkeys(out))
 
 
+def _repo_tools():
+    """curriculum/tools khi chạy từ repo. Trong image (/app/app/config.py) không có đủ 4 cấp thư mục cha nên không
+    được tính parents[3] sẵn (IndexError ngay khi tạo Config); image đặt CURRICULUM_TOOLS."""
+    parents = Path(__file__).resolve().parents
+    return str(parents[3] / "curriculum" / "tools") if len(parents) > 3 else "/app/curriculum/tools"
+
+
 @dataclass(frozen=True)
 class Config:
     database_url: str = field(default_factory=lambda: env("DATABASE_URL", "sqlite:///portal.db"))
@@ -49,7 +56,11 @@ class Config:
     github_token: str = field(default_factory=lambda: env("PORTAL_GITHUB_TOKEN"))
     github_api: str = field(default_factory=lambda: env("GITHUB_API", "https://api.github.com").rstrip("/"))
     required_check: str = field(default_factory=lambda: env("PORTAL_REQUIRED_CHECK", "ci-ok"))
-    tools_dir: Path = field(default_factory=lambda: Path(env("CURRICULUM_TOOLS", str(Path(__file__).resolve().parents[3] / "curriculum" / "tools"))))
+    tools_dir: Path = field(default_factory=lambda: Path(env("CURRICULUM_TOOLS") or _repo_tools()))
+
+    # Release API /v1 cho web của nhóm (giao diện kéo thả do web làm): bí mật chung giữa máy chủ web và cổng.
+    # Để trống = tắt /v1. Web gửi kèm X-User-Email của người đang thao tác; quyền tính theo vai trò ở khoa (ADR 0019).
+    release_api_token: str = field(default_factory=lambda: env("RELEASE_API_TOKEN"))
 
     # Dịch vụ AI (services/ai). Trống thì dùng câu thông báo mẫu không cần AI.
     ai_url: str = field(default_factory=lambda: normalize_url(env("AI_URL")))

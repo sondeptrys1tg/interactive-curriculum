@@ -104,6 +104,14 @@ Web gọi AI qua `POST ${AI_URL}/v1/plan/review`. Request và response được 
 
 Hợp đồng hiện vẫn là bản nháp, chỉ có `program` là `IT, CS, DS` và mã môn giả. Việc đầu tiên nên làm cùng AI là chốt lại theo 4 ngành `CS, CE, NE, DS` và mã môn thật.
 
+## Gửi thay đổi chương trình đi duyệt và phát hành (Release API)
+
+Màn kéo thả **chương trình đào tạo** (khoa đổi kỳ, đổi chỗ môn, sửa đề cương) là của web. Phần sau khi bấm (kiểm tra
+luật, đánh giá tác động, mở PR, CI, duyệt bốn mắt, phát hành, gửi thông báo) là của DevOps, gọi qua Release API của
+cổng web: hợp đồng `contracts/release-api.yaml`, hướng dẫn ở [services/portal/README.md](../../services/portal/README.md#release-api-cho-web-của-nhóm-v1).
+Gọi từ máy chủ web với `RELEASE_API_TOKEN` và email người đang đăng nhập. Chưa có cổng web chạy thì dùng mock:
+`npx @stoplight/prism-cli mock contracts/release-api.yaml -p 4011`.
+
 ## Việc cần làm (gợi ý thứ tự)
 
 1. Chọn stack, thay khung mẫu, giữ đủ 4 lệnh npm, cổng 3000 và `/health`.

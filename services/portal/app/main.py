@@ -9,6 +9,7 @@ import smtplib
 from datetime import timedelta
 from email.message import EmailMessage
 from pathlib import Path
+from types import SimpleNamespace
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -17,7 +18,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import and_, select
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import ai, db, httpclient, mockchat
+from . import ai, api, db, httpclient, mockchat
 from . import curriculum as cur
 from . import delivery as dlv
 from .config import Config
@@ -146,6 +147,8 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException):
+        if request.url.path.startswith("/v1/"):    # Release API cho web nhóm: luôn JSON, không chuyển hướng
+            return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=exc.headers)
         if exc.status_code == 401:
             return go(f"/dang-nhap?next={request.url.path}")
         if request.url.path.startswith("/api/"):
@@ -742,6 +745,12 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
         with engine.connect() as conn:
             conn.execute(select(1))
         return {"status": "ok", "repo": repo.mode, "data": repo.data.exists()}
+
+    # ------------------------------------------------------------ Release API cho web của nhóm (ADR 0019)
+
+    app.include_router(api.router(SimpleNamespace(
+        cfg=cfg, repo=repo, conn_dep=conn_dep, access=access, owner=owner, can_approve=can_approve,
+        title_of=title_of, body_of=body_of)))
 
     @app.get("/api/yeu-cau/{rid}/xem-truoc")
     def api_preview(rid: int, me=Depends(me_dep), conn=Depends(conn_dep)):

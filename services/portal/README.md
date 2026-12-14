@@ -95,12 +95,38 @@ Branch ruleset `ci-ok` vẫn áp dụng: cổng web merge qua API, không vượ
 | `DELIVERY_PUBLIC_URL` | = `DELIVERY_URL` | Địa chỉ Delivery Service mà trình duyệt mở được. Có thì thanh bên có **Đăng ký nhận tin**: trang `/subscribe` của dịch vụ hiện ngay trong cổng web, kèm link và mã nhúng cho website khoa. Đặt riêng khi cổng web gọi dịch vụ bằng tên nội bộ (ví dụ `http://api:8080`) |
 | `MOCK_CHAT_URL` | (trống) | Chỉ cho stack thử: máy chủ chat giả `http://localhost:9000`. Có thì quản trị và người duyệt thấy **Tin đã gửi (kênh giả)** và **Thống kê kênh** (tự cập nhật 5 giây) thay vì mở `/admin/messages`, `/admin/stats` và đọc JSON. Để trống khi chạy thật |
 | `PORTAL_EMBED_ORIGINS` | (trống) | Các web được nhúng trang `/nhung/...` (lộ trình ngành chỉ đọc, hỏi đáp), cách nhau bằng dấu phẩy, ví dụ `https://scse.hcmiu.edu.vn,https://*.hcmiu.edu.vn`. Trống thì không web nào khác nhúng được. Mọi trang khác của cổng luôn cấm nhúng (chống clickjacking). Đoạn mã để dán: trang **Nhúng vào web khác** (ADR 0018) |
+| `RELEASE_API_TOKEN` | (trống = tắt `/v1`) | Bí mật chung giữa máy chủ web của nhóm và cổng web để gọi Release API (xem mục dưới). Tạo bằng `openssl rand -hex 32`, chỉ để ở máy chủ web, không đưa xuống trình duyệt |
 | `AI_URL` | (trống) | Địa chỉ dịch vụ AI (`services/ai`). Có thì hiện nút "Xem thông báo mẫu sẽ gửi" ở mỗi yêu cầu và trang **Hỏi đáp**. Trống hoặc dịch vụ lỗi thì cổng web vẫn chạy, chỉ thiếu hai phần đó |
 
 Các địa chỉ dịch vụ (`DELIVERY_URL`, `AI_URL`, `MOCK_CHAT_URL`) gõ thiếu `http://` vẫn được, cổng web tự thêm. Địa chỉ
 `localhost`/`127.0.0.1` không đi qua `HTTP_PROXY` của máy. Trang **Quản trị nền tảng** có mục **Kết nối dịch vụ** cho
 biết từng dịch vụ có trả lời ở địa chỉ đã đặt không; khi gọi lỗi, câu báo ghi rõ địa chỉ và lý do (dịch vụ chưa chạy,
 sai cổng, bị proxy chặn, vừa khởi động lại).
+
+## Release API cho web của nhóm (`/v1`)
+
+Giao diện kéo thả là việc của web nhóm; cổng web lo phần phát hành phía sau (ADR 0019). Web gọi từ **máy chủ** của nó:
+
+```bash
+curl -s http://localhost:8090/v1/changes/preview \
+  -H "Authorization: Bearer $RELEASE_API_TOKEN" -H "X-User-Email: thuky@hcmiu.edu.vn" \
+  -H "Content-Type: application/json" \
+  -d '{"program":"cs","changes":[{"type":"move","course":"IT013IU","term":3,"swap":"IT089IU"}]}'
+```
+
+| Việc trên web | Gọi |
+|---|---|
+| Vẽ bảng các kỳ | `GET /v1/programs`, `GET /v1/programs/{program}` |
+| Mỗi lần thả một môn | `POST /v1/changes/preview` → `ok`, lỗi kèm gợi ý, rủi ro, số người bị ảnh hưởng, bảng sau khi đổi |
+| Bấm "Gửi duyệt" | `POST /v1/requests` → 201 (mở PR, CI chạy); 422 kèm kết quả xem trước nếu còn lỗi |
+| Theo dõi | `GET /v1/requests`, `GET /v1/requests/{id}` (CI xanh chưa, lịch sử) |
+| Người duyệt bấm | `POST /v1/requests/{id}/approve` (bốn mắt), `POST /v1/requests/{id}/reject` |
+
+Hợp đồng: [contracts/release-api.yaml](../../contracts/release-api.yaml), xem dạng trang ở `http://localhost:8090/v1/docs`.
+Dev chưa có cổng web chạy thì dựng API giả từ hợp đồng:
+`npx @stoplight/prism-cli mock contracts/release-api.yaml -p 4011`.
+Đổi API = sửa hợp đồng trong cùng PR; `tests/test_release_contract.py` (có Schemathesis) đỏ nếu hai bên lệch.
+Trang kéo thả của cổng web vẫn còn, gắn nhãn **giao diện mẫu**, để demo khi web nhóm chưa xong.
 
 ## Giới hạn hiện tại
 

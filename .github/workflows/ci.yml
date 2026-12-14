@@ -71,6 +71,7 @@ jobs:
             portal:
               - *shared
               - services/portal/**
+              - contracts/release-api.yaml
               - curriculum/tools/apply_request.py
               - curriculum/tools/validate.py
               - curriculum/tools/impact.py

@@ -8,6 +8,8 @@ COPY services/portal/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY curriculum/tools ./curriculum/tools
 COPY curriculum/schema ./curriculum/schema
+# Hợp đồng Release API: phục vụ ở /v1/docs cho Dev đọc (ADR 0019)
+COPY contracts/release-api.yaml ./contracts/release-api.yaml
 COPY services/portal/app ./app
 RUN useradd --create-home appuser && mkdir -p /data && chown appuser /data
 USER appuser

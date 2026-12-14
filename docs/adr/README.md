@@ -22,6 +22,7 @@ Mỗi file ghi một quyết định lớn: bối cảnh lúc quyết, lựa ch�
 | [0016](0016-phan-phoi-theo-dang-ky-va-tai-khoan-kenh-cua-khoa.md) | Phân phối theo đăng ký: chủ đề, xác nhận hai bước, bản tin tuần, tài khoản kênh của từng khoa | Chấp nhận |
 | [0017](0017-chiu-tai-uu-tien-token-bucket-circuit-breaker.md) | Chịu tải: ưu tiên tin, token bucket theo tài khoản, circuit breaker theo khoa và kênh | Chấp nhận |
 | [0018](0018-nhung-cong-web-vao-web-truong.md) | Nhúng cổng web vào web trường: trang công khai chỉ đọc, danh sách web được phép, công cụ soạn không nhúng | Chấp nhận |
+| [0019](0019-release-api-cho-web-nhom.md) | Release API cho web nhóm: giao diện kéo thả thuộc web, phát hành thuộc DevOps | Chấp nhận |
 
 Mẫu cho ADR mới:
 
