@@ -106,3 +106,31 @@ def test_admin_page_shows_service_status(env):  # noqa: F811
     assert "không mở được kết nối tới http://localhost:8080" in page
     assert "http://localhost:8000 trả lời bình thường" in page
     assert "chưa cấu hình" in page                # MOCK_CHAT_URL không đặt
+
+
+def test_missing_admin_token_named_not_header_error():
+    cfg = Config(delivery_url="http://localhost:8080", delivery_admin_token="")
+    http = dlv.client(cfg)
+    assert "authorization" not in http.headers   # không gửi "Bearer " rỗng (httpx từ chối: LocalProtocolError)
+    with pytest.raises(dlv.DeliveryError) as e:
+        dlv.channels(http, "cse")                  # báo ngay, không gọi mạng
+    assert "Chưa đặt DELIVERY_ADMIN_TOKEN" in str(e.value)
+    ok = dlv.client(Config(delivery_url="http://localhost:8080", delivery_admin_token="test-admin"))
+    assert ok.headers["authorization"] == "Bearer test-admin" and dlv.problem(ok) is None
+
+
+def test_wrong_admin_token_explained():
+    http = httpx.Client(base_url="http://localhost:8080", headers={"Authorization": "Bearer sai"},
+                        transport=httpx.MockTransport(lambda r: httpx.Response(401, json={"detail": "Sai hoặc thiếu token quản trị"})))
+    with pytest.raises(dlv.DeliveryError) as e:
+        dlv.channels(http, "cse")
+    assert "phải trùng ADMIN_TOKEN" in str(e.value)
+
+
+def test_admin_page_flags_missing_token(env):  # noqa: F811
+    app, _ = env
+    http = dlv.client(Config(delivery_url="http://localhost:8080", delivery_admin_token=""))
+    http._transport = httpx.MockTransport(lambda r: httpx.Response(200, json={"status": "ok"}))
+    app = create_app(app.state.cfg, app.state.repo, delivery_http=http)
+    page = login(app, ADMIN).get("/admin").text
+    assert "Chưa đặt DELIVERY_ADMIN_TOKEN" in page
