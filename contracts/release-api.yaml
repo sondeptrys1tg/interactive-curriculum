@@ -1,0 +1,531 @@
+# Hợp đồng Release API giữa web của nhóm (giao diện kéo thả, Dev) và phần phát hành (cổng web services/portal, DevOps).
+# Web lo giao diện và đăng nhập; API lo xem trước, gửi duyệt (mở PR, CI), duyệt bốn mắt, trả lại, trạng thái.
+# Đổi file này = mở Pull Request; test services/portal/tests/test_release_contract.py so khớp hợp đồng với code
+# và bắn dữ liệu ngẫu nhiên (Schemathesis) vào từng endpoint. Xem docs/adr/0019-release-api-cho-web-nhom.md.
+#
+# Dev chưa có cổng web chạy? Dựng mock từ chính file này:
+#   npx @stoplight/prism-cli mock contracts/release-api.yaml -p 4011
+openapi: 3.1.0
+info:
+  title: Interactive Curriculum Release API
+  version: 0.1.0
+  description: >
+    Mọi lời gọi từ MÁY CHỦ web (không gọi thẳng từ trình duyệt): gửi `Authorization: Bearer <RELEASE_API_TOKEN>`
+    và `X-User-Email` của người đang thao tác. Quyền soạn/duyệt tính theo vai trò của email đó ở từng khoa trên cổng.
+    Lỗi luôn có dạng {"detail": ...}; thông điệp tiếng Việt, hiện thẳng cho người dùng được.
+servers:
+  - url: http://localhost:8090
+    description: Cổng web chạy trên máy
+security:
+  - webToken: []
+    userEmail: []
+paths:
+  /v1/programs:
+    get:
+      operationId: listPrograms
+      summary: Các ngành người này được soạn hoặc duyệt
+      responses:
+        "200":
+          description: Danh sách ngành
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProgramList" }
+              example:
+                items:
+                  - { program: cs, name: Computer Science, version: "2026.8", faculty: cntt, role: editor, can_approve: false }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "503": { $ref: "#/components/responses/Disabled" }
+  /v1/programs/{program}:
+    get:
+      operationId: getProgram
+      summary: Bảng các kỳ của bản đang chạy (nhánh main) để web vẽ giao diện kéo thả
+      parameters:
+        - { $ref: "#/components/parameters/Program" }
+      responses:
+        "200":
+          description: Ngành và bảng các kỳ
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Program" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Disabled" }
+  /v1/changes/preview:
+    post:
+      operationId: previewChanges
+      summary: Áp thử thay đổi, trả lỗi kèm gợi ý, rủi ro và số người bị ảnh hưởng (không lưu gì)
+      description: >
+        Gọi mỗi lần người dùng thả một môn. Luôn 200 khi yêu cầu đúng dạng; xem `ok` để biết gửi duyệt được chưa.
+        `applied: false` nghĩa là thay đổi không áp được (môn không có, kỳ không tồn tại...), lý do ở `error`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangeSet" }
+            example:
+              program: cs
+              changes:
+                - { type: move, course: IT013IU, term: 3, swap: IT089IU }
+      responses:
+        "200":
+          description: Kết quả xem trước
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Preview" }
+              example:
+                program: cs
+                ok: true
+                applied: true
+                error: ""
+                lines: ["CS: chuyển IT013IU Algorithms and Data Structures từ kỳ 4 sang kỳ 3. IT089IU Computer Architecture chuyển ngược lại sang kỳ 4."]
+                errors: []
+                warnings: []
+                risk: trung bình
+                reasons: [1 môn khác phụ thuộc vào môn bị đổi, 1 sinh viên bị ảnh hưởng gián tiếp]
+                affected: { students_direct: 1, students_indirect: 1, teachers: 2, courses: [IT013IU, IT089IU], downstream_courses: [IT017IU] }
+                board:
+                  program: CS
+                  name: Computer Science
+                  version: "2026.8"
+                  rules: { min_credits_per_term: 14, max_credits_per_term: 24, max_credits_summer: 12 }
+                  terms:
+                    - term: 3
+                      label: Year 2. Sem 1
+                      summer: false
+                      credits: 18
+                      cards:
+                        - { code: IT013IU, name: Algorithms and Data Structures, credits: 4, counts: true, changed: true }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "400": { $ref: "#/components/responses/BadJson" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Disabled" }
+  /v1/requests:
+    get:
+      operationId: listRequests
+      summary: Yêu cầu của các khoa người này thuộc về, mới nhất trước
+      parameters:
+        - { name: program, in: query, required: false, schema: { type: string, maxLength: 20 } }
+        - { name: status, in: query, required: false, schema: { $ref: "#/components/schemas/Status" } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        "200":
+          description: Danh sách yêu cầu
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RequestList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Disabled" }
+    post:
+      operationId: submitRequest
+      summary: Gửi duyệt một bộ thay đổi (mở PR, CI chạy). Gửi lại đúng bộ đang chờ duyệt trả về yêu cầu cũ.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewRequest" }
+            example:
+              program: cs
+              changes:
+                - { type: move, course: IT013IU, term: 3, swap: IT089IU }
+              release: { version: "2026.99" }
+              reason: Cân bằng tải kỳ 3
+      responses:
+        "201":
+          description: Đã gửi duyệt
+          headers:
+            Location: { schema: { type: string }, description: "/v1/requests/{id}" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Request" }
+        "200":
+          description: Bộ thay đổi này đã đang chờ duyệt; trả về yêu cầu cũ, không mở PR thứ hai
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Request" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "400": { $ref: "#/components/responses/BadJson" }
+        "422":
+          description: Sai dạng, hoặc thay đổi còn lỗi (kèm kết quả xem trước để web hiện lỗi)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "502":
+          description: Không mở được PR trên kho dữ liệu (GitHub lỗi, token hết hạn...)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503": { $ref: "#/components/responses/Disabled" }
+  /v1/requests/{id}:
+    get:
+      operationId: getRequest
+      summary: Trạng thái một yêu cầu, kết quả kiểm tra tự động (CI) và lịch sử
+      parameters:
+        - { $ref: "#/components/parameters/RequestId" }
+      responses:
+        "200":
+          description: Yêu cầu
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Request" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Disabled" }
+  /v1/requests/{id}/approve:
+    post:
+      operationId: approveRequest
+      summary: Người duyệt của khoa duyệt và phát hành (merge; tag và publish chạy như cũ)
+      description: Người soạn không tự duyệt được (bốn mắt). Chỉ duyệt được khi kiểm tra tự động đã xanh.
+      parameters:
+        - { $ref: "#/components/parameters/RequestId" }
+      responses:
+        "200":
+          description: Đã duyệt; status = merged
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Request" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Disabled" }
+  /v1/requests/{id}/reject:
+    post:
+      operationId: rejectRequest
+      summary: Người duyệt trả lại (status = rejected) hoặc người soạn rút lại (status = closed); PR được đóng
+      parameters:
+        - { $ref: "#/components/parameters/RequestId" }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RejectBody" }
+            example: { note: IT013IU cần giữ ở kỳ 4 theo quyết định của bộ môn. }
+      responses:
+        "200":
+          description: Đã trả lại hoặc rút lại
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Request" }
+        "400": { $ref: "#/components/responses/BadJson" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/Disabled" }
+
+components:
+  securitySchemes:
+    webToken:
+      type: http
+      scheme: bearer
+      description: RELEASE_API_TOKEN, bí mật chung giữa máy chủ web và cổng. Không bao giờ đưa xuống trình duyệt.
+    userEmail:
+      type: apiKey
+      in: header
+      name: X-User-Email
+      description: Email người đang thao tác, web đã đăng nhập họ. Quyền tính theo vai trò ở khoa.
+  parameters:
+    Program:
+      name: program
+      in: path
+      required: true
+      schema: { type: string, maxLength: 20 }
+      example: cs
+    RequestId:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1, maximum: 2147483647 }
+      example: 1
+  responses:
+    Unauthorized:
+      description: Thiếu hoặc sai token của web, hoặc thiếu X-User-Email
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Forbidden:
+      description: Người này không có quyền với ngành/khoa, hoặc tự duyệt yêu cầu của mình
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    NotFound:
+      description: Không có ngành/yêu cầu, hoặc người này không thuộc khoa của nó
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Conflict:
+      description: Yêu cầu không ở trạng thái chờ duyệt, hoặc kiểm tra tự động chưa xanh
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    BadJson:
+      description: Body không phải JSON đọc được
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Invalid:
+      description: Dữ liệu gửi lên sai dạng
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Disabled:
+      description: Release API chưa bật (cổng chưa đặt RELEASE_API_TOKEN)
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  schemas:
+    Error:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          description: Thông điệp tiếng Việt, hoặc danh sách lỗi dạng của FastAPI khi sai kiểu dữ liệu
+          oneOf:
+            - type: string
+            - type: array
+              items: { type: object }
+        preview: { $ref: "#/components/schemas/Preview" }
+
+    Status:
+      type: string
+      description: draft = đang soạn trên cổng; submitted = chờ duyệt; merged = đã phát hành; rejected = bị trả lại; closed = đã hủy/rút lại
+      enum: [draft, submitted, merged, rejected, closed]
+
+    CourseCode:
+      type: string
+      pattern: "^[A-Za-z]{2,4}[0-9]{3,4}[A-Za-z]{0,3}$"
+      example: IT013IU
+
+    Move:
+      type: object
+      additionalProperties: false
+      required: [type, course, term]
+      properties:
+        type: { const: move }
+        course: { $ref: "#/components/schemas/CourseCode" }
+        term: { type: integer, minimum: 1, maximum: 20, description: Kỳ mới }
+        swap:
+          description: Đổi chỗ với môn này (môn kia chuyển về kỳ cũ của course)
+          oneOf:
+            - { $ref: "#/components/schemas/CourseCode" }
+            - { type: "null" }
+    Edit:
+      type: object
+      additionalProperties: false
+      required: [type, course, field, value]
+      properties:
+        type: { const: edit }
+        course: { $ref: "#/components/schemas/CourseCode" }
+        field:
+          type: string
+          enum: [description, objectives, outcomes, topics, assessment, reading]
+          description: outcomes, topics, reading là danh sách; còn lại là một đoạn chữ
+        value:
+          oneOf:
+            - { type: string, minLength: 1, maxLength: 5000 }
+            - type: array
+              minItems: 1
+              maxItems: 50
+              items: { type: string, minLength: 1, maxLength: 1000 }
+        official: { type: boolean, default: false, description: Nội dung đã là bản chính thức của khoa }
+    Change:
+      oneOf:
+        - { $ref: "#/components/schemas/Move" }
+        - { $ref: "#/components/schemas/Edit" }
+      discriminator:
+        propertyName: type
+        mapping:
+          move: "#/components/schemas/Move"
+          edit: "#/components/schemas/Edit"
+    Release:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: { type: string, pattern: "^[0-9]{4}\\.[0-9]{1,3}$", example: "2026.9" }
+    ChangeSet:
+      type: object
+      additionalProperties: false
+      required: [program]
+      properties:
+        program: { type: string, pattern: "^[a-z][a-z0-9-]{0,19}$", example: cs }
+        changes:
+          type: array
+          maxItems: 50
+          items: { $ref: "#/components/schemas/Change" }
+        release:
+          description: Có = phát hành phiên bản mới ngay khi được duyệt (tag + trang web + thông báo)
+          oneOf:
+            - { $ref: "#/components/schemas/Release" }
+            - { type: "null" }
+    NewRequest:
+      type: object
+      additionalProperties: false
+      required: [program]
+      properties:
+        program: { type: string, pattern: "^[a-z][a-z0-9-]{0,19}$", example: cs }
+        changes:
+          type: array
+          maxItems: 50
+          items: { $ref: "#/components/schemas/Change" }
+        release:
+          oneOf:
+            - { $ref: "#/components/schemas/Release" }
+            - { type: "null" }
+        reason: { type: string, maxLength: 1000, description: Lý do thay đổi, hiện cho người duyệt và trong PR }
+    RejectBody:
+      type: object
+      additionalProperties: false
+      properties:
+        note: { type: string, maxLength: 1000 }
+
+    ProgramSummary:
+      type: object
+      required: [program, name, version, faculty, role, can_approve]
+      properties:
+        program: { type: string }
+        name: { type: string }
+        version: { type: string }
+        faculty: { type: string }
+        role: { type: string, enum: [editor, approver, admin] }
+        can_approve: { type: boolean }
+    ProgramList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ProgramSummary" } }
+    Card:
+      type: object
+      description: Một môn (có code) hoặc một ô tự chọn (slot = true)
+      required: [name, credits]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        credits: { type: integer }
+        counts: { type: boolean, description: Có tính vào tổng tín chỉ không (giáo dục thể chất thì không) }
+        changed: { type: boolean, description: Môn bị thay đổi hoặc bị kéo theo trong lần xem trước này }
+        slot: { type: boolean }
+    Term:
+      type: object
+      required: [term, label, summer, credits, cards]
+      properties:
+        term: { type: integer }
+        label: { type: string }
+        summer: { type: boolean }
+        credits: { type: integer }
+        cards: { type: array, items: { $ref: "#/components/schemas/Card" } }
+    Board:
+      type: object
+      required: [program, name, version, rules, terms]
+      properties:
+        program: { type: string }
+        name: { type: string }
+        version: { type: string }
+        rules: { type: object, description: Ngưỡng tín chỉ của ngành (min_credits_per_term, max_credits_per_term, max_credits_summer...) }
+        terms: { type: array, items: { $ref: "#/components/schemas/Term" } }
+    Program:
+      type: object
+      required: [program, faculty, next_version, pending_requests, board]
+      properties:
+        program: { type: string }
+        faculty: { type: string }
+        next_version: { type: string, description: Số phiên bản gợi ý cho lần phát hành tới }
+        pending_requests: { type: array, items: { type: integer }, description: Các yêu cầu đang chờ duyệt của ngành }
+        board: { $ref: "#/components/schemas/Board" }
+
+    Issue:
+      type: object
+      required: [level, rule, message, hint]
+      properties:
+        level: { type: string, enum: [error, warning] }
+        rule: { type: string, description: Mã luật của validate.py, ví dụ term-credits, prerequisite-order }
+        message: { type: string }
+        hint: { type: string, description: Gợi ý sửa cho người không biết code (có thể rỗng) }
+    Affected:
+      type: object
+      description: Chỉ có số người, không có mã sinh viên
+      required: [students_direct, students_indirect, teachers, courses, downstream_courses]
+      properties:
+        students_direct: { type: integer }
+        students_indirect: { type: integer }
+        teachers: { type: integer }
+        courses: { type: array, items: { type: string } }
+        downstream_courses: { type: array, items: { type: string }, description: Môn bị kéo theo qua quan hệ tiên quyết }
+    Preview:
+      type: object
+      required: [program, ok, applied, error, lines, errors, warnings, risk, reasons, affected, board]
+      properties:
+        program: { type: string }
+        ok: { type: boolean, description: true = gửi duyệt được (áp được, không có lỗi mới, có ít nhất một thay đổi) }
+        applied: { type: boolean }
+        error: { type: string, description: Lý do không áp được khi applied = false }
+        lines: { type: array, items: { type: string }, description: Mô tả từng thay đổi bằng tiếng Việt }
+        errors: { type: array, items: { $ref: "#/components/schemas/Issue" } }
+        warnings: { type: array, items: { $ref: "#/components/schemas/Issue" } }
+        risk: { type: ["string", "null"], enum: [không đổi, thấp, trung bình, cao, null] }
+        reasons: { type: array, items: { type: string } }
+        affected:
+          oneOf:
+            - { $ref: "#/components/schemas/Affected" }
+            - { type: "null" }
+        board:
+          description: Bảng các kỳ sau khi áp thử (null khi không áp được)
+          oneOf:
+            - { $ref: "#/components/schemas/Board" }
+            - { type: "null" }
+
+    PullRequest:
+      type: object
+      required: [ref, url]
+      properties:
+        ref: { type: string, description: Số PR (GitHub) hoặc tên nhánh (chế độ local) }
+        url: { type: ["string", "null"] }
+    Checks:
+      type: object
+      required: [ci, error]
+      properties:
+        ci: { type: string, enum: [pending, success, failure, unknown] }
+        error: { type: string }
+    HistoryItem:
+      type: object
+      required: [at, actor, action, detail]
+      properties:
+        at: { type: ["string", "null"] }
+        actor: { type: string }
+        action: { type: string }
+        detail: { type: string }
+    Request:
+      type: object
+      required: [id, program, faculty, status, author, reason, changes, release, release_tag, pr, reviewer, review_note,
+                 created_at, updated_at]
+      properties:
+        id: { type: integer }
+        program: { type: string }
+        faculty: { type: string }
+        status: { $ref: "#/components/schemas/Status" }
+        author: { type: string }
+        reason: { type: string }
+        changes: { type: array, items: { $ref: "#/components/schemas/Change" } }
+        release:
+          oneOf:
+            - { $ref: "#/components/schemas/Release" }
+            - { type: "null" }
+        release_tag: { type: ["string", "null"], description: "Tag phát hành (ví dụ cs-2026.9) khi status = merged và có release" }
+        pr:
+          oneOf:
+            - { $ref: "#/components/schemas/PullRequest" }
+            - { type: "null" }
+        reviewer: { type: ["string", "null"] }
+        review_note: { type: string }
+        created_at: { type: ["string", "null"] }
+        updated_at: { type: ["string", "null"] }
+        checks:
+          description: Chỉ có ở GET /v1/requests/{id} và sau approve/reject; null khi không chờ duyệt
+          oneOf:
+            - { $ref: "#/components/schemas/Checks" }
+            - { type: "null" }
+        history: { type: array, items: { $ref: "#/components/schemas/HistoryItem" } }
+    RequestList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Request" } }

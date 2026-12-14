@@ -94,7 +94,34 @@ Mỗi phần chỉ cần giữ đúng **"hợp đồng CI"** của mình. Bên t
 
 Đổi công cụ (pnpm, Next.js, Poetry, ...) thì báo DevOps để sửa `.github/workflows/ci.yml`.
 
+## Chạy cả hệ thống bằng một lệnh
+
+Cần Docker (Docker Desktop trên Windows). Từ thư mục gốc repo:
+
+```bash
+docker compose up -d --build --wait
+python scripts/check_stack.py          # 13 mục kiểm tra; thêm --full để gửi duyệt và phát hành thử qua Release API
+```
+
+| Mở | Là gì |
+|---|---|
+| http://localhost:8090 | Cổng web. Đăng nhập `admin@hcmiu.edu.vn` (quản trị), `thuky@hcmiu.edu.vn` (soạn), `truongbm@hcmiu.edu.vn` (duyệt); link đăng nhập hiện ngay trên trang |
+| http://localhost:8090/v1/docs | Release API cho web nhóm (token thử `dev-release-token`) |
+| http://localhost:8080/subscribe | Tự đăng ký nhận tin |
+| http://localhost:8025 | Hộp thư giả: mọi email hệ thống gửi |
+| http://localhost:9000/admin/messages | Tin chat giả (Telegram, Teams, Discord, Zalo, Messenger) |
+
+17 container: cổng web, Delivery Service (API, relay, 6 worker kênh, bản tin tuần, đồng bộ), Postgres, Redis, AI,
+Mailpit, chat giả, LMS giả. Không gửi gì ra ngoài và không đụng GitHub: "PR" là nhánh trong một repo dữ liệu riêng tạo
+từ `curriculum/data` lúc chạy lần đầu. Dừng: `docker compose down`; xóa sạch để thử lại từ đầu: `docker compose down -v`.
+Đang chạy stack cũ trong `services/delivery` thì tắt trước (trùng cổng): `docker compose -p delivery down`. Lỡ chạy
+khi còn trùng cổng thì sau khi tắt stack cũ chạy `docker compose down` rồi `up` lại (container lỗi mạng lần trước
+không tự nối lại).
+
 ## Hợp đồng API
+
+`contracts/release-api.yaml` là điểm ghép giữa web và phần phát hành: web làm giao diện kéo thả, gọi Release API của
+cổng web để xem trước, gửi duyệt, duyệt và theo dõi (ADR 0019, hướng dẫn ở `services/portal/README.md`).
 
 `contracts/ai-api.yaml` (OpenAPI 3.1) là **điểm ghép duy nhất** giữa web và AI.
 

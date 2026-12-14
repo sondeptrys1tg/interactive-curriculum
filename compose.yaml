@@ -1,0 +1,80 @@
+# Cả hệ thống trong MỘT lệnh, chạy từ thư mục gốc repo (Windows PowerShell, macOS, Linux đều như nhau):
+#
+#   docker compose up -d --build --wait
+#
+# Rồi mở:
+#   http://localhost:8090   cổng web (đăng nhập: admin@hcmiu.edu.vn, thuky@hcmiu.edu.vn soạn, truongbm@hcmiu.edu.vn
+#                           duyệt; link đăng nhập hiện ngay trên trang), Release API ở /v1/docs
+#   http://localhost:8080/subscribe   tự đăng ký nhận tin (Delivery Service)
+#   http://localhost:8025   hộp thư giả (Mailpit): mọi email hệ thống gửi rơi vào đây
+#   http://localhost:9000/admin/messages   tin Telegram/Teams/Discord/Zalo/Messenger giả
+#   http://localhost:8000/health   dịch vụ AI (không có ANTHROPIC_API_KEY thì dùng câu mẫu)
+#
+# Dừng:  docker compose down        Xóa sạch dữ liệu để thử lại từ đầu:  docker compose down -v
+# Đã từng chạy stack cũ trong services/delivery thì tắt nó trước (trùng cổng):  docker compose -p delivery down
+#
+# Không có gì gửi ra ngoài: email vào Mailpit, chat vào máy chủ giả, "PR" là nhánh trong một repo git riêng trong
+# volume (tạo từ curriculum/data lúc khởi động lần đầu), không đụng GitHub. Tất cả mật khẩu/token ở đây là giá trị
+# THỬ; chạy thật dùng services/delivery/compose.prod.yaml và biến môi trường riêng.
+name: curriculum
+
+include:
+  # Delivery Service (API, relay, worker từng kênh, bản tin tuần, đồng bộ) + Postgres, Redis + Mailpit, chat giả,
+  # LMS giả: đúng bộ CI đang chạy (services/delivery/compose.test.yaml).
+  - path:
+      - services/delivery/compose.yaml
+      - services/delivery/compose.test.yaml
+
+services:
+  portal:
+    build:
+      context: .
+      dockerfile: services/portal/Dockerfile
+    image: ic-portal:local
+    restart: unless-stopped
+    # Lần đầu: tạo repo dữ liệu từ curriculum/data và khoa cse với hai tài khoản thử. Các lần sau giữ nguyên.
+    command: ["sh", "-c", "python -m app.seed --source /src --demo && exec uvicorn app.main:get_app --factory --host 0.0.0.0 --port 8090 --proxy-headers"]
+    ports: ["${PORTAL_PORT:-8090}:8090"]
+    environment:
+      DATABASE_URL: sqlite:////data/portal.db
+      PORTAL_SECRET: ${PORTAL_SECRET:-dev-only-secret-change-me}
+      PORTAL_ADMINS: ${PORTAL_ADMINS:-admin@hcmiu.edu.vn}
+      PORTAL_DEV_LOGIN: "1"
+      PORTAL_ALLOW_SELF_APPROVE: ${PORTAL_ALLOW_SELF_APPROVE:-0}
+      PORTAL_REPO_MODE: local
+      PORTAL_REPO: /data/repo
+      PUBLIC_URL: http://localhost:${PORTAL_PORT:-8090}
+      PORTAL_EMBED_ORIGINS: ${PORTAL_EMBED_ORIGINS:-http://localhost:8099}
+      RELEASE_API_TOKEN: ${RELEASE_API_TOKEN:-dev-release-token}
+      DELIVERY_URL: http://api:8080
+      DELIVERY_PUBLIC_URL: http://localhost:8080
+      DELIVERY_ADMIN_TOKEN: test-admin          # = ADMIN_TOKEN trong services/delivery/compose.test.yaml
+      MOCK_CHAT_URL: http://mock-chat:9000
+      AI_URL: http://ai:8000
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_STARTTLS: "0"
+      MAIL_FROM: portal@test.local
+    volumes:
+      - portal-data:/data
+      - ./curriculum:/src/curriculum:ro
+    depends_on:
+      api: { condition: service_healthy }
+      ai: { condition: service_healthy }
+      mock-chat: { condition: service_healthy }
+
+  ai:
+    build: services/ai
+    image: ic-ai:local
+    restart: unless-stopped
+    ports: ["${AI_PORT:-8000}:8000"]
+    environment:
+      # Không có khóa thì AI tắt, cổng web vẫn hiện thông báo mẫu viết sẵn (ADR 0015).
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_PROVIDER: ${AI_PROVIDER:-}
+      AI_MAX_USD_PER_DAY: ${AI_MAX_USD_PER_DAY:-1}
+      # Hỏi đáp đọc bản đã phát hành trên GitHub Pages (cần Internet).
+      CURRICULUM_URL: ${CURRICULUM_URL:-https://sondeptrys1tg.github.io/interactive-curriculum}
+
+volumes:
+  portal-data:

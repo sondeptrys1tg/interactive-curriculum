@@ -7,6 +7,9 @@
   <p class="muted">Kéo một môn sang cột kỳ khác để chuyển kỳ, hoặc mở môn để sửa đề cương. Mọi thay đổi gom vào một yêu cầu, chỉ lên website khi người duyệt bấm phát hành.</p>
 </div>
 
+<p class="flash info sample-ui"><strong>Giao diện mẫu.</strong> Màn kéo thả này để thử và demo luồng phát hành. Giao diện thật do web của nhóm làm,
+  gọi cùng luồng qua Release API (<a href="/v1/docs">/v1/docs</a>): xem trước, gửi duyệt, duyệt, trạng thái.</p>
+
 {% if open_reqs %}<p class="flash info">Ngành này đang có {{ open_reqs|length }} yêu cầu chờ duyệt:
   {% for r in open_reqs %}<a href="/yeu-cau/{{ r.id }}">#{{ r.id }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
 
