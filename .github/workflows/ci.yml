@@ -31,6 +31,7 @@ jobs:
       curriculum: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.curriculum }}
       delivery: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.delivery }}
       portal: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.portal }}
+      stack: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.stack }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
@@ -68,6 +69,16 @@ jobs:
               - curriculum/tools/send_notifications.sh
               - curriculum/subscribers.yaml
               - infra/ansible/**
+            stack:
+              - *shared
+              - compose.yaml
+              - scripts/check_stack.py
+              - services/portal/Dockerfile
+              - services/portal/app/seed.py
+              - services/ai/Dockerfile
+              - services/delivery/Dockerfile
+              - services/delivery/compose.yaml
+              - services/delivery/compose.test.yaml
             portal:
               - *shared
               - services/portal/**
@@ -518,9 +529,23 @@ jobs:
       - name: Docker build (context là thư mục gốc repo)
         run: docker build -f Dockerfile -t ic-portal:ci ../..
 
+  stack:
+    # Cả hệ thống bằng một lệnh (compose.yaml ở gốc repo) phải lên được và qua scripts/check_stack.py --full
+    needs: changes
+    if: needs.changes.outputs.stack == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up -d --build --wait
+      - run: python3 scripts/check_stack.py --full
+      - if: failure()
+        run: docker compose ps -a && docker compose logs --tail 80 portal api ai
+      - if: always()
+        run: docker compose down -v
+
   ci-ok:
     if: always()
-    needs: [changes, web, ai, contract, curriculum, publish-e2e, delivery, portal]
+    needs: [changes, web, ai, contract, curriculum, publish-e2e, delivery, portal, stack]
     runs-on: ubuntu-latest
     steps:
       - name: Tổng hợp kết quả

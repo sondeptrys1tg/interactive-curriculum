@@ -74,6 +74,29 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Preview" }
+              example:
+                program: cs
+                ok: true
+                applied: true
+                error: ""
+                lines: ["CS: chuyển IT013IU Algorithms and Data Structures từ kỳ 4 sang kỳ 3. IT089IU Computer Architecture chuyển ngược lại sang kỳ 4."]
+                errors: []
+                warnings: []
+                risk: trung bình
+                reasons: [1 môn khác phụ thuộc vào môn bị đổi, 1 sinh viên bị ảnh hưởng gián tiếp]
+                affected: { students_direct: 1, students_indirect: 1, teachers: 2, courses: [IT013IU, IT089IU], downstream_courses: [IT017IU] }
+                board:
+                  program: CS
+                  name: Computer Science
+                  version: "2026.8"
+                  rules: { min_credits_per_term: 14, max_credits_per_term: 24, max_credits_summer: 12 }
+                  terms:
+                    - term: 3
+                      label: Year 2. Sem 1
+                      summer: false
+                      credits: 18
+                      cards:
+                        - { code: IT013IU, name: Algorithms and Data Structures, credits: 4, counts: true, changed: true }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
