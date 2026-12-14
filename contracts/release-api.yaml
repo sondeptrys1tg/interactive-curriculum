@@ -8,10 +8,11 @@
 openapi: 3.1.0
 info:
   title: Interactive Curriculum Release API
-  version: 0.1.0
+  version: 0.2.0
   description: >
-    Mọi lời gọi từ MÁY CHỦ web (không gọi thẳng từ trình duyệt): gửi `Authorization: Bearer <RELEASE_API_TOKEN>`
-    và `X-User-Email` của người đang thao tác. Quyền soạn/duyệt tính theo vai trò của email đó ở từng khoa trên cổng.
+    Mọi lời gọi từ MÁY CHỦ của bên tích hợp (không gọi thẳng từ trình duyệt): gửi `Authorization: Bearer <khóa icp_...>`
+    của bên đó và `X-User-Email` của người đang thao tác. Quyền soạn/duyệt = vai trò của email đó ở từng khoa, giới hạn
+    trong phạm vi khoa của khóa. Mỗi khóa có giới hạn lời gọi mỗi phút (429 + Retry-After). Xem ADR 0020.
     Lỗi luôn có dạng {"detail": ...}; thông điệp tiếng Việt, hiện thẳng cho người dùng được.
 servers:
   - url: http://localhost:8090
@@ -34,6 +35,7 @@ paths:
                 items:
                   - { program: cs, name: Computer Science, version: "2026.8", faculty: cntt, role: editor, can_approve: false }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "503": { $ref: "#/components/responses/Disabled" }
   /v1/programs/{program}:
@@ -49,6 +51,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Program" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "503": { $ref: "#/components/responses/Disabled" }
@@ -98,6 +101,7 @@ paths:
                       cards:
                         - { code: IT013IU, name: Algorithms and Data Structures, credits: 4, counts: true, changed: true }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "400": { $ref: "#/components/responses/BadJson" }
@@ -118,6 +122,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/RequestList" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/Invalid" }
         "503": { $ref: "#/components/responses/Disabled" }
@@ -149,6 +154,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Request" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "400": { $ref: "#/components/responses/BadJson" }
@@ -176,6 +182,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Request" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Invalid" }
@@ -194,6 +201,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Request" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
@@ -219,6 +227,7 @@ paths:
               schema: { $ref: "#/components/schemas/Request" }
         "400": { $ref: "#/components/responses/BadJson" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
@@ -230,12 +239,16 @@ components:
     webToken:
       type: http
       scheme: bearer
-      description: RELEASE_API_TOKEN, bí mật chung giữa máy chủ web và cổng. Không bao giờ đưa xuống trình duyệt.
+      description: >
+        Khóa riêng của từng bên tích hợp, dạng icp_<id>.<bí mật>, quản trị cổng cấp (trang Quản trị hoặc
+        python -m app.apikeys create). Khóa chỉ dùng được với các khoa ghi trên khóa và có giới hạn lời gọi mỗi phút.
+        Chỉ máy chủ của bên đó giữ, không bao giờ đưa xuống trình duyệt. Khi thử (PORTAL_DEV_LOGIN=1) cổng còn nhận
+        RELEASE_API_TOKEN chung, không giới hạn phạm vi.
     userEmail:
       type: apiKey
       in: header
       name: X-User-Email
-      description: Email người đang thao tác, web đã đăng nhập họ. Quyền tính theo vai trò ở khoa.
+      description: Email người đang thao tác, web đã đăng nhập họ. Quyền = vai trò của email này ở từng khoa, giao với phạm vi khoa của khóa.
   parameters:
     Program:
       name: program
@@ -251,7 +264,12 @@ components:
       example: 1
   responses:
     Unauthorized:
-      description: Thiếu hoặc sai token của web, hoặc thiếu X-User-Email
+      description: Thiếu, sai hoặc đã thu hồi khóa của bên tích hợp, hoặc thiếu X-User-Email
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    TooManyRequests:
+      description: Khóa này đã gọi quá giới hạn mỗi phút. Header Retry-After cho biết số giây nên chờ.
+      headers:
+        Retry-After: { schema: { type: integer, minimum: 1 } }
       content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
     Forbidden:
       description: Người này không có quyền với ngành/khoa, hoặc tự duyệt yêu cầu của mình

@@ -11,6 +11,22 @@
   <td>{% if ok is none %}<span class="muted">{{ note }}</span>{% elif ok %}{{ note }}{% else %}<span class="error-text">{{ note }}</span>{% endif %}</td></tr>{% endfor %}
 </tbody></table></section>
 
+<section class="card" id="ben-tich-hop"><h2>Bên tích hợp Release API</h2>
+<p class="muted">Mỗi web hoặc hệ thống gọi Release API (/v1) có một khóa riêng, chỉ dùng được với các khoa ghi trên khóa, có giới hạn lời gọi mỗi phút. Xoay khóa: tạo khóa mới cho cùng bên, bên đó đổi sang khóa mới, rồi thu hồi khóa cũ. Tài liệu cho bên tích hợp: <a href="/v1/docs">/v1/docs</a>.</p>
+{% if new_key %}<div class="flash ok" role="status"><strong>Khóa mới của {{ new_key.name }} ({{ new_key.id }}).</strong> Khóa chỉ hiện một lần này; cổng chỉ lưu bản băm. Gửi riêng cho bên đó, đặt vào máy chủ của họ, không đưa vào trình duyệt hay Git:<br><code class="secret">{{ new_key.key }}</code></div>{% endif %}
+{% if legacy_token %}<p class="{{ 'muted' if dev_login else 'error-text' }}">RELEASE_API_TOKEN đang được đặt. {{ "Chỉ dùng khi thử (PORTAL_DEV_LOGIN=1): đủ quyền mọi khoa, không giới hạn." if dev_login else "Chạy thật nên cổng KHÔNG nhận token này; cấp khóa riêng cho từng bên rồi bỏ biến đó." }}</p>{% endif %}
+<table><thead><tr><th>Mã</th><th>Bên tích hợp</th><th>Khoa</th><th>Giới hạn</th><th>Lần dùng cuối</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+{% for k in api_keys %}<tr><td><code>{{ k.id }}</code></td><td>{{ k.name }}</td><td>{{ k.faculties|join(", ") }}</td><td>{{ k.rate_per_min }}/phút</td>
+  <td>{{ k.last_used_at.strftime("%d/%m %H:%M") if k.last_used_at else "chưa dùng" }}</td>
+  <td>{{ "hoạt động" if k.status == "active" else "đã thu hồi" }}</td>
+  <td>{% if k.status == "active" %}<form method="post" action="/admin/khoa-api/{{ k.id }}/thu-hoi" class="inline"><button class="secondary">Thu hồi</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">Chưa có khóa nào.</td></tr>{% endfor %}
+</tbody></table>
+<form method="post" action="/admin/khoa-api" class="row"><input name="name" required pattern="[a-z0-9][a-z0-9-]{1,39}" placeholder="tên bên, vd web-nhom">
+  {% for f in facs if f.status == "active" %}<label><input type="checkbox" name="faculty" value="{{ f.slug }}"> {{ f.slug }}</label>{% endfor %}
+  <input type="number" name="rate" value="120" min="1" max="6000" aria-label="lời gọi mỗi phút"><button>Cấp khóa</button></form>
+</section>
+
 <section class="card">
   <h2>Khoa</h2>
   <table><thead><tr><th>Khoa</th><th>Trạng thái</th><th>Ngành</th><th>Thành viên</th><th></th></tr></thead><tbody>

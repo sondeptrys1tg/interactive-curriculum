@@ -144,3 +144,4 @@ body.embed h1{font-size:20px;margin:0 0 10px}
 .embed-foot{font-size:12px;margin-top:12px}
 .snippet{display:grid;gap:6px;margin:10px 0}
 .snippet textarea{width:100%;font:12px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical}
+code.secret{display:block;margin-top:6px;padding:8px;word-break:break-all;user-select:all;background:var(--bg)}

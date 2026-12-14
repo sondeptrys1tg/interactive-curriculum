@@ -18,7 +18,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import and_, select
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import ai, api, db, httpclient, mockchat
+from . import ai, api, apikeys, db, httpclient, mockchat
 from . import curriculum as cur
 from . import delivery as dlv
 from .config import Config
@@ -593,6 +593,9 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
 
     @app.get("/admin", response_class=HTMLResponse)
     def admin_page(request: Request, me=Depends(admin_dep), conn=Depends(conn_dep)):
+        return admin_view(request, conn)
+
+    def admin_view(request, conn, new_key=None):
         facs = conn.execute(select(db.faculties).order_by(db.faculties.c.status.desc(), db.faculties.c.name)).mappings().all()
         assigned = {r.program: r.faculty for r in conn.execute(select(db.faculty_programs))}
         members = conn.execute(select(db.memberships)).mappings().all()
@@ -605,8 +608,32 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
         services = [("Dịch vụ gửi thông báo", "DELIVERY_URL, DELIVERY_ADMIN_TOKEN", *delivery_state),
                     ("Dịch vụ AI", "AI_URL", *httpclient.health(ai_http, "/health")),
                     ("Kênh chat giả (stack thử)", "MOCK_CHAT_URL", *httpclient.health(mock_http, "/health"))]
-        return render(request, "admin.html", facs=facs, assigned=assigned, all_programs=cur.programs(repo.data),
-                      members=members, reqs=reqs, log=log, counts=counts, mode=repo.mode, services=services)
+        page = render(request, "admin.html", facs=facs, assigned=assigned, all_programs=cur.programs(repo.data),
+                      members=members, reqs=reqs, log=log, counts=counts, mode=repo.mode, services=services,
+                      api_keys=apikeys.listing(conn), new_key=new_key, legacy_token=bool(cfg.release_api_token),
+                      dev_login=cfg.dev_login)
+        if new_key:
+            page.headers["Cache-Control"] = "no-store"   # trang có khóa vừa tạo: trình duyệt không được lưu lại
+        return page
+
+    @app.post("/admin/khoa-api", response_class=HTMLResponse)
+    def admin_api_key(request: Request, name: str = Form(""), faculty: list[str] = Form(default_factory=list),
+                      rate: int = Form(apikeys.DEFAULT_RATE), me=Depends(admin_dep), conn=Depends(conn_dep)):
+        """Cấp khóa cho một bên tích hợp. Khóa chỉ hiện ngay trên trang trả về (không qua cookie, không lưu)."""
+        try:
+            kid, key = apikeys.create(conn, name, faculty, rate, actor=me["email"])
+        except (apikeys.KeyInputError, ValueError) as e:
+            flash(request, str(e), "error")
+            return go("/admin")
+        return admin_view(request, conn, new_key={"id": kid, "name": name.strip().lower(), "key": key})
+
+    @app.post("/admin/khoa-api/{kid}/thu-hoi")
+    def admin_api_key_revoke(request: Request, kid: str, me=Depends(admin_dep), conn=Depends(conn_dep)):
+        if apikeys.revoke(conn, kid, actor=me["email"]):
+            flash(request, f"Đã thu hồi khóa {kid}. Bên dùng khóa này bị từ chối (401) ngay từ lời gọi tiếp theo.")
+        else:
+            flash(request, "Không có khóa đang hoạt động với mã đó.", "error")
+        return go("/admin")
 
     @app.post("/admin/khoa")
     def admin_faculty(request: Request, slug: str = Form(...), name: str = Form(""), action: str = Form("create"),

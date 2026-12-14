@@ -34,6 +34,9 @@ jobs:
       stack: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.stack }}
     steps:
       - uses: actions/checkout@v7
+      # Chạy trên mọi PR, không theo thư mục: email thật lọt vào bất kỳ file nào cũng làm ci-ok đỏ.
+      - name: Không có dữ liệu cá nhân thật trong Git
+        run: python3 scripts/check_pii.py
       - uses: dorny/paths-filter@v4
         if: github.event_name != 'workflow_dispatch'
         id: filter
