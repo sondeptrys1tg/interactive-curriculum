@@ -28,6 +28,10 @@ Sau ADR 0020 còn hai nhóm lỗ hổng:
      ghép từ hằng số trong code, giá trị luôn truyền bằng tham số).
    - **zizmor** từ mức medium trên toàn repo (workflow + `dependabot.yml`), có token để chạy cả các kiểm tra trực tuyến
      (commit giả mạo, action có lỗ hổng đã biết).
+   - **`actions/checkout` không giữ token** (`persist-credentials: false`) ở mọi job, trừ 3 job cần git dùng token:
+     tạo tag (`curriculum-autotag`), đẩy nhánh yêu cầu (`curriculum-requests`) và job `changes` của CI
+     (`dorny/paths-filter` dùng `git fetch` trên sự kiện push). Ba chỗ này ghi `# zizmor: ignore[artipacked]`.
+     (Khi action còn ghim theo tag, zizmor xếp lỗi này mức low; ghim theo SHA thì nó không biết phiên bản nên xếp medium.)
    - **`scripts/pin_actions.py --check`**: mọi `uses:` phải là SHA 40 ký tự, tên phiên bản để ở chú thích
      (`actions/checkout@<sha> # v7`). Chạy không có `--check` thì script tự tra SHA qua GitHub API và sửa file.
 2. **Dependabot**: thêm `cooldown` 7 ngày cho mọi hệ sinh thái (không kéo ngay bản vừa ra, thời gian mà bản bị chiếm
@@ -46,9 +50,6 @@ Sau ADR 0020 còn hai nhóm lỗ hổng:
   phải tự giữ checksum. `go install` có kiểm tra checksum sẵn, đổi lại tốn khoảng 1 phút biên dịch.
 - **CodeQL / Semgrep.** Mạnh hơn Bandit nhưng nặng hơn nhiều, CodeQL trên repo riêng tư cần GitHub Advanced Security.
   Bandit đủ cho code Python cỡ dự án và chạy vài giây.
-- **Sửa cả mức low của zizmor (26 × `artipacked`: `actions/checkout` giữ token trong `.git/config`).** Để sau: cần
-  xem từng workflow có bước nào `git push` bằng token đó không (autotag, curriculum-requests có). Job `security` mới
-  đã đặt `persist-credentials: false`.
 - **Giới hạn hỏi đáp ở proxy (Caddy) hoặc Redis.** Cổng chạy một tiến trình nên bộ nhớ là đủ; chạy nhiều bản sau load
   balancer thì chuyển sang Redis như token bucket của Delivery Service (ADR 0017).
 - **CAPTCHA.** Loại: làm phiền người hỏi thật, cần dịch vụ ngoài, và giới hạn theo IP + trần chung đã chặn đúng rủi ro
