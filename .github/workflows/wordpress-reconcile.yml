@@ -53,11 +53,11 @@ jobs:
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: steps.cfg.outputs.enabled == 'true'
         with:
           fetch-depth: 0 # cần các tag: dữ liệu và báo cáo của từng bản phát hành
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         if: steps.cfg.outputs.enabled == 'true'
         with:
           python-version: "3.12"
