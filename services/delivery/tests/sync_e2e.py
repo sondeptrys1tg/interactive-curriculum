@@ -105,10 +105,12 @@ def main():
     print("1. LMS sập, phát hành ds-2026.31")
     lms("/admin/outage", {"down": True})
     check(send("2026.31") == 0, "dịch vụ nhận sự kiện dù LMS đang sập")
-    # Có circuit breaker (app/breaker.py): sau vài lỗi liên tiếp với máy chủ LMS (mọi ngành cộng lại), worker thôi gọi
-    # một lúc và ghi "mạch ngắt" thay vì lỗi 503; lần gọi bị chặn không tính là một lần thử. Nên chỉ đòi ít nhất
-    # 2 lần thử thật, và lỗi ghi lại là 503 hoặc mạch ngắt.
-    secs, t = wait_for(lambda t: t.get("lms", {}).get("attempts", 0) >= 2 and "pages" in t
+    # Có circuit breaker (app/breaker.py) cho mỗi máy chủ: sau vài lỗi liên tiếp với LMS (mọi ngành cộng lại), worker
+    # thôi gọi một lúc và ghi "mạch ngắt" thay vì lỗi 503; lần bị chặn không tính là một lần thử. Mỗi lần mạch nửa mở
+    # chỉ MỘT dòng được gọi thử, và đó thường là dòng cs/ce của các test trước (thời gian chờ tối đa của chúng bằng đúng
+    # thời gian mở mạch), nên dòng ds có thể chỉ có 1 lần thử suốt lúc LMS sập. Điều cần kiểm là máy chủ LMS vẫn được
+    # thử lại (đếm ở LMS giả, ngành nào cũng được) chứ không bị bỏ, và dòng ds đang "failing".
+    secs, t = wait_for(lambda t: t.get("lms", {}).get("status") == "failing" and lms("/admin/state")["refused"] >= 2
                        and t.get("pages", {}).get("status") == "waiting", 30, "LMS bị thử lại, Pages đang chờ")
     err = t["lms"]["last_error"] or ""
     check(t["lms"]["status"] == "failing" and ("503" in err or "mạch ngắt" in err),
@@ -124,7 +126,8 @@ def main():
           f"thông báo vẫn gửi xong trong lúc LMS sập ({ev.get('total') if isinstance(ev, dict) else ev} tin)")
     time.sleep(3)
     attempts_down = targets()["lms"]["attempts"]
-    results["lms_sap"] = {"so_lan_thu": attempts_down, "loi": t["lms"]["last_error"]}
+    results["lms_sap"] = {"so_lan_thu": attempts_down, "lms_tu_choi": lms("/admin/state")["refused"],
+                          "loi": t["lms"]["last_error"]}
 
     print("2. LMS sống lại, không ai làm gì")
     lms("/admin/outage", {"down": False})

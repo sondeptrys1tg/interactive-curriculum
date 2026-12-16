@@ -6,7 +6,7 @@
     POST /admin/set                {"program": "ds", "version": "2026.1"}: giả có người sửa tay trên LMS (lệch)
     POST /admin/site               {"program": "ds", "version": "2026.31"}: phiên bản trang Pages giả đang có
     GET  /site/<ngành>.json        trang Pages giả (cho đích pages)
-    GET  /admin/state              toàn bộ trạng thái và số lần gọi;  POST /admin/reset  xóa hết
+    GET  /admin/state              toàn bộ trạng thái và số lần gọi (refused = số lần trả 503 lúc sập);  POST /admin/reset  xóa hết
 """
 import json
 import os
@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 TOKEN = os.environ.get("LMS_TOKEN", "test-lms")
 lock = threading.Lock()
-state = {"programs": {}, "site": {}, "down": False, "gets": 0, "puts": 0, "rejected": 0}
+state = {"programs": {}, "site": {}, "down": False, "gets": 0, "puts": 0, "rejected": 0, "refused": 0}
 PROGRAM = re.compile(r"^/api/programs/([a-z]+)$")
 SITE = re.compile(r"^/site/([a-z]+)\.json$")
 
@@ -45,6 +45,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, {"program": m[1], "version": v}) if v else self._send(404, {})
             if m := PROGRAM.match(self.path):
                 if state["down"]:
+                    state["refused"] += 1
                     return self._send(503, {"error": "LMS bảo trì"})
                 state["gets"] += 1
                 p = state["programs"].get(m[1])
@@ -56,6 +57,7 @@ class Handler(BaseHTTPRequestHandler):
         with lock:
             if m := PROGRAM.match(self.path):
                 if state["down"]:
+                    state["refused"] += 1
                     return self._send(503, {"error": "LMS bảo trì"})
                 if self.headers.get("Authorization") != f"Bearer {TOKEN}":
                     state["rejected"] += 1
@@ -79,7 +81,7 @@ class Handler(BaseHTTPRequestHandler):
             elif self.path == "/admin/site":
                 state["site"][body["program"]] = body["version"]
             elif self.path == "/admin/reset":
-                state.update(programs={}, site={}, down=False, gets=0, puts=0, rejected=0)
+                state.update(programs={}, site={}, down=False, gets=0, puts=0, rejected=0, refused=0)
             else:
                 return self._send(404, {})
         self._send(200, {"ok": True})
