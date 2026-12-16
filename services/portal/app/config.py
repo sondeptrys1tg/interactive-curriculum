@@ -78,6 +78,11 @@ class Config:
     # "https://scse.hcmiu.edu.vn,https://curriculum.example.edu". Để trống = chỉ chính cổng web nhúng được.
     # Mọi trang khác của cổng (duyệt, phát hành...) không bao giờ cho nhúng, để chống clickjacking.
     embed_origins: tuple = field(default_factory=lambda: _origins("PORTAL_EMBED_ORIGINS"))
+    # Hỏi đáp công khai /nhung/hoi-dap (không cần đăng nhập, mỗi câu tốn tiền AI): số câu mỗi phút cho một IP (IPv6 tính
+    # theo dải /64) và trần chung cho cả cổng. 0 = không giới hạn. Đứng sau proxy thì địa chỉ thật lấy từ
+    # X-Forwarded-For, chỉ khi proxy nằm trong FORWARDED_ALLOW_IPS của uvicorn (mặc định 127.0.0.1).
+    ask_per_ip_per_min: int = field(default_factory=lambda: int(env("PORTAL_ASK_PER_IP_PER_MIN", "5") or 0))
+    ask_total_per_min: int = field(default_factory=lambda: int(env("PORTAL_ASK_TOTAL_PER_MIN", "60") or 0))
 
     smtp_host: str = field(default_factory=lambda: env("SMTP_HOST"))
     smtp_port: int = field(default_factory=lambda: int(env("SMTP_PORT", "587") or 587))

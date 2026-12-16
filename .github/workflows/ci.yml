@@ -33,11 +33,12 @@ jobs:
       portal: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.portal }}
       stack: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.stack }}
     steps:
-      - uses: actions/checkout@v7
+      # Giữ token: dorny/paths-filter trên sự kiện push dùng git fetch để lấy commit trước (repo riêng tư cần token).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7  # zizmor: ignore[artipacked]
       # Chạy trên mọi PR, không theo thư mục: email thật lọt vào bất kỳ file nào cũng làm ci-ok đỏ.
       - name: Không có dữ liệu cá nhân thật trong Git
         run: python3 scripts/check_pii.py
-      - uses: dorny/paths-filter@v4
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         if: github.event_name != 'workflow_dispatch'
         id: filter
         with:
@@ -101,8 +102,10 @@ jobs:
       run:
         working-directory: apps/web
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: npm
@@ -122,8 +125,10 @@ jobs:
       run:
         working-directory: services/ai
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
           cache: pip
@@ -140,8 +145,10 @@ jobs:
     if: needs.changes.outputs.contract == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
           cache: pip
@@ -166,10 +173,11 @@ jobs:
       run:
         working-directory: curriculum
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           fetch-depth: 0  # cần nhánh gốc để so sánh phiên bản
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
           cache: pip
@@ -199,7 +207,7 @@ jobs:
       - name: Comment lên PR
         if: github.event_name == 'pull_request'
         continue-on-error: true  # PR từ fork hoặc Dependabot không có quyền ghi
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
             const body = require('fs').readFileSync(`${process.env.RUNNER_TEMP}/impact.md`, 'utf8');
@@ -240,7 +248,7 @@ jobs:
           if python tools/validate.py --data examples/broken > /dev/null; then
             echo "::error::validate.py không bắt được lỗi trong examples/broken"; exit 1
           fi
-      - uses: open-policy-agent/setup-opa@v2
+      - uses: open-policy-agent/setup-opa@34a30e8a924d1b03ce2cf7abe97250bbb1f332b5 # v2
         with:
           version: 1.4.2
       - name: Policy-as-Code (Rego)
@@ -263,10 +271,11 @@ jobs:
       run:
         working-directory: curriculum
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           fetch-depth: 0  # cần các tag để dựng báo cáo thay đổi
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
           cache: pip
@@ -328,7 +337,7 @@ jobs:
           fi
           cp "$RUNNER_TEMP/cs.json" site/cs.json
           kill "$SERVER"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: curriculum-pdf
           path: curriculum/site/pdf/
@@ -411,8 +420,10 @@ jobs:
       run:
         working-directory: services/delivery
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
           cache: pip
@@ -520,8 +531,10 @@ jobs:
       run:
         working-directory: services/portal
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
           cache: pip
@@ -538,7 +551,9 @@ jobs:
     if: needs.changes.outputs.stack == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - run: docker compose up -d --build --wait
       - run: python3 scripts/check_stack.py --full
       - if: failure()
@@ -546,9 +561,44 @@ jobs:
       - if: always()
         run: docker compose down -v
 
+  # Cổng bảo mật, chạy trên mọi PR (không lọc theo thư mục), nằm trong ci-ok (ADR 0021):
+  # bí mật bị commit (gitleaks, cả lịch sử), lỗi bảo mật trong code Python (Bandit), lỗi trong workflow (zizmor),
+  # mọi action ghim theo SHA. Phát hiện đã xem là không sao thì ghi lý do: .gitleaksignore, "# nosec Bxxx".
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0           # gitleaks quét toàn bộ lịch sử, không chỉ bản cuối
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/requirements-security.txt
+      - run: pip install -r scripts/requirements-security.txt
+      - name: Code Python (Bandit, từ mức medium)
+        run: bandit -q -r services curriculum/tools scripts -ll -x '*/tests/*,*/.venv/*,*/node_modules/*,*/evals/*'
+      - name: Bí mật trong lịch sử Git (gitleaks)
+        env:
+          GITLEAKS_VERSION: v8.30.1   # go install kiểm tra mã nguồn với sum.golang.org
+        run: |
+          # Runner có sẵn Go trong toolcache; nếu chưa nằm trên PATH thì lấy bản mới nhất ở đó
+          if ! command -v go >/dev/null; then
+            PATH="$(ls -d /opt/hostedtoolcache/go/*/x64/bin | sort -V | tail -1):$PATH"
+          fi
+          go install "github.com/zricethezav/gitleaks/v8@${GITLEAKS_VERSION}"
+          "$(go env GOPATH)/bin/gitleaks" git --no-banner --redact --exit-code 1 .
+      - name: Mọi action ghim theo SHA
+        run: python3 scripts/pin_actions.py --check --offline
+      - name: Workflow (zizmor, từ mức medium)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: zizmor --min-severity medium --format github .
+
   ci-ok:
     if: always()
-    needs: [changes, web, ai, contract, curriculum, publish-e2e, delivery, portal, stack]
+    needs: [changes, security, web, ai, contract, curriculum, publish-e2e, delivery, portal, stack]
     runs-on: ubuntu-latest
     steps:
       - name: Tổng hợp kết quả

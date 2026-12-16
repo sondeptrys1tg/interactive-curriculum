@@ -1,0 +1,6 @@
+# Phát hiện của gitleaks đã xem và xác nhận KHÔNG phải bí mật thật (job "security" trong CI đọc file này).
+# Mỗi dòng là fingerprint gitleaks in ra: <commit>:<file>:<luật>:<dòng>. Bí mật thật thì KHÔNG thêm vào đây:
+# thu hồi/xoay bí mật đó trước, rồi mới tính chuyện xóa khỏi lịch sử Git.
+
+# Token giả "abcdefghijkl1234" trong test kênh Telegram
+925e5e8f58fadf907b6f4b0654cd8804c8aa27a6:services/delivery/tests/test_distribution.py:generic-api-key:146

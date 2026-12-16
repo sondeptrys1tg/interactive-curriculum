@@ -12,6 +12,7 @@ from sqlalchemy import select
 
 from app import apikeys, db
 from app.main import create_app
+from app.ratelimit import RateLimiter
 from app.repo import LocalRepo
 from tests.test_portal import ADMIN, TOOLS, env, setup_faculty  # noqa: F401  (env là fixture)
 
@@ -134,7 +135,7 @@ def test_create_rejects_bad_input(env):  # noqa: F811
 
 def test_rate_limiter_sliding_window():
     t = [0.0]
-    lim = apikeys.RateLimiter(window=60, clock=lambda: t[0])
+    lim = RateLimiter(window=60, clock=lambda: t[0])
     assert [lim.allow("a", 2)[0] for _ in range(3)] == [True, True, False]
     assert lim.allow("b", 2)[0] is True
     t[0] = 59.0

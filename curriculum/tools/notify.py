@@ -129,7 +129,7 @@ def retry(fn, what, attempts=3):
 
 def post_json(url, payload):
     req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=20) as r:
+    with urllib.request.urlopen(req, timeout=20) as r:  # nosec B310
         if r.status >= 300:
             raise RuntimeError(f"HTTP {r.status}")
 
@@ -158,7 +158,7 @@ def zalo_token(env):
                                    "grant_type": "refresh_token"}).encode()
     req = urllib.request.Request(ZALO_OAUTH, data=form, headers={
         "Content-Type": "application/x-www-form-urlencoded", "secret_key": env["ZALO_APP_SECRET"]})
-    with urllib.request.urlopen(req, timeout=20) as r:
+    with urllib.request.urlopen(req, timeout=20) as r:  # nosec B310
         res = json.load(r)
     if "access_token" not in res:
         raise RuntimeError(f"Zalo không cấp token: {res}")
@@ -171,7 +171,7 @@ def zalo_send(token, user_id, text):
     body = {"recipient": {"user_id": user_id}, "message": {"text": text[:2000]}}
     req = urllib.request.Request(ZALO_SEND, data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json", "access_token": token})
-    with urllib.request.urlopen(req, timeout=20) as r:
+    with urllib.request.urlopen(req, timeout=20) as r:  # nosec B310
         res = json.load(r)
     if res.get("error") != 0:   # Zalo trả HTTP 200 kể cả khi lỗi, mã lỗi nằm trong body
         raise RuntimeError(f"Zalo lỗi {res.get('error')}: {res.get('message')}")
