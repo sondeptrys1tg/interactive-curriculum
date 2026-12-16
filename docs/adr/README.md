@@ -24,6 +24,7 @@ Mỗi file ghi một quyết định lớn: bối cảnh lúc quyết, lựa ch�
 | [0018](0018-nhung-cong-web-vao-web-truong.md) | Nhúng cổng web vào web trường: trang công khai chỉ đọc, danh sách web được phép, công cụ soạn không nhúng | Chấp nhận |
 | [0019](0019-release-api-cho-web-nhom.md) | Release API cho web nhóm: giao diện kéo thả thuộc web, phát hành thuộc DevOps | Chấp nhận, mục 2 thay bởi 0020 khi chạy thật |
 | [0020](0020-khoa-rieng-cho-tung-ben-tich-hop.md) | Mỗi bên tích hợp một khóa riêng có phạm vi khoa; email thật không nằm trong Git | Chấp nhận |
+| [0021](0021-cong-bao-mat-trong-ci-va-gioi-han-hoi-dap.md) | Cổng bảo mật trong CI (gitleaks, Bandit, zizmor), ghim action theo SHA, giới hạn hỏi đáp công khai theo IP | Chấp nhận |
 
 Mẫu cho ADR mới:
 

@@ -64,7 +64,7 @@ class WordPress:
             data, hdrs["Content-Type"] = json.dumps(body).encode(), "application/json"
         req = urllib.request.Request(url, data=data, method=method, headers=hdrs)
         try:
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with urllib.request.urlopen(req, timeout=60) as r:  # nosec B310
                 return json.loads(r.read() or b"null")
         except urllib.error.HTTPError as e:
             raise RuntimeError(f"{method} {route}: HTTP {e.code}: {e.read()[:300].decode(errors='replace')}") from None

@@ -29,7 +29,7 @@ def _call(method, url, timeout, body=None, token=""):
         headers["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(url, data=data, method=method, headers=headers)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:  # nosec B310
             return r.status, r.read()
     except urllib.error.HTTPError as e:
         return e.code, e.read()

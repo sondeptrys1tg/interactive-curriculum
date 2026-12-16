@@ -20,9 +20,6 @@ import hashlib
 import hmac
 import re
 import secrets
-import time
-from collections import deque
-from threading import Lock
 
 from sqlalchemy import select
 
@@ -98,28 +95,6 @@ def authenticate(conn, token):
         return None
     conn.execute(db.api_clients.update().where(db.api_clients.c.id == row["id"]).values(last_used_at=db.now()))
     return dict(row)
-
-
-class RateLimiter:
-    """Cửa sổ trượt 60 giây cho mỗi khóa, giữ trong bộ nhớ của tiến trình cổng web.
-
-    Đủ cho một tiến trình (cách chạy hiện tại). Chạy nhiều bản cổng web sau load balancer thì chuyển sang Redis,
-    như token bucket của Delivery Service (ADR 0017)."""
-
-    def __init__(self, window=60.0, clock=time.monotonic):
-        self.window, self.clock, self.lock, self.calls = window, clock, Lock(), {}
-
-    def allow(self, key, limit):
-        """(True, 0) nếu được gọi; (False, số giây nên chờ) nếu đã đủ `limit` lời gọi trong cửa sổ."""
-        now = self.clock()
-        with self.lock:
-            q = self.calls.setdefault(key, deque())
-            while q and q[0] <= now - self.window:
-                q.popleft()
-            if len(q) >= limit:
-                return False, max(1, int(q[0] + self.window - now) + 1)
-            q.append(now)
-            return True, 0
 
 
 def main():

@@ -1,48 +1,76 @@
 # Mỗi thư mục chỉ mở 1 PR gộp mỗi tuần thay vì một PR cho từng gói.
+# Chờ 7 ngày sau khi một bản mới ra mới đề xuất (cooldown): bản bị chiếm quyền phát hành thường bị phát hiện và gỡ
+# trong vài ngày đầu, nên không kéo nó vào ngay.
 # Image Docker giữ bản LTS đang dùng (node 22, python 3.12): không tự đề xuất bản lớn hơn.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /apps/web
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     groups: { web-npm: { patterns: ["*"] } }
   - package-ecosystem: pip
     directory: /services/ai
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     groups: { ai-pip: { patterns: ["*"] } }
   - package-ecosystem: pip
     directory: /services/delivery
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     groups: { delivery-pip: { patterns: ["*"] } }
+  - package-ecosystem: pip
+    directory: /services/portal
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups: { portal-pip: { patterns: ["*"] } }
+  - package-ecosystem: pip
+    directory: /scripts
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups: { security-tools: { patterns: ["*"] } }
   - package-ecosystem: pip
     directory: /curriculum
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     groups: { curriculum-pip: { patterns: ["*"] } }
   - package-ecosystem: docker
     directory: /apps/web
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     ignore:
       - { dependency-name: node, update-types: ["version-update:semver-major"] }
   - package-ecosystem: docker
     directory: /services/ai
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     ignore:
       - { dependency-name: python, update-types: ["version-update:semver-major", "version-update:semver-minor"] }
   - package-ecosystem: docker
     directory: /services/delivery
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    ignore:
+      - { dependency-name: python, update-types: ["version-update:semver-major", "version-update:semver-minor"] }
+  - package-ecosystem: docker
+    directory: /services/portal
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     ignore:
       - { dependency-name: python, update-types: ["version-update:semver-major", "version-update:semver-minor"] }
   - package-ecosystem: docker-compose
     directory: /services/delivery
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     ignore:
       - { dependency-name: postgres, update-types: ["version-update:semver-major"] }
       - { dependency-name: redis, update-types: ["version-update:semver-major"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     groups: { actions: { patterns: ["*"] } }
   - package-ecosystem: terraform
     directory: /infra/terraform/github
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }

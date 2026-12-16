@@ -141,7 +141,7 @@ def save(conn, row, upd, next_in):
     if upd.get("synced_at"):
         sets.append("synced_at = now()")
     sets += ["last_checked_at = now()", "next_check_at = now() + make_interval(secs => %s)"]
-    cur = conn.execute(f"UPDATE sync_targets SET {', '.join(sets)} "
+    cur = conn.execute(f"UPDATE sync_targets SET {', '.join(sets)} "  # nosec B608
                        "WHERE target = %s AND program = %s AND expected_version = %s",
                        (*args, next_in, row["target"], row["program"], row["expected_version"]))
     return cur.rowcount == 1

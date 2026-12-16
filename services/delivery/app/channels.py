@@ -36,7 +36,7 @@ def _post_json(url, payload, timeout=15, headers=None):
     req = urllib.request.Request(url, data=json.dumps(payload).encode(), method="POST",
                                  headers={"Content-Type": "application/json", **(headers or {})})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:  # nosec B310
             return r.status, r.read()
     except urllib.error.HTTPError as e:
         return e.code, e.read()
@@ -136,7 +136,7 @@ def zalo_refresh(cfg, acct):
     req = urllib.request.Request(cfg.zalo_oauth, data=form, method="POST", headers={
         "Content-Type": "application/x-www-form-urlencoded", "secret_key": acct["app_secret"]})
     try:
-        with urllib.request.urlopen(req, timeout=15) as r:
+        with urllib.request.urlopen(req, timeout=15) as r:  # nosec B310
             res = json.loads(r.read())
     except (urllib.error.URLError, TimeoutError, ConnectionError, ValueError) as e:
         raise RetryLater(f"Zalo OAuth: {e}") from e

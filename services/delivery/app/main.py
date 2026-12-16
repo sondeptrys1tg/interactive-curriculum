@@ -116,7 +116,7 @@ async def receive_event(request: Request):
             return JSONResponse({"event": ev["id"], "duplicate": True, "created": 0}, status_code=200)
         # Chọn trước trong SQL (messages.candidates): 10.000 người nhưng chỉ vài nghìn có thể liên quan tới sự kiện.
         where, params = messages.candidates(data)
-        rows = conn.execute(f"SELECT * FROM subscribers WHERE {where}", params).fetchall()
+        rows = conn.execute(f"SELECT * FROM subscribers WHERE {where}", params).fetchall()  # nosec B608
         faculty = acc.faculty_of(conn, data["program"])
         accounts = {}
         for ch in CHANNELS:

@@ -18,7 +18,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import and_, select
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import ai, api, apikeys, db, httpclient, mockchat
+from . import ai, api, apikeys, db, httpclient, mockchat, ratelimit
 from . import curriculum as cur
 from . import delivery as dlv
 from .config import Config
@@ -751,9 +751,29 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
         return embed(request, "embed_ask.html", q="", program=nganh.upper(), programs=public_programs(conn),
                      result=None, error="")
 
+    ask_limiter = ratelimit.RateLimiter()
+
+    def ask_wait(request):
+        """0 nếu IP này còn được hỏi; số giây nên chờ nếu IP này (hoặc cả cổng) đã hỏi đủ trong phút vừa qua."""
+        checks = [(ratelimit.client_key(request.client.host if request.client else ""), cfg.ask_per_ip_per_min),
+                  ("tổng", cfg.ask_total_per_min)]
+        for key, limit in checks:
+            if limit > 0:
+                ok, wait = ask_limiter.allow(key, limit)
+                if not ok:
+                    return wait
+        return 0
+
     @app.post("/nhung/hoi-dap", response_class=HTMLResponse)
     def embed_ask(request: Request, q: str = Form(...), program: str = Form(""), conn=Depends(conn_dep)):
         embed_ai()
+        wait = ask_wait(request)
+        if wait:
+            resp = embed(request, "embed_ask.html", q=q, program=program.upper(), programs=public_programs(conn),
+                         result=None, error=f"Bạn hỏi nhanh quá. Thử lại sau {wait} giây nhé.")
+            resp.status_code = 429
+            resp.headers["Retry-After"] = str(wait)
+            return resp
         result, error = None, ""
         try:
             result = ai.ask(app.state.ai, q.strip()[:500], program.upper() or None)
