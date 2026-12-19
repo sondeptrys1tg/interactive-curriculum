@@ -1,26 +1,28 @@
 # Kiến trúc giải pháp
 
-Tài liệu này mô tả hệ thống phát hành chương trình đào tạo theo góc nhìn kiến trúc: ai dùng, gồm những khối nào, một lần phát hành chạy ra sao, chạy ở đâu, và hệ thống phải đạt những thuộc tính chất lượng nào. Lý do của từng lựa chọn nằm ở [adr/](adr/).
+Tài liệu này mô tả hệ thống phát hành và phân phối chương trình đào tạo theo góc nhìn kiến trúc: ai dùng, gồm những khối nào, dữ liệu nằm ở đâu, một lần phát hành chạy ra sao, chạy ở đâu, và hệ thống phải đạt những thuộc tính chất lượng nào. Lý do của từng lựa chọn nằm ở [adr/](adr/).
 
-Trạng thái: 20/11/2026. Phần đánh dấu *(dự kiến)* chưa làm.
+Trạng thái: 19/12/2026 (main sau PR #116). Phần đánh dấu *(dự kiến)* chưa làm.
 
 ## 1. Yếu tố dẫn dắt
 
-**Vấn đề.** Chương trình đào tạo hiện được sửa trong Word/PDF, kiểm tra bằng mắt, gửi thông báo cho tất cả mọi người. Lỗi tiên quyết hoặc tín chỉ lọt ra ngoài, sinh viên không biết thay đổi nào liên quan đến mình.
+**Vấn đề.** Chương trình đào tạo hiện được sửa trong Word/PDF, kiểm tra bằng mắt, gửi thông báo cho tất cả mọi người. Lỗi tiên quyết hoặc tín chỉ lọt ra ngoài, sinh viên không biết thay đổi nào liên quan đến mình, và không ai biết website, LMS, PDF đang hiện phiên bản nào.
 
 **Bên liên quan.**
 
 | Bên | Cần gì |
 |---|---|
-| Phòng đào tạo, khoa | Sửa chương trình mà không cần biết Git; biết trước một thay đổi ảnh hưởng ai |
+| Phòng đào tạo, khoa | Sửa chương trình mà không cần biết Git; biết trước một thay đổi ảnh hưởng ai; người khác duyệt trước khi phát hành |
 | Giảng viên | Biết môn mình dạy có đổi đề cương hoặc kỳ học không |
-| Sinh viên | Chỉ nhận tin khi thay đổi liên quan đến mình; xem chương trình mới nhất ở một chỗ |
-| Nhóm Dev, AI | Dữ liệu môn học và luật kiểm tra dùng lại được, không tự nhập |
+| Sinh viên | Chỉ nhận tin khi thay đổi liên quan đến mình, trên kênh mình chọn; xem chương trình mới nhất ở một chỗ |
+| Website trường, LMS, bên tích hợp | Luôn có đúng phiên bản đã phát hành; đọc hoặc gửi yêu cầu qua API có hợp đồng |
 | Giáo viên hướng dẫn, hội đồng | Bằng chứng đo được rằng giải pháp tốt hơn quy trình cũ |
 
-**Ràng buộc.** Nhóm 3 sinh viên; chi phí gần 0 (GitHub Free/Pro, gói miễn phí, credit sinh viên); không có SSO hay API của hệ thống trường; dữ liệu sinh viên là dữ liệu cá nhân.
+**Phạm vi.** Hiện tại: Trường CSE của HCMIU, 4 ngành thật (CS, CE, NE, DS). Thiết kế cho nhiều khoa (khoa là tenant), việc thêm khoa khác hay trường khác là hướng phát triển. Web lập kế hoạch học cho sinh viên nằm ngoài phạm vi; cổng web (`services/portal`) là giao diện chính thức.
 
-**Thuộc tính chất lượng ưu tiên** (từ cao xuống): đúng đắn của dữ liệu, truy vết được, tin cậy khi gửi tin, dễ dùng cho người không biết Git, chi phí, bảo mật dữ liệu cá nhân.
+**Ràng buộc.** Chi phí gần 0 (GitHub Pro, gói miễn phí, khoảng 110 USD credit AWS); không có SSO hay API của hệ thống trường; dữ liệu sinh viên là dữ liệu cá nhân; Zalo OA và Messenger chưa có tài khoản đã xác minh nên chạy giả lập.
+
+**Thuộc tính chất lượng ưu tiên** (từ cao xuống): đúng đắn của dữ liệu, truy vết được, tin cậy khi phân phối (không mất, không trùng, các kênh không lệch phiên bản), dễ dùng cho người không biết Git, chi phí, bảo mật dữ liệu cá nhân.
 
 ## 2. Ngữ cảnh (C4 mức 1)
 
@@ -28,139 +30,178 @@ Trạng thái: 20/11/2026. Phần đánh dấu *(dự kiến)* chưa làm.
 flowchart TB
   staff["Phòng đào tạo, khoa<br/>(không dùng Git)"]
   devops["DevOps<br/>(dùng Git)"]
+  partner["Bên tích hợp<br/>(web nhóm, hệ thống khác)"]
   student["Sinh viên"]
   teacher["Giảng viên"]
-  sys["Hệ thống phát hành<br/>chương trình đào tạo"]
-  gh["GitHub<br/>(repo, Actions, Pages)"]
-  chat["Teams, Telegram"]
+  sys["Hệ thống phát hành và phân phối<br/>chương trình đào tạo"]
+  gh["GitHub<br/>(repo, Actions, Pages, Releases)"]
+  chat["Teams, Telegram, Discord<br/>(Zalo, Messenger giả lập)"]
   mail["Máy chủ SMTP"]
-  web["Web kế hoạch học<br/>(Dev, dự kiến)"]
-  faculty["Trang khoa, Moodle"]
+  site["Website trường (WordPress),<br/>LMS, trang khoa"]
 
-  staff -- "issue form" --> sys
+  staff -- "cổng web" --> sys
+  partner -- "Release API /v1" --> sys
   devops -- "PR" --> sys
   sys -- "chạy trên" --- gh
-  sys -- "tin chung" --> chat
+  sys -- "tin theo người, theo nhóm" --> chat
   sys -- "email riêng" --> mail --> student & teacher
-  student -- "xem web, PDF" --> sys
-  web -- "đọc JSON" --> sys
-  faculty -- "đọc RSS, iframe" --> sys
+  student -- "tự đăng ký kênh, chủ đề" --> sys
+  sys -- "đẩy và đối soát" --> site
+  site -- "RSS, iframe, JSON" --> sys
 ```
 
-## 3. Các khối (C4 mức 2)
+## 3. Nguồn dữ liệu
+
+Mỗi loại dữ liệu có đúng một nơi được sửa ([ADR 0022](adr/0022-git-la-nguon-chuan-db-chi-giu-trang-thai.md)):
+
+| Dữ liệu | Nơi lưu | Ai được sửa |
+|---|---|---|
+| Chương trình, danh mục môn, đề cương | YAML trong Git (`curriculum/data`) | Chỉ qua PR có `ci-ok` (cổng web, Release API, issue form, người dùng Git) |
+| Bản nháp (`ops`), trạng thái duyệt, thành viên khoa, khóa API, nhật ký | DB của cổng web | Cổng web |
+| Người đăng ký, lượt gửi, thử lại, hàng chết, trạng thái đồng bộ đích, tài khoản kênh của khoa | Postgres của Delivery Service | Delivery Service |
+| HTML, JSON, PDF, tin tức, RSS, báo cáo, manifest | Sinh từ tag khi phát hành | Không ai sửa tay |
+
+Danh sách người nhận thật không nằm trong Git: nằm trong secret `SUBSCRIBERS_YAML` và trong Postgres của Delivery Service ([ADR 0020](adr/0020-khoa-rieng-cho-tung-ben-tich-hop.md)).
+
+## 4. Các khối (C4 mức 2)
 
 ```mermaid
 flowchart LR
+  subgraph portal["services/portal"]
+    ui["Giao diện web<br/>soạn, xem trước, duyệt"]
+    rapi["Release API /v1<br/>khóa riêng mỗi bên"]
+    pdb[("DB cổng web<br/>requests, ops, khoa")]
+    emb["Trang nhúng /nhung"]
+  end
   subgraph repo["Repo GitHub"]
-    data[("curriculum/data<br/>YAML: 4 ngành,<br/>danh mục môn")]
-    forms["Issue forms"]
-    req["curriculum-requests<br/>apply_request.py"]
-    ci["ci.yml<br/>validate.py + Rego,<br/>impact.py"]
+    data[("curriculum/data<br/>YAML")]
+    forms["Issue forms,<br/>bundles/*.xlsx|json"]
+    ci["ci.yml<br/>validate.py + Rego,<br/>impact.py, bảo mật"]
     tag["curriculum-autotag"]
-    pub["curriculum-publish<br/>build, deploy, release,<br/>notify"]
-    tf["terraform-github<br/>cấu hình repo"]
+    pub["curriculum-publish<br/>build, ký, deploy,<br/>kiểm tra, rollback"]
+    wpr["wordpress-reconcile<br/>3 giờ một lần"]
   end
-  pages[("GitHub Pages<br/>HTML, JSON, PDF,<br/>RSS, báo cáo")]
-  rel[("GitHub Releases")]
-  hcp[("HCP Terraform<br/>state")]
-  subgraph delivery["services/delivery (Compose)"]
-    api["API FastAPI<br/>CloudEvents + HMAC"]
-    pg[("Postgres<br/>outbox, subscribers")]
+  pages[("Pages, Releases<br/>HTML, JSON, PDF,<br/>RSS, báo cáo")]
+  subgraph delivery["services/delivery"]
+    dapi["API<br/>CloudEvents + HMAC,<br/>/subscribe"]
+    dpg[("Postgres<br/>outbox, deliveries,<br/>sync_targets")]
     relay["Relay"]
-    rs[("Redis Streams<br/>mỗi kênh 1 stream")]
-    wk["Worker email,<br/>telegram, teams"]
+    rs[("Redis Streams<br/>ưu tiên")]
+    wk["Worker theo kênh<br/>token bucket,<br/>circuit breaker"]
+    sync["Worker sync<br/>đối soát"]
+    dig["Bản tin tuần"]
   end
+  ai["services/ai<br/>tóm tắt, hỏi đáp"]
+  ext["Email, Teams, Telegram,<br/>Discord, Zalo, Messenger"]
+  lms["LMS"]
+  wp["WordPress"]
 
-  forms --> req --> data
-  data --> ci --> tag --> pub
-  pub --> pages & rel
-  pub -- "dự phòng: notify.py gửi thẳng" --> ext["Teams, Telegram, SMTP"]
-  pub -- "có DELIVERY_URL: send_event.py" --> api
-  api --> pg --> relay --> rs --> wk --> ext
-  tf --> hcp
+  ui & rapi --> pdb
+  pdb -- "ops → nhánh → PR" --> data
+  forms --> data
+  data --> ci --> tag --> pub --> pages
+  pub -- "sự kiện phát hành" --> dapi
+  dapi --> dpg --> relay --> rs --> wk --> ext
+  dpg --> sync --> lms
+  sync -. "quan sát" .-> pages
+  dpg --> dig --> rs
+  pub --> wp
+  wpr --> wp
+  ui & emb --> ai
 ```
 
-| Khối | Công nghệ | Trách nhiệm |
-|---|---|---|
-| Dữ liệu curriculum | YAML + JSON Schema | Nguồn sự thật duy nhất; mỗi ngành có `version`, đổi version là phát hành |
-| Luật kiểm tra | Python (`validate.py`) và Rego (`policy/curriculum.rego`) | Hai bản cài đặt cùng một bộ luật, CI so kết quả; Rego để sau này chạy trong trình duyệt (WASM) và backend |
-| Đánh giá tác động | `impact.py`, `diff.py`, `bundle.py compare` | Môn bị kéo theo qua chuỗi tiên quyết, sinh viên trực tiếp/gián tiếp, mức rủi ro |
-| Cổng cho người không biết Git | Issue forms + `apply_request.py`; file Excel + `excel.py` | Biến form thành PR có kiểm tra, không ai sửa YAML bằng tay; bên ngoài gửi cả phiên bản bằng Excel để xem báo cáo trước |
-| Phát hành | GitHub Actions, Pages, Releases | Xuất JSON, HTML, PDF, tin tức, RSS, báo cáo; chỉ deploy từ tag hợp lệ |
-| Thông báo | `send_notifications.sh`, `notify.py` | Gửi qua dịch vụ khi có `DELIVERY_URL`, chờ kết quả theo kênh; dịch vụ không nhận thì `notify.py` gửi thẳng từ runner (không nhật ký bền) |
-| Dịch vụ gửi tin | FastAPI, Postgres, Redis Streams | Outbox chống trùng, thử lại, hàng chết, tự quản lý đăng ký, `/metrics` |
-| Cấu hình nền tảng | Terraform (`integrations/github`), HCP Terraform | Ruleset, Pages, environment, quyền token dưới dạng code, phát hiện drift |
-| Web, AI | Node.js, FastAPI (khung mẫu) | Nhóm Dev và AI; ghép qua `contracts/ai-api.yaml` và JSON trên Pages |
+| Khối | Công nghệ | Trách nhiệm | ADR |
+|---|---|---|---|
+| Dữ liệu curriculum | YAML + JSON Schema | Nguồn chuẩn duy nhất; mỗi ngành có `version`, phát hành bằng tag `<ngành>-<năm>.<số>` | 0001, 0022 |
+| Luật kiểm tra | `validate.py` và `policy/curriculum.rego` | Hai bản cài đặt cùng bộ luật, CI so kết quả | 0004 |
+| Đánh giá tác động | `impact.py`, `bundle.py compare` | Môn bị kéo theo, sinh viên trực tiếp/gián tiếp, giảng viên, mức rủi ro | |
+| Cổng web | FastAPI, Jinja, SQLite/Postgres | Đăng nhập bằng link email, khoa là tenant, vai trò soạn/duyệt, bốn mắt; lưu `ops`, mở PR, chờ `ci-ok`, merge | 0014 |
+| Release API | `/v1` trong cổng web, `contracts/release-api.yaml` | Cho bên tích hợp: xem chương trình, xem trước, gửi yêu cầu, duyệt, từ chối; kiểm thử hợp đồng bằng Schemathesis | 0019, 0020 |
+| Kênh cho người không dùng cổng | Issue forms, `apply_request.py`; Excel/JSON qua `bundles/` | Biến form hoặc file thành PR có kiểm tra | 0005 |
+| Phát hành | GitHub Actions, Pages, Releases | Xuất HTML, JSON, PDF, tin tức, RSS, JSON Feed, iframe; manifest có chữ ký, kiểm tra sau deploy, tự rollback | 0003, 0009 |
+| Phân phối | Delivery Service: FastAPI, Postgres outbox, Redis Streams | Đăng ký theo chủ đề, xác nhận hai bước, bản tin tuần, tài khoản kênh riêng của khoa, ưu tiên, token bucket, circuit breaker, chống trùng, hàng chết | 0006, 0010, 0016, 0017 |
+| Đồng bộ đích | Worker `sync`, `wordpress.py --reconcile` | Đưa LMS, Pages, WordPress về đúng phiên bản; không rollback khi đích sập; sửa tay thì báo | 0012, 0013 |
+| Nhúng | `/nhung` của cổng web, `embed.js` | Trang chỉ đọc nhúng vào web trường, danh sách origin được phép | 0018 |
+| AI | `services/ai` | Viết tin thay đổi theo người nhận và kênh, hỏi đáp từ bản đã phát hành; có bộ kiểm và câu mẫu dự phòng | 0015 |
+| Cấu hình nền tảng | Terraform (`integrations/github`) | Ruleset, Pages, environment, quyền token dưới dạng code, phát hiện drift | 0007 |
+| Bảo mật trong CI | gitleaks, Bandit, zizmor, ghim action theo SHA, Trivy, Dependabot | Chặn bí mật, lỗi bảo mật và action không ghim ngay trong `ci-ok` | 0021 |
 
-## 4. Một lần phát hành chạy thế nào
+## 5. Một lần phát hành chạy thế nào
 
 ```mermaid
 sequenceDiagram
-  actor U as Phòng đào tạo
-  participant I as Issue form
-  participant B as Bot (Actions)
-  participant C as CI
-  participant M as main
+  actor E as Người soạn (khoa)
+  actor A as Người duyệt
+  participant W as Cổng web
+  participant G as GitHub (PR, CI)
   participant P as Publish
-  participant G as Pages / Release
-  participant N as Kênh thông báo
-  U->>I: Điền "đổi kỳ học" cho IT013IU
-  I->>B: issue opened (nhãn yeu-cau-curriculum)
-  B->>M: mở PR yeu-cau/<n>
-  B->>C: workflow_dispatch (token của Actions không tự kích CI)
-  C-->>B: ci-ok + comment tác động (môn kéo theo, SV ảnh hưởng, rủi ro)
-  U->>M: Merge (ruleset: qua PR, ci-ok xanh)
-  M->>P: autotag cs-<phiên bản mới>, dispatch publish
-  P->>P: build: validate, changelog, impact, export, report, news, PDF
-  P->>G: deploy Pages (environment chỉ nhận tag *-*.*), ghi Release
-  P->>N: Teams, Telegram, email từng người bị ảnh hưởng
+  participant S as Pages, WordPress
+  participant D as Delivery Service
+  participant N as Kênh, LMS
+  E->>W: Kéo môn sang kỳ khác, sửa đề cương
+  W-->>E: Xem trước: lỗi bằng tiếng Việt, rủi ro, số người bị ảnh hưởng
+  E->>W: Gửi duyệt (lưu ops)
+  A->>W: Duyệt (không phải người soạn)
+  W->>G: Áp ops lên main, mở PR, chờ ci-ok
+  G-->>W: ci-ok xanh
+  W->>G: Merge
+  G->>P: autotag cs-<phiên bản mới>, dispatch publish
+  P->>P: validate, impact, export, PDF, báo cáo, tin tức, ký manifest
+  P->>S: Deploy Pages, ghi Release, đăng WordPress
+  P->>P: Kiểm tra sau deploy; sai thì tự rollback
+  P->>D: Sự kiện phát hành (CloudEvents, HMAC)
+  D->>N: Tin cho từng người bị ảnh hưởng theo kênh họ chọn; đẩy LMS
 ```
 
-Nếu CI đỏ, PR không merge được và bot ghi lỗi; không có gì được phát hành. Nếu bước gửi tin lỗi, trang Pages vẫn đã lên; hiện tại phải chạy lại job `notify` bằng tay, khi dùng dịch vụ gửi tin thì chỉ gửi lại tin chưa thành công. Nếu LMS sập, phát hành vẫn thành công; worker `sync` của dịch vụ gửi tin đưa LMS về đúng phiên bản khi nó sống lại ([ADR 0012](adr/0012-dong-bo-va-doi-soat.md)).
+Nếu CI đỏ, PR không merge được và không có gì được phát hành. Nếu kiểm tra sau deploy sai, Pages tự về bản trước. Nếu một kênh lỗi, tin ở lại hàng đợi và được thử lại; breaker mở thì không gọi kênh đó nữa cho đến khi nó sống lại; tin không thể giao vào hàng chết và gửi lại được bằng `POST /events/{id}/retry`. Nếu LMS hay WordPress sập, phát hành vẫn thành công; đối soát đưa chúng về đúng phiên bản khi sống lại.
 
-## 5. Triển khai
+## 6. Triển khai
 
 | Thành phần | Hiện tại | Dự kiến |
 |---|---|---|
 | Kiểm tra, phát hành | Runner GitHub-hosted | Giữ nguyên |
 | Trang web, dữ liệu | GitHub Pages | Giữ nguyên |
-| Dịch vụ gửi tin | 1 máy Azure for Students (B1s, Ubuntu 24.04): Terraform tạo máy, Ansible cài Docker, Compose, Caddy HTTPS; CI chạy cùng playbook trên runner ([ADR 0011](adr/0011-delivery-service-tren-azure.md)) | Giữ nguyên |
-| Quan sát | Log của Actions, step summary | Prometheus, Grafana, OpenTelemetry trên cùng VPS |
-| State hạ tầng | HCP Terraform, workspace `interactive-curriculum-github` và `interactive-curriculum-azure` | Giữ nguyên |
-| Image | GHCR (web, ai, `delivery` theo commit), quét Trivy | Giữ nguyên |
+| Cổng web, Delivery Service, AI | Chạy bằng một lệnh `docker compose up -d --build --wait` ở gốc repo (cổng web 8090, Delivery 8080, AI 8000, Mailpit, chat giả, LMS giả); CI chạy cùng bộ này (job `stack`). Chưa triển khai lên máy chủ nào | Một máy chủ cloud (code Terraform + Ansible cho Azure đã có, [ADR 0011](adr/0011-delivery-service-tren-azure.md); đang cân nhắc AWS) |
+| DB cổng web | SQLite khi thử | Postgres |
+| Quan sát | `/metrics` kiểu Prometheus, log của Actions, step summary | Grafana và cảnh báo; bảng trạng thái phát hành theo phiên bản × kênh trong cổng web |
+| State hạ tầng | HCP Terraform | Giữ nguyên |
+| Image | GHCR, quét Trivy | Giữ nguyên |
 
-Kubernetes không dùng: một máy chạy Compose đủ cho vài nghìn tin mỗi lần phát hành (xem [ADR 0008](adr/0008-chua-dung-kubernetes.md)).
+Kubernetes không dùng: một máy chạy Compose đủ cho quy mô HCMIU ([ADR 0008](adr/0008-chua-dung-kubernetes.md), số đo ở mục 7).
 
-## 6. Kịch bản thuộc tính chất lượng
+## 7. Kịch bản thuộc tính chất lượng
 
-Mỗi kịch bản viết theo dạng: tác nhân, tình huống, phản ứng mong muốn, thước đo. Cột cuối ghi bằng chứng đã có hoặc thí nghiệm sẽ làm.
+Mỗi kịch bản viết theo dạng: tác nhân, tình huống, phản ứng mong muốn, thước đo. Cột cuối ghi bằng chứng đã có hoặc thí nghiệm sẽ làm. Số thử tải lấy từ [services/delivery/experiments](../services/delivery/experiments/README.md): 10.000 người nhận, 4 ngành phát hành cùng lúc, một máy Docker Compose.
 
 | # | Thuộc tính | Kịch bản | Thước đo | Bằng chứng |
 |---|---|---|---|---|
 | Q1 | Đúng đắn | Người sửa đặt môn trước môn tiên quyết của nó | CI đỏ, PR không merge được | Thí nghiệm tiêm lỗi: 874/874 dữ liệu sai bị bắt, 0/111 báo nhầm (`curriculum/experiments/fault-injection`) |
 | Q2 | Đúng đắn | Hai bản luật Python và Rego cho kết quả khác nhau | CI đỏ ở bước so sánh | 985/985 trường hợp khớp |
-| Q3 | Truy vết | Hỏi "ai đổi kỳ của IT013IU, khi nào, vì sao" | Trả lời được từ Git trong 1 phút | Issue, PR, tag, Release liên kết với nhau |
-| Q4 | Tin cậy gửi tin | Worker bị giết giữa lúc gửi 205 tin | 0 tin mất, 0 tin trùng | Test e2e trong CI |
-| Q5 | Tin cậy gửi tin | SMTP sập 30 phút khi phát hành cho 5000 sinh viên | 100% tin đến trong 60 phút sau khi SMTP lên lại, 0 trùng | *(dự kiến)* thí nghiệm trên VPS |
-| Q6 | Hiệu năng | Phát hành cho 5000 sinh viên | 99% tin đến trong 10 phút (SLO) | *(dự kiến)* k6 trên VPS |
-| Q7 | Dễ dùng | Người không biết Git đổi kỳ học của một môn | Xong bằng 1 form, không cần hỏi DevOps | Đã thử 15/11 (`cs-2026.5`); *(dự kiến)* thử với 2-3 người |
-| Q8 | Đúng người nhận | Đổi 2 môn của CS | Chỉ sinh viên và giảng viên liên quan nhận email | `cs-2026.2`: chỉ SV001 trực tiếp, SV002 gián tiếp |
-| Q9 | Cấu hình | Ai đó sửa tay ruleset trên web | Phát hiện trong 7 ngày, mở issue | Drift check thứ Hai |
-| Q10 | Bảo mật | Ai đó gửi sự kiện giả vào dịch vụ gửi tin | Bị từ chối 401 | Test chữ ký HMAC |
-| Q11 | Đồng bộ | LMS sập đúng lúc phát hành, sau đó có người sửa tay LMS | Không rollback; LMS tự khớp khi sống lại; lệch do sửa tay được sửa trong một chu kỳ kiểm tra | `tests/sync_e2e.py` trong CI: khớp 3 giây sau khi sống lại, đẩy đúng 1 lần ([ADR 0012](adr/0012-dong-bo-va-doi-soat.md)) |
-| Q12 | Đồng bộ | Website WordPress của trường sập lúc phát hành, hoặc có người xóa bài, đưa trang về bản cũ | Thông báo vẫn gửi; trong 3 giờ website có lại bài, PDF, trang đúng bản; sửa tay đúng phiên bản thì báo issue, không ghi đè | Job `publish-e2e` của CI: xóa trang và PDF, sửa tay, trang bản cũ, thùng rác, tắt website ([ADR 0013](adr/0013-doi-soat-wordpress.md)) |
+| Q3 | Truy vết | Hỏi "ai đổi kỳ của IT013IU, khi nào, ai duyệt" | Trả lời được từ PR, tag, nhật ký cổng web | Yêu cầu cổng web ghi `Requested-by:` trong commit; manifest có chữ ký |
+| Q4 | Tin cậy gửi tin | Worker email bị giết khi đã gửi 30% | 0 tin mất, 0 tin trùng | 0 / 0 (thử tải) |
+| Q5 | Tin cậy gửi tin | Máy chủ email trả lỗi 5 phút khi đang gửi | 0 tin chết; không phí lần thử | 0 tin chết; lần thử bị phí 45.689 → 14 nhờ circuit breaker |
+| Q6 | Hiệu năng | 3 worker mỗi kênh gửi qua nền tảng có giới hạn tốc độ | Ít lỗi 429 | 3.753 → 256 lần 429 (−93%) nhờ token bucket chung |
+| Q7 | Đúng thứ tự | Sinh viên có môn bị đổi và người chỉ theo dõi ngành cùng chờ | Người bị ảnh hưởng nhận trước | p95 email 43 s → 24 s cho sinh viên bị ảnh hưởng |
+| Q8 | Tin cậy gửi tin | Khởi động lại Redis khi đang gửi | 0 mất; trùng trong cam kết "ít nhất một lần" | 0 mất, 4 trùng; *(dự kiến)* đo lại vài lần, tìm nguyên nhân |
+| Q9 | Dễ dùng | Người không biết Git đổi kỳ học của một môn | Xong trên cổng web, không cần hỏi DevOps | Đã thử bằng issue form 15/11 (`cs-2026.5`); *(dự kiến)* SUS với 3-5 người |
+| Q10 | Đúng người nhận | Đổi 2 môn của CS | Chỉ sinh viên và giảng viên liên quan nhận tin | `cs-2026.2`: chỉ SV001 trực tiếp, SV002 gián tiếp |
+| Q11 | Đồng bộ | LMS sập đúng lúc phát hành, sau đó có người sửa tay LMS | Không rollback; LMS tự khớp khi sống lại | `tests/sync_e2e.py`: khớp khoảng 3 giây sau khi sống lại, đẩy đúng 1 lần |
+| Q12 | Đồng bộ | WordPress sập lúc phát hành, hoặc có người xóa bài | Thông báo vẫn gửi; trong 3 giờ website có lại bài đúng bản | Job `publish-e2e` ([ADR 0013](adr/0013-doi-soat-wordpress.md)) |
+| Q13 | Bảo mật | Ai đó gửi sự kiện giả, hoặc dùng khóa API ngoài phạm vi khoa | Bị từ chối | Test chữ ký HMAC; test phạm vi khóa API |
+| Q14 | Quan sát | Người vận hành hỏi "bản cs-2026.9 đã tới những đâu" | Một trang trả lời theo từng đích và kênh | *(dự kiến)* trang "Trạng thái phát hành" + `GET /v1/releases/{tag}/status` |
 
-## 7. Vấn đề xuyên suốt
+## 8. Vấn đề xuyên suốt
 
-- **Dữ liệu cá nhân.** `curriculum/subscribers.yaml` vẫn nằm trong Git. Hướng xử lý: chuyển vào Postgres của dịch vụ gửi tin (đã có API `POST /subscribers/import`), hoặc mã hóa bằng SOPS. Bài tin và trang Pages không chứa email (CI kiểm tra).
-- **Bí mật.** Mọi token nằm trong GitHub Secrets; Terraform chỉ đọc **tên** secret. PAT của Terraform là fine-grained, chỉ một repo.
-- **Đầu vào không tin cậy.** Nội dung issue form đi vào workflow qua biến môi trường, không ghép thẳng vào lệnh shell. Sự kiện gửi tới dịch vụ phải có chữ ký HMAC.
-- **Quyền tối thiểu.** Mỗi workflow khai báo `permissions:` riêng; `main` chỉ đổi qua PR có `ci-ok`.
-- **Chuỗi cung ứng.** Dependabot gom PR theo tuần; Trivy quét image; phiên bản action và image được ghim.
+- **Dữ liệu cá nhân.** `curriculum/subscribers.yaml` chỉ còn dữ liệu giả (CI kiểm tra bằng `scripts/check_pii.py`); danh sách thật ở secret `SUBSCRIBERS_YAML` và Postgres của Delivery Service. Lịch sử Git cũ vẫn còn 2 email trước đây. Xem trước chỉ trả số người bị ảnh hưởng, không trả mã sinh viên.
+- **Bí mật.** Token nằm trong GitHub Secrets hoặc biến môi trường; tài khoản kênh của khoa mã hóa bằng `CHANNEL_SECRET_KEY`. Terraform chỉ đọc tên secret.
+- **Đầu vào không tin cậy.** Nội dung issue form đi vào workflow qua biến môi trường. Sự kiện gửi tới Delivery Service phải có chữ ký HMAC. Hỏi đáp công khai giới hạn 5 lần/phút mỗi IP.
+- **Quyền tối thiểu.** Mỗi workflow khai báo `permissions:`; checkout không giữ token khi không cần push; `main` chỉ đổi qua PR có `ci-ok`; khóa API giới hạn theo khoa.
+- **Chuỗi cung ứng.** Action ghim theo SHA, Dependabot có thời gian chờ 7 ngày, Trivy quét image.
+- **Chạy nhiều bản.** Chưa hỗ trợ: khóa git và giới hạn tốc độ của cổng web nằm trong bộ nhớ một tiến trình.
 
-## 8. Lộ trình tiến hóa
+## 9. Lộ trình
 
-1. **Bây giờ:** mọi thứ trên GitHub, chi phí 0.
-2. **Kế tiếp:** publish gọi dịch vụ gửi tin (có đường lùi gửi thẳng) và dịch vụ chạy trên 1 máy Azure tạo bằng Terraform + Ansible (đã có code); Grafana và SLO; số liệu kiểu DORA cho phát hành.
-3. **Khi nhiều khoa dùng:** workflow dùng lại được (reusable workflow) và repo mẫu cho mỗi khoa; bộ luật thành artifact có phiên bản; API đọc dữ liệu có phiên bản cho web.
-4. **Chỉ khi cần nhiều máy:** cân nhắc Kubernetes và GitOps.
+1. **Đã có:** soạn và duyệt trên cổng web, Release API, phát hành có ký và rollback, phân phối theo đăng ký có chịu tải, đối soát đích.
+2. **Trước bảo vệ:** trang trạng thái phát hành theo phiên bản × kênh; thêm/bỏ môn, sửa tín chỉ và tiên quyết, tải Excel lên cổng web (đều là `ops`, ADR 0022); đo KPI có baseline và SUS.
+3. **Sau:** hẹn giờ phát hành; giới hạn tốc độ và khóa của cổng web trong Redis/Postgres để chạy nhiều bản; thử sao lưu và khôi phục; Grafana và cảnh báo; triển khai lên một máy chủ cloud.
+4. **Khi nhiều khoa, nhiều trường dùng:** workflow dùng lại được và repo mẫu; bộ luật thành artifact có phiên bản; SSO.
