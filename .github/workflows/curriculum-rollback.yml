@@ -106,7 +106,7 @@ jobs:
           cmp "$TAG.manifest.json" site/release-manifest.json
           python ../tools/release_manifest.py check --site site --manifest "$TAG.manifest.json"
 
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: curriculum/rb/site
 
