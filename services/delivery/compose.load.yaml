@@ -50,7 +50,7 @@ services:
   # Thử tải các link người nhận bấm (trang tự quản lý, trang xác nhận): ~100 yêu cầu/giây.
   # Token lấy từ tests/load/out/tokens.json do fanout.py ghi ra.
   k6:
-    image: grafana/k6:1.4.2
+    image: grafana/k6:2.4.0
     profiles: ["k6"]
     command: ["run", "--summary-export=/out/k6-summary.json", "/scripts/links.js"]
     environment:
