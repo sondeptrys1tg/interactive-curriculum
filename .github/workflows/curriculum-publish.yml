@@ -151,7 +151,7 @@ jobs:
         run: |
           echo '{"loi_gia_lap": true}' > "site/$PROG.json"
           echo "::warning::Đã làm hỏng site/$PROG.json sau khi ký. Kiểm tra sau deploy phải bắt được và rollback."
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: curriculum/site
 
