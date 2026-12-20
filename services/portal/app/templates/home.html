@@ -12,16 +12,29 @@
   <a class="kpi" href="/yeu-cau"><span class="kpi-label">Đã phát hành</span><strong>{{ kpi.merged }}</strong><span class="kpi-foot">qua cổng web</span></a>
 </section>
 {% endif %}
-{% if waiting %}
-<section class="card attention">
-  <h2 class="card-title">Chờ bạn duyệt ({{ waiting|length }})</h2>
-  <ul>{% for r in waiting %}<li><a href="/yeu-cau/{{ r.id }}">#{{ r.id }} {{ r.program|upper }}</a> của {{ r.author }}</li>{% endfor %}</ul>
-</section>
-{% endif %}
-{% if mine %}
-<section class="card">
-  <h2 class="card-title">Yêu cầu của bạn</h2>
-  <ul>{% for r in mine %}<li><a href="/yeu-cau/{{ r.id }}">#{{ r.id }} {{ r.program|upper }}</a> · <span class="badge {{ r.status }}">{{ STATUS[r.status] }}</span> · {{ r.ops|length }} thay đổi</li>{% endfor %}</ul>
+{% if faculties %}
+{% set progs = faculties|map(attribute="programs")|sum(start=[]) %}
+<section class="card {% if waiting %}attention{% endif %}">
+  <div class="todo-head">
+    <h2 class="card-title">Việc cần làm</h2>
+    {% if progs %}
+    <form method="get" action="/tao-thay-doi" class="row">
+      <label class="sr-only" for="new-prog">Ngành</label>
+      <select id="new-prog" name="nganh">{% for p in progs %}<option value="{{ p.slug }}">{{ p.slug|upper }} · {{ p.name }}</option>{% endfor %}</select>
+      <button>Tạo thay đổi</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if waiting or mine %}
+  <ul class="todo">
+    {% for r in waiting %}<li><span class="badge submitted">Chờ bạn duyệt</span> <span>#{{ r.id }} {{ r.program|upper }} của {{ r.author }}{% if r.reason %}: {{ r.reason }}{% endif %}</span>
+      <a class="button" href="/yeu-cau/{{ r.id }}">Xem và duyệt</a></li>{% endfor %}
+    {% for r in mine %}<li><span class="badge {{ r.status }}">{{ STATUS[r.status] }}</span> <span>#{{ r.id }} {{ r.program|upper }} · {{ r.ops|length }} thay đổi</span>
+      <a class="button {% if r.status != 'draft' %}secondary{% endif %}" href="/yeu-cau/{{ r.id }}">{{ "Soạn tiếp và gửi duyệt" if r.status == "draft" else "Xem trạng thái" }}</a></li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Không có việc nào đang chờ bạn. Để sửa chương trình, chọn ngành rồi bấm "Tạo thay đổi".</p>
+  {% endif %}
 </section>
 {% endif %}
 {% for f in faculties %}

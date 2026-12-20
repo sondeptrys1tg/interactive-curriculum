@@ -3,14 +3,53 @@
 {% block body %}
 <h1>{{ code }} {{ course.name }} <span class="muted">{{ course.credits }} tín chỉ</span></h1>
 <p class="muted">Trạng thái đề cương: <strong>{{ "chính thức" if info.status == "official" else "bản nháp" }}</strong>{% if info.source %} · {{ info.source }}{% endif %}</p>
+
+{% if place and place.term %}
+<section class="card">
+  <h2>Vị trí trong chương trình {{ slug|upper }}</h2>
+  <div class="place">
+    <div>
+      <p>Đang ở <strong>kỳ {{ place.term.term }}</strong> ({{ place.term.label }}).</p>
+      {% for side, title in [("before", "Phải học trước"), ("after", "Mở đường cho"), ("with", "Học cùng")] %}
+        {% if place.rel[side] %}<p class="small"><strong>{{ title }}:</strong>
+          {% for r in place.rel[side] %}<a href="/nganh/{{ slug }}/mon/{{ r.code }}">{{ r.code }}</a> {{ r.name }} <span class="muted">({{ r.label }})</span>{% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+      {% endfor %}
+    </div>
+    <form method="post" action="/nganh/{{ slug }}/chuyen" class="stack">
+      <input type="hidden" name="course" value="{{ code }}">
+      <label>Chuyển sang kỳ <select name="term">{% for t in place.terms %}<option value="{{ t.term }}">Kỳ {{ t.term }} · {{ t.label }} · đang {{ t.credits }} TC</option>{% endfor %}</select></label>
+      <label>Đổi chỗ với môn (mã môn ở kỳ đích, không bắt buộc) <input name="swap" size="10" placeholder="ví dụ IT089IU"></label>
+      <button class="secondary">Thêm việc chuyển kỳ vào yêu cầu</button>
+    </form>
+  </div>
+</section>
+{% endif %}
+
+{% if diff %}
+<section class="card attention" id="xem-truoc">
+  <h2>Xem lại {{ diff|length }} mục bạn đã sửa</h2>
+  <p class="muted">Dòng xanh là nội dung thêm vào, dòng gạch đỏ là nội dung bỏ đi. Bấm "Thêm vào yêu cầu" ở cuối trang để xác nhận, hoặc sửa tiếp trong form.</p>
+  {% for d in diff %}
+  <h3 class="small"><strong>{{ d.label }}</strong></h3>
+  <ul class="diff">{% for kind, line in d.lines %}<li class="{{ kind }}">{{ "+ " if kind == "add" else "− " }}{{ line }}</li>{% endfor %}</ul>
+  {% endfor %}
+</section>
+{% endif %}
+
 <form method="post" class="card" action="/nganh/{{ slug }}/mon/{{ code }}">
+  <h2>Sửa đề cương</h2>
   {% for key, (label, is_list) in FIELDS.items() %}
   {% set val = info.get(key) %}
   <label>{{ label }}{% if is_list %} <span class="muted">(mỗi dòng một mục)</span>{% endif %}
     <textarea name="{{ key }}" rows="{{ 5 if is_list else 3 }}">{% if is_list and val %}{{ val|join("\n") }}{% elif val %}{{ val }}{% endif %}</textarea>
   </label>
   {% endfor %}
-  <label class="check"><input type="checkbox" name="official"> Đây là nội dung chính thức đã được khoa thông qua</label>
-  <button>Thêm vào yêu cầu</button>
+  <label class="check"><input type="checkbox" name="official" {% if official %}checked{% endif %}> Nội dung này đã được khoa thông qua chính thức (bỏ trống nếu còn là bản nháp)</label>
+  {% if diff %}
+    <button>Thêm vào yêu cầu</button>
+    <button class="secondary" name="step" value="xem">Xem lại lần nữa</button>
+  {% else %}
+    <button name="step" value="xem">Xem trước thay đổi</button>
+  {% endif %}
 </form>
 {% endblock %}

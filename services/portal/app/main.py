@@ -224,6 +224,12 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
         return render(request, "home.html", faculties=visible, mine=mine, waiting=waiting, own_pending=own_pending,
                       kpi=kpi)
 
+    @app.get("/tao-thay-doi")
+    def new_change(nganh: str = "", me=Depends(me_dep)):
+        """Nút "Tạo thay đổi" ở trang tổng quan: mở bảng kỳ của ngành đã chọn (quyền kiểm ở trang ngành)."""
+        slug = "".join(ch for ch in nganh.lower() if ch.isalnum() or ch == "-")[:40]
+        return go(f"/nganh/{slug}" if slug else "/")
+
     # ------------------------------------------------------------ khoa tự đăng ký không gian
 
     @app.get("/dang-ky-khoa", response_class=HTMLResponse)
@@ -291,30 +297,59 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
             if code not in cat:
                 raise HTTPException(404, f"Không có môn {code}.")
             info = cur.details(data, code)
-        return render(request, "course.html", slug=slug, code=code, course=cat[code], info=info)
+            place = course_place(data, slug, code)
+        return render(request, "course.html", slug=slug, code=code, course=cat[code], info=info, place=place,
+                      diff=None)
+
+    def course_place(data, slug, code):
+        """Môn đang ở kỳ nào, quan hệ với môn khác, và các kỳ khác để chuyển tới (form chuyển kỳ trên trang môn)."""
+        b = cur.board(data, slug)
+        term = next((t for t in b["terms"] if any(c.get("code") == code for c in t["cards"])), None)
+        return {"term": term, "rel": b["relations"].get(code, {"before": [], "after": [], "with": []}),
+                "terms": [t for t in b["terms"] if not term or t["term"] != term["term"]]}
+
+    def syllabus_changes(form, current):
+        """So form sửa đề cương với nội dung hiện tại: (khóa, giá trị mới, dòng diff để xem trước)."""
+        out = []
+        for key, (label, is_list) in cur.FIELDS.items():
+            raw = str(form.get(key, ""))
+            value = [x.strip() for x in raw.splitlines() if x.strip()] if is_list else " ".join(raw.split())
+            old = current.get(key) or ([] if is_list else "")
+            if value == old or not value:
+                continue
+            if is_list:
+                lines = [("del", x) for x in old if x not in value] + [("add", x) for x in value if x not in old]
+                lines = lines or [("add", "(đổi thứ tự các dòng)")]
+            else:
+                lines = ([("del", old)] if old else []) + [("add", value)]
+            out.append({"key": key, "label": label, "value": value, "lines": lines})
+        return out
 
     @app.post("/nganh/{slug}/mon/{code}")
     async def course_save(request: Request, slug: str, code: str, me=Depends(me_dep), conn=Depends(conn_dep)):
         require_program(conn, me, slug)
         form = await request.form()
-        req = draft_for(conn, me, slug, create=True)
+        # Bước xem trước không tạo bản nháp; chỉ khi bấm "Thêm vào yêu cầu" mới tạo.
+        req = draft_for(conn, me, slug, create=form.get("step") != "xem") or {"ops": []}
         with cur.workspace(repo.data) as data:
             try:
                 cur.apply_ops(cfg.tools_dir, data, slug, req["ops"])
             except cur.OpError:
                 pass
             current = cur.details(data, code)
+            diff = syllabus_changes(form, current)
+            if form.get("step") == "xem" and diff:
+                # Bước xem trước: hiện các dòng thêm/bớt, giữ nguyên nội dung đang sửa trong form để bấm xác nhận.
+                cat = cur.catalog(data)
+                info = dict(current, **{d["key"]: d["value"] for d in diff})
+                return render(request, "course.html", slug=slug, code=code, course=cat[code], info=info,
+                              place=course_place(data, slug, code), diff=diff, official=form.get("official") == "on")
         ops = list(req["ops"])
-        changed = 0
-        for key, (_, is_list) in cur.FIELDS.items():
-            raw = str(form.get(key, ""))
-            value = [x.strip() for x in raw.splitlines() if x.strip()] if is_list else " ".join(raw.split())
-            old = current.get(key) or ([] if is_list else "")
-            if value == old or not value:
-                continue
+        changed = len(diff)
+        for d in diff:
+            key = d["key"]
             ops = [o for o in ops if not (o["type"] == "edit" and o["course"] == code and o["field"] == key)]
-            ops.append({"type": "edit", "course": code, "field": key, "value": value, "official": form.get("official") == "on"})
-            changed += 1
+            ops.append({"type": "edit", "course": code, "field": key, "value": d["value"], "official": form.get("official") == "on"})
         if not changed:
             flash(request, "Không có mục nào thay đổi.")
             return go(f"/nganh/{slug}/mon/{code}")
@@ -417,14 +452,36 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
         return go(f"/yeu-cau/{rid}")
 
     @app.post("/yeu-cau/{rid}/gui")
-    def submit(request: Request, rid: int, reason: str = Form(""), me=Depends(me_dep), conn=Depends(conn_dep)):
+    def submit(request: Request, rid: int, reason: str = Form(""), release_form: str = Form(""), enabled: str = Form(""),
+               version: str = Form(""), me=Depends(me_dep), conn=Depends(conn_dep)):
         req = get_request(conn, me, rid)
         if req["status"] != "draft" or req["author"] != me["email"]:
             raise HTTPException(403, "Chỉ người soạn gửi được yêu cầu của mình.")
         repo.refresh()
+        # Giữ lý do đã gõ dù gửi chưa được, để không phải gõ lại.
+        conn.execute(db.requests.update().where(db.requests.c.id == rid).values(reason=reason.strip()))
+        if release_form:
+            # Trang yêu cầu gửi kèm lựa chọn phát hành trong cùng một lần bấm "Gửi duyệt".
+            release = None
+            if enabled == "on":
+                version = version.strip() or cur.next_version(cur.program(repo.data, req["program"])["version"])
+                if f"{req['program']}-{version}" in repo.tags():
+                    flash(request, f"Phiên bản {version} đã phát hành trước đây. Chọn số lớn hơn.", "error")
+                    return go(f"/yeu-cau/{rid}")
+                release = {"version": version}
+                try:
+                    try_ops(req["program"], req["ops"], release)
+                except cur.OpError as e:
+                    flash(request, str(e), "error")
+                    return go(f"/yeu-cau/{rid}")
+            save_ops(conn, req, req["ops"], release)
+            req["release"] = release
         pv = preview(req)
         if not pv["ok"]:
             flash(request, "Yêu cầu còn lỗi hoặc chưa có thay đổi nào, chưa gửi duyệt được.", "error")
+            return go(f"/yeu-cau/{rid}")
+        if not reason.strip():
+            flash(request, "Ghi lý do thay đổi trước khi gửi duyệt. Người duyệt và sinh viên sẽ đọc lý do này.", "error")
             return go(f"/yeu-cau/{rid}")
         req["reason"] = reason.strip()
         title = title_of(req, pv)

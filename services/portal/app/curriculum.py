@@ -87,8 +87,9 @@ def board(data, slug, changed=()):
     """Dữ liệu để vẽ bảng các kỳ: mỗi kỳ một cột, mỗi môn một thẻ."""
     prog, cat = program(data, slug), catalog(data)
     changed = set(changed)
+    rules = prog.get("rules", {})
     terms = []
-    for t in prog["terms"]:
+    for i, t in enumerate(prog["terms"]):
         cards, credits = [], 0
         for item in t["courses"]:
             if isinstance(item, dict):
@@ -100,10 +101,45 @@ def board(data, slug, changed=()):
             credits += c["credits"] if counts else 0
             cards.append({"code": item, "name": c["name"], "credits": c["credits"], "counts": counts,
                           "changed": item in changed})
-        terms.append({"term": t["term"], "label": t.get("label", f"Kỳ {t['term']}"), "summer": t.get("kind") == "summer",
-                      "credits": credits, "cards": cards})
+        summer = t.get("kind") == "summer"
+        # Cùng quy tắc với validate.py: kỳ cuối và kỳ có min_exempt không xét mức tối thiểu; kỳ hè có mức tối đa riêng.
+        lo = 0 if summer or i == len(prog["terms"]) - 1 or "min_exempt" in t else rules.get("min_credits_per_term", 0)
+        hi = rules.get("max_credits_summer" if summer else "max_credits_per_term", 0)
+        terms.append({"term": t["term"], "label": t.get("label", f"Kỳ {t['term']}"), "summer": summer,
+                      "credits": credits, "cards": cards, "lo": lo, "hi": hi,
+                      "state": "under" if lo and credits < lo else "over" if hi and credits > hi else "ok"})
     return {"program": prog["program"], "name": prog.get("name", ""), "version": str(prog["version"]),
-            "rules": prog.get("rules", {}), "terms": terms}
+            "rules": rules, "terms": terms, "relations": relations(prog, cat)}
+
+
+RELATION_LABEL = {"prerequisite": "tiên quyết", "previous": "học trước", "corequisite": "song hành"}
+
+
+def relations(prog, cat):
+    """Quan hệ của từng môn trong ngành: môn phải học trước (before), môn mở ra sau nó (after), môn học cùng (with).
+    Lấy từ relations của ngành và cặp lý thuyết + lab song hành trong catalog."""
+    codes = {c for t in prog["terms"] for c in t["courses"] if isinstance(c, str)}
+    out = {c: {"before": [], "after": [], "with": []} for c in codes}
+
+    def add(code, side, other, kind):
+        entry = out.setdefault(code, {"before": [], "after": [], "with": []})
+        item = {"code": other, "name": cat.get(other, {}).get("name", ""), "type": kind,
+                "label": RELATION_LABEL.get(kind, kind)}
+        if not any(x["code"] == other for x in entry[side]):
+            entry[side].append(item)
+
+    for r in prog.get("relations", []):
+        a, b, kind = r["from"], r["to"], r.get("type", "prerequisite")
+        if kind == "corequisite":
+            add(a, "with", b, kind)
+            add(b, "with", a, kind)
+        else:
+            add(b, "before", a, kind)
+            add(a, "after", b, kind)
+    for code in codes:
+        for other in cat.get(code, {}).get("corequisites", []):
+            add(code, "with", other, "corequisite")
+    return {c: v for c, v in out.items() if c in codes}
 
 
 def term_of(prog, code):
