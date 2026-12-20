@@ -200,3 +200,42 @@ def test_local_ci_failure_shows_reason(env):
     st = LocalRepo(repo, TOOLS).status({"ref": "yeu-cau/2", "status": "pending"})
     assert st["ci"] == "failure"
     assert st["error"].startswith("[LỖI]") and "cs.yaml" in st["error"]
+
+
+def test_ux_home_todo_board_and_course_place(env):
+    app, _ = env
+    setup_faculty(app)
+    editor = login(app, "soan@hcmiu.edu.vn")
+    home = editor.get("/").text
+    assert "Việc cần làm" in home and "Tạo thay đổi" in home
+    r = editor.get("/tao-thay-doi?nganh=cs", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/nganh/cs"
+    board = editor.get("/nganh/cs").text
+    assert 'id="board-data"' in board and "/14–24 TC" in board and "Giao diện mẫu" not in board
+    course = editor.get("/nganh/cs/mon/IT013IU").text
+    assert "Phải học trước" in course and "IT069IU" in course and "Chuyển sang kỳ" in course
+
+
+def test_syllabus_preview_step_creates_nothing_until_confirmed(env):
+    app, _ = env
+    setup_faculty(app)
+    editor = login(app, "soan@hcmiu.edu.vn")
+    form = {"assessment": "Giữa kỳ 30%, cuối kỳ 40%, thực hành 30%", "step": "xem"}
+    page = editor.post("/nganh/cs/mon/IT013IU", data=form).text
+    assert "Xem lại 1 mục bạn đã sửa" in page and "Giữa kỳ 30%" in page and 'class="del"' in page
+    assert "/yeu-cau/" not in editor.get("/nganh/cs").text          # bước xem trước không tạo yêu cầu
+    form.pop("step")
+    page = editor.post("/nganh/cs/mon/IT013IU", data=form).text
+    assert "Đã thêm 1 mục sửa của IT013IU" in page
+
+
+def test_submit_needs_reason_and_carries_release_choice(env):
+    app, _ = env
+    setup_faculty(app)
+    editor = login(app, "soan@hcmiu.edu.vn")
+    rid = request_id(editor.post("/nganh/cs/chuyen", data={"course": "IT013IU", "term": 3, "swap": "IT089IU"}).text)
+    page = editor.post(f"/yeu-cau/{rid}/gui", data={"release_form": "1", "enabled": "on", "version": "", "reason": " "}).text
+    assert "Ghi lý do thay đổi" in page and "Đang soạn" in page
+    page = editor.post(f"/yeu-cau/{rid}/gui", data={"release_form": "1", "enabled": "on", "version": "",
+                                                     "reason": "Cân bằng tải kỳ 3"}).text
+    assert "Chờ duyệt" in page and "Khi duyệt sẽ phát hành" in page

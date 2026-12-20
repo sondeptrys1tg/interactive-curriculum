@@ -8,7 +8,7 @@
 openapi: 3.1.0
 info:
   title: Interactive Curriculum Release API
-  version: 0.2.0
+  version: 0.3.0
   description: >
     Mọi lời gọi từ MÁY CHỦ của bên tích hợp (không gọi thẳng từ trình duyệt): gửi `Authorization: Bearer <khóa icp_...>`
     của bên đó và `X-User-Email` của người đang thao tác. Quyền soạn/duyệt = vai trò của email đó ở từng khoa, giới hạn
@@ -431,6 +431,9 @@ components:
         summer: { type: boolean }
         credits: { type: integer }
         cards: { type: array, items: { $ref: "#/components/schemas/Card" } }
+        lo: { type: integer, description: "Tín chỉ tối thiểu của kỳ (0 = không xét: kỳ hè, kỳ cuối, kỳ được miễn)" }
+        hi: { type: integer, description: Tín chỉ tối đa của kỳ (0 = không giới hạn) }
+        state: { type: string, enum: [ok, under, over], description: So tín chỉ của kỳ với lo/hi }
     Board:
       type: object
       required: [program, name, version, rules, terms]
@@ -440,6 +443,23 @@ components:
         version: { type: string }
         rules: { type: object, description: Ngưỡng tín chỉ của ngành (min_credits_per_term, max_credits_per_term, max_credits_summer...) }
         terms: { type: array, items: { $ref: "#/components/schemas/Term" } }
+        relations:
+          type: object
+          description: Theo mã môn trong ngành, các môn phải học trước (before), môn mở ra sau nó (after) và môn học cùng (with)
+          additionalProperties:
+            type: object
+            properties:
+              before: { type: array, items: { $ref: "#/components/schemas/Relation" } }
+              after: { type: array, items: { $ref: "#/components/schemas/Relation" } }
+              with: { type: array, items: { $ref: "#/components/schemas/Relation" } }
+    Relation:
+      type: object
+      required: [code, type]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        type: { type: string, enum: [prerequisite, previous, corequisite] }
+        label: { type: string, description: Tên tiếng Việt của loại quan hệ }
     Program:
       type: object
       required: [program, faculty, next_version, pending_requests, board]

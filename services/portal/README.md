@@ -142,7 +142,10 @@ Hợp đồng: [contracts/release-api.yaml](../../contracts/release-api.yaml), x
 Dev chưa có cổng web chạy thì dựng API giả từ hợp đồng:
 `npx @stoplight/prism-cli mock contracts/release-api.yaml -p 4011`.
 Đổi API = sửa hợp đồng trong cùng PR; `tests/test_release_contract.py` (có Schemathesis) đỏ nếu hai bên lệch.
-Trang kéo thả của cổng web vẫn còn, gắn nhãn **giao diện mẫu**, để demo khi web nhóm chưa xong.
+Từ 21/12/2026 cổng web là giao diện chính thức của khoa (không còn nhãn "giao diện mẫu"): bấm vào một môn mở bảng bên để
+chuyển kỳ hoặc đổi chỗ (chọn từ danh sách), thấy môn học trước/sau; kéo thả vẫn dùng được nhưng không phải cách chính.
+Bảng kỳ trong `/v1/programs/{program}` có thêm `relations` và `lo`/`hi`/`state` của từng kỳ (hợp đồng 0.3.0) để web nhóm
+vẽ cùng thông tin.
 
 ## Giới hạn hiện tại
 

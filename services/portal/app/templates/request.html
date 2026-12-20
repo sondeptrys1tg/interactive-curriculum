@@ -10,7 +10,7 @@
   {% if pv and pv.applied %}
   <ol>{% for line in pv.lines %}<li>{{ line }}
     {% if req.status == "draft" and me.email == req.author and loop.index0 < req.ops|length %}
-    <form method="post" action="/yeu-cau/{{ req.id }}/bo/{{ loop.index0 }}" class="inline"><button class="link">bỏ</button></form>{% endif %}
+    <form method="post" action="/yeu-cau/{{ req.id }}/bo/{{ loop.index0 }}" class="inline"><button class="secondary small-btn" title="Bỏ thay đổi này khỏi yêu cầu">Bỏ</button></form>{% endif %}
   </li>{% endfor %}</ol>
   {% elif pv %}<p class="error-text">{{ pv.error }}</p>
   <ol>{% for op in req.ops %}<li>{{ op }} <form method="post" action="/yeu-cau/{{ req.id }}/bo/{{ loop.index0 }}" class="inline"><button class="link">bỏ</button></form></li>{% endfor %}</ol>
@@ -31,7 +31,9 @@
 {% set imp = pv.impact %}
 <section class="card">
   <h2>Ảnh hưởng · rủi ro <span class="risk r-{{ imp.risk|replace(' ', '-') }}">{{ imp.risk }}</span></h2>
-  {% if imp.reasons %}<p>{{ imp.reasons|join("; ") }}.</p>{% endif %}
+  {% if imp.reasons %}<p>Mức <strong>{{ imp.risk }}</strong> vì: {{ imp.reasons|join("; ") }}.</p>{% endif %}
+  <p class="risk-help">Cách tính: <strong>không đổi</strong> khi lộ trình giữ nguyên (ví dụ chỉ sửa đề cương); <strong>thấp</strong> khi lộ trình đổi nhưng không kéo theo môn hay sinh viên nào khác; <strong>trung bình</strong> khi có môn
+    khác hoặc sinh viên bị kéo theo, hay đổi quan hệ tiên quyết; <strong>cao</strong> khi có lỗi mới, bỏ môn hoặc đổi quy định tín chỉ.</p>
   <div class="stats">
     <div><strong>{{ imp.students.direct|length }}</strong><span>sinh viên bị ảnh hưởng trực tiếp</span></div>
     <div><strong>{{ imp.students.indirect|length }}</strong><span>sinh viên gián tiếp</span></div>
@@ -50,18 +52,23 @@
 {% if req.status == "draft" and me.email == req.author %}
 <section class="card">
   <h2>Gửi duyệt</h2>
-  <form method="post" action="/yeu-cau/{{ req.id }}/phat-hanh" class="row">
-    <label class="check"><input type="checkbox" name="enabled" {% if req.release %}checked{% endif %} onchange="this.form.submit()"> Phát hành phiên bản mới khi được duyệt</label>
-    <label>Phiên bản <input name="version" value="{{ req.release.version if req.release else suggested }}" size="8"></label>
-    <span class="muted">hiện tại {{ current }}</span>
-    <button class="secondary">Lưu</button>
-  </form>
-  <p class="muted">Không chọn phát hành: thay đổi vào dữ liệu chính nhưng chỉ lên website và gửi thông báo ở lần phát hành sau.</p>
   <form method="post" action="/yeu-cau/{{ req.id }}/gui">
-    <label>Lý do thay đổi (người duyệt và sinh viên sẽ đọc) <textarea name="reason" rows="2">{{ req.reason or "" }}</textarea></label>
+    <input type="hidden" name="release_form" value="1">
+    <label>Lý do thay đổi <span class="muted">(bắt buộc; người duyệt và sinh viên sẽ đọc)</span>
+      <textarea name="reason" rows="2" required placeholder="Ví dụ: cân bằng tín chỉ giữa kỳ 3 và kỳ 4 theo góp ý của bộ môn">{{ req.reason or "" }}</textarea></label>
+    <div class="row">
+      <label class="check"><input type="checkbox" name="enabled" checked> Phát hành phiên bản mới ngay khi được duyệt</label>
+      <label>số phiên bản <input name="version" value="{{ req.release.version if req.release else suggested }}" size="8"></label>
+      <span class="muted">(hiện tại {{ current }})</span>
+    </div>
+    <p class="hint">Phát hành nghĩa là cập nhật trang web, PDF và gửi thông báo cho người bị ảnh hưởng. Bỏ chọn nếu muốn gom
+      thay đổi này với các thay đổi khác rồi phát hành sau.</p>
     <button {% if not pv or not pv.ok %}disabled title="Còn lỗi hoặc chưa có thay đổi"{% endif %}>Gửi duyệt</button>
   </form>
-  <form method="post" action="/yeu-cau/{{ req.id }}/huy" class="inline"><button class="link danger">Hủy yêu cầu này</button></form>
+  <details class="danger-zone"><summary>Hủy yêu cầu này</summary>
+    <p class="small">Mọi thay đổi trong yêu cầu #{{ req.id }} sẽ bị bỏ, không lấy lại được.</p>
+    <form method="post" action="/yeu-cau/{{ req.id }}/huy"><button class="danger-btn">Xác nhận hủy yêu cầu</button></form>
+  </details>
 </section>
 {% endif %}
 

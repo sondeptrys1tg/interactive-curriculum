@@ -1,4 +1,105 @@
-// Kéo một môn sang cột kỳ khác. Không có JavaScript thì vẫn dùng được nút "Chuyển" trong từng thẻ.
+// Bảng kỳ: bấm vào một môn mở bảng bên (chuyển kỳ, đổi chỗ chọn từ danh sách, môn học trước/sau), tô sáng các môn
+// liên quan, ô tìm môn. Không có JavaScript thì thẻ môn là link sang trang môn, ở đó cũng có form chuyển kỳ.
+(function () {
+  const board = document.querySelector('.board');
+  const panel = document.getElementById('course-panel');
+  const dataEl = document.getElementById('board-data');
+  if (!board || !panel || !dataEl) return;
+  const data = JSON.parse(dataEl.textContent);
+  const termOf = {};
+  for (const t of data.terms) for (const c of t.cards) if (c.code) termOf[c.code] = t;
+  const form = document.getElementById('panel-move');
+  const termSel = form.elements.term;
+  const swapSel = form.elements.swap;
+  const cards = () => board.querySelectorAll('.course[data-code]');
+  let current = null;
+
+  function clearMarks() {
+    for (const el of cards()) el.classList.remove('sel', 'rel-before', 'rel-after', 'rel-with');
+  }
+  function fillSwap() {
+    const t = data.terms.find((x) => String(x.term) === termSel.value);
+    swapSel.length = 1;
+    if (!t) return;
+    for (const c of t.cards) {
+      if (!c.code) continue;
+      swapSel.add(new Option(`${c.code} ${c.name} (${c.credits} TC)`, c.code));
+    }
+  }
+  const esc = (v) => String(v).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  function relList(title, items) {
+    if (!items || !items.length) return '';
+    const li = items.map((x) => {
+      const t = termOf[x.code];
+      const where = t ? `kỳ ${t.term}` : 'ngoài chương trình';
+      return `<li><a href="#" data-goto="${esc(x.code)}">${esc(x.code)}</a> ${esc(x.name || '')} <span class="muted">· ${esc(x.label)}, ${where}</span></li>`;
+    }).join('');
+    return `<dt>${title}</dt><dd><ul>${li}</ul></dd>`;
+  }
+  function open(code) {
+    const t = termOf[code];
+    if (!t) return;
+    const c = t.cards.find((x) => x.code === code);
+    const rel = data.relations[code] || { before: [], after: [], with: [] };
+    current = code;
+    clearMarks();
+    for (const el of cards()) {
+      const k = el.dataset.code;
+      if (k === code) el.classList.add('sel');
+      else if (rel.before.some((x) => x.code === k)) el.classList.add('rel-before');
+      else if (rel.after.some((x) => x.code === k)) el.classList.add('rel-after');
+      else if (rel.with.some((x) => x.code === k)) el.classList.add('rel-with');
+    }
+    document.getElementById('panel-title').textContent = `${code} ${c.name}`;
+    document.getElementById('panel-where').textContent = `Đang ở kỳ ${t.term} (${t.label}) · ${c.credits} tín chỉ`;
+    const html = relList('Phải học trước', rel.before) + relList('Mở đường cho', rel.after) + relList('Học cùng', rel.with);
+    document.getElementById('panel-rel').innerHTML = html || '<dd class="muted">Môn này không có quan hệ tiên quyết trong chương trình.</dd>';
+    form.elements.course.value = code;
+    termSel.length = 0;
+    for (const x of data.terms) {
+      if (x.term === t.term) continue;
+      termSel.add(new Option(`Kỳ ${x.term} · ${x.label} · đang ${x.credits} TC`, x.term));
+    }
+    fillSwap();
+    document.getElementById('panel-edit').href = `${location.pathname}/mon/${code}`;
+    panel.hidden = false;
+    termSel.focus();
+  }
+  function close() {
+    panel.hidden = true;
+    clearMarks();
+    const el = current && board.querySelector(`.course[data-code="${current}"]`);
+    current = null;
+    if (el) el.focus();
+  }
+  termSel.addEventListener('change', fillSwap);
+  board.addEventListener('click', (e) => {
+    const card = e.target.closest('.course[data-code]');
+    if (!card || e.metaKey || e.ctrlKey || e.shiftKey) return;   // Ctrl+bấm: mở trang môn như link thường
+    e.preventDefault();
+    open(card.dataset.code);
+  });
+  panel.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close]')) { close(); return; }
+    const go = e.target.closest('[data-goto]');
+    if (go) { e.preventDefault(); if (termOf[go.dataset.goto]) open(go.dataset.goto); }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) close(); });
+
+  const search = document.getElementById('course-search');
+  if (search) {
+    search.addEventListener('input', () => {
+      const q = search.value.trim().toLowerCase();
+      for (const el of cards()) {
+        const hit = !q || el.dataset.code.toLowerCase().includes(q) || (el.dataset.name || '').toLowerCase().includes(q);
+        el.classList.toggle('dim', !hit);
+        el.classList.toggle('hit', Boolean(q) && hit);
+      }
+    });
+  }
+})();
+
+// Kéo một môn sang cột kỳ khác (cách nhanh cho người quen; bấm vào môn vẫn là cách chính).
 (function () {
   const board = document.querySelector('.board');
   const form = document.getElementById('move-form');

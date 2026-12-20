@@ -210,7 +210,7 @@ def test_portal_and_api_share_requests(web):
     assert c.get("/v1/requests", headers=as_user(ADMIN)).json()["items"][0]["id"] == rid   # quản trị thấy mọi khoa
 
 
-def test_docs_serve_contract_and_board_is_labelled_sample(web):
+def test_docs_serve_contract_and_board_carries_relations(web):
     from tests.test_portal import login
 
     c, _ = web
@@ -218,4 +218,9 @@ def test_docs_serve_contract_and_board_is_labelled_sample(web):
     assert spec["info"]["title"] == "Interactive Curriculum Release API" and "/v1/changes/preview" in spec["paths"]
     assert "swagger" in c.get("/v1/docs").text.lower()
     editor = login(c.app, "soan@hcmiu.edu.vn")
-    assert "Giao diện mẫu" in editor.get("/nganh/cs").text
+    page = editor.get("/nganh/cs").text
+    assert "Giao diện mẫu" not in page and 'id="board-data"' in page     # cổng web là giao diện chính thức (19/12)
+    board = c.get("/v1/programs/cs", headers=as_user("soan@hcmiu.edu.vn")).json()["board"]
+    assert {"code": "IT069IU", "name": "Object-Oriented Programming", "type": "previous", "label": "học trước"} \
+        in board["relations"]["IT013IU"]["before"]
+    assert all(t["state"] in ("ok", "under", "over") for t in board["terms"])
