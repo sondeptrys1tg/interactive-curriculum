@@ -41,7 +41,7 @@ services:
     ports: ["5432:5432"]
 
   mailpit:
-    image: axllent/mailpit:v1.34.1
+    image: axllent/mailpit:v1.35.1
     ports: ["8025:8025", "1025:1025"]  # 1025: tests/publish_path.py gửi trực tiếp từ máy chạy test
     environment:
       MP_MAX_MESSAGES: "20000"
