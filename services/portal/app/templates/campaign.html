@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block crumbs %}<a href="/khoa/{{ slug }}">Khoa {{ slug|upper }}</a><a href="/khoa/{{ slug }}/chien-dich">Chiến dịch nội dung</a><span>#{{ c.id }}</span>{% endblock %}
+{% block body %}
+<h1>{{ c.title }} <span class="badge c-{{ c.status }}">{{ CSTATUS[c.status] }}</span></h1>
+<p class="muted">Ngành {{ c.program|upper }} · người tạo {{ c.created_by }}{% if c.approved_by %} · người duyệt {{ c.approved_by }}{% endif %}{% if c.cancelled_by %} · hủy bởi {{ c.cancelled_by }}{% endif %}</p>
+<p class="muted">Gửi tới: {% for a in c.audience %}{{ AUDIENCE[a] }}{% if not loop.last %}; {% endif %}{% endfor %}</p>
+{% if c.status == "draft" %}
+<section class="card">
+  {% if can_approve %}
+  <form method="post" action="/khoa/{{ slug }}/chien-dich/{{ c.id }}/duyet" class="inline"><button>Duyệt và lên lịch</button></form>
+  {% elif mine and approver %}<p class="muted">Bạn là người tạo nên không tự duyệt được; nhờ một người duyệt khác của khoa.</p>
+  {% else %}<p class="muted">Đang chờ người duyệt của khoa.</p>{% endif %}
+</section>
+{% endif %}
+{% for p in c.posts %}
+<section class="card">
+  <h2>Bài {{ p.seq }} · {{ p.send_at|vntime }} <span class="badge c-{{ p.status }}">{{ PSTATUS[p.status] }}</span></h2>
+  <p><strong>{{ p.title }}</strong></p>
+  <pre class="message">{{ p.body }}</pre>
+  {% if p.link %}<p><a href="{{ p.link }}">{{ p.link }}</a></p>{% endif %}
+  {% if p.status == "released" %}<p class="muted">Đã ghi {{ p.messages }} tin{% if p.deliveries %}: {% for k, v in p.deliveries.items() %}{{ k }} {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</p>{% endif %}
+</section>
+{% endfor %}
+{% if can_cancel %}
+<section class="card">
+  <form method="post" action="/khoa/{{ slug }}/chien-dich/{{ c.id }}/huy" class="inline"><button class="danger-btn">Hủy các bài chưa đăng</button></form>
+</section>
+{% endif %}
+{% endblock %}

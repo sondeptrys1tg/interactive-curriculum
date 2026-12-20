@@ -103,3 +103,26 @@ def config_from_form(channel, fields, form):
         else:
             out[f["name"]] = v
     return out
+
+
+# ---------------------------------------------------------------- chiến dịch nội dung (ADR 0023)
+
+
+def campaigns(http, faculty):
+    return _call(http, "GET", f"/campaigns?faculty={faculty}")["campaigns"]
+
+
+def campaign(http, cid):
+    return _call(http, "GET", f"/campaigns/{int(cid)}")
+
+
+def create_campaign(http, faculty, payload):
+    return _call(http, "POST", "/campaigns", {**payload, "faculty": faculty})
+
+
+def approve_campaign(http, cid, actor):
+    return _call(http, "POST", f"/campaigns/{int(cid)}/approve", {"actor": actor})
+
+
+def cancel_campaign(http, cid, actor):
+    return _call(http, "POST", f"/campaigns/{int(cid)}/cancel", {"actor": actor})

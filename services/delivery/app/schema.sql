@@ -180,3 +180,43 @@ CREATE TABLE IF NOT EXISTS channel_audit (
 -- kênh còn chỗ (RELAY_MAX_BACKLOG), nên lúc 10.000 tin dồn một lúc, tin trực tiếp vẫn đi trước tin theo dõi.
 ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS priority smallint NOT NULL DEFAULT 1;
 CREATE INDEX IF NOT EXISTS deliveries_ready ON deliveries (channel, priority, id) WHERE status = 'pending';
+
+-- ---------------------------------------------------------------- Chiến dịch nội dung (ADR 0023, 12/2026)
+-- Một nội dung chia thành nhiều bài, mỗi bài một giờ đăng. Bài là tin nhắn (trạng thái phân phối), không phải dữ liệu
+-- chương trình: chương trình vẫn chỉ nằm trong Git (ADR 0022). Tới giờ, app/campaign.py chọn người nhận và ghi tin vào
+-- deliveries trong cùng giao dịch với việc đánh dấu bài 'released'.
+CREATE TABLE IF NOT EXISTS campaigns (
+    id           bigserial PRIMARY KEY,
+    faculty      text,                              -- khoa sở hữu (tài khoản kênh của khoa); NULL = tài khoản chung
+    program      text NOT NULL,
+    tag          text,                              -- phiên bản chương trình mà chiến dịch giới thiệu (không bắt buộc)
+    title        text NOT NULL,
+    audience     text[] NOT NULL,                   -- group, followers
+    status       text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'scheduled', 'done', 'cancelled')),
+    created_by   text NOT NULL DEFAULT '',
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    approved_by  text,
+    approved_at  timestamptz,
+    cancelled_by text,
+    cancelled_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS campaigns_faculty ON campaigns (faculty, id);
+
+CREATE TABLE IF NOT EXISTS campaign_posts (
+    id          bigserial PRIMARY KEY,
+    campaign_id bigint NOT NULL REFERENCES campaigns (id) ON DELETE CASCADE,
+    seq         integer NOT NULL,
+    send_at     timestamptz NOT NULL,
+    title       text NOT NULL,
+    body        text NOT NULL,
+    link        text NOT NULL DEFAULT '',
+    status      text NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'released', 'cancelled')),
+    released_at timestamptz,
+    messages    integer,                            -- số tin đã ghi vào outbox lúc đăng
+    UNIQUE (campaign_id, seq)
+);
+CREATE INDEX IF NOT EXISTS campaign_posts_due ON campaign_posts (send_at) WHERE status = 'waiting';
+
+-- Tin thuộc bài nào (NULL = tin phát hành, thư xác nhận, bản tin tuần), để đếm đã gửi/lỗi theo từng bài.
+ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS campaign_post_id bigint REFERENCES campaign_posts (id);
+CREATE INDEX IF NOT EXISTS deliveries_campaign_post ON deliveries (campaign_post_id) WHERE campaign_post_id IS NOT NULL;

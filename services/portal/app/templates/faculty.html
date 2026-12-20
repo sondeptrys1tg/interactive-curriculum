@@ -3,6 +3,8 @@
 {% block body %}
 <h1>{{ fac.name }}</h1>
 <p class="muted">Ngành: {{ programs|join(", ")|upper or "chưa gán" }}</p>
+{% if delivery_on %}<p><a class="button secondary" href="/khoa/{{ fac.slug }}/chien-dich">Chiến dịch nội dung</a>
+  <span class="muted">lên lịch đăng nhiều bài giới thiệu chương trình qua các kênh của khoa</span></p>{% endif %}
 <section class="card">
   <h2>Thành viên</h2>
   <table><thead><tr><th>Email</th><th>Vai trò</th>{% if manage %}<th></th>{% endif %}</tr></thead><tbody>

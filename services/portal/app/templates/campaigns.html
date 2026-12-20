@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block crumbs %}<a href="/khoa/{{ slug }}">Khoa {{ slug|upper }}</a><span>Chiến dịch nội dung</span>{% endblock %}
+{% block body %}
+<div class="page-head"><h1>Chiến dịch nội dung</h1></div>
+<p class="muted">Chia việc giới thiệu một phiên bản chương trình thành nhiều bài, mỗi bài một giờ đăng (ví dụ mỗi tuần một
+  bài trong một tháng). Người duyệt của khoa duyệt một lần, hệ thống tự đăng đúng giờ qua kênh của khoa.</p>
+{% if error %}<p class="error-text">{{ error }}</p>{% endif %}
+<section class="card">
+  <h2>Tạo chiến dịch mới</h2>
+  <form method="get" action="/khoa/{{ slug }}/chien-dich/moi" class="row">
+    <label>Ngành <select name="program">{% for p in programs %}<option value="{{ p }}">{{ p|upper }}</option>{% endfor %}</select></label>
+    <label>Bài đầu tiên <input type="datetime-local" name="start" value="{{ start }}"></label>
+    <label>Mỗi <input type="number" name="every" value="7" min="1" max="60" style="width:5em"> ngày một bài</label>
+    <label>Số bài <input type="number" name="count" value="4" min="1" max="10" style="width:4em"></label>
+    <button>Gợi ý các bài</button>
+  </form>
+  <p class="muted">Hệ thống điền sẵn phần có dữ liệu (môn năm nhất, môn năm cuối, số tín chỉ); bạn sửa lại trước khi tạo.</p>
+</section>
+<section class="card flush">
+<div class="table-wrap">
+<table class="data">
+<thead><tr><th>#</th><th>Tên</th><th>Ngành</th><th>Trạng thái</th><th class="num">Đã đăng</th><th>Bài kế tiếp</th><th>Người tạo</th></tr></thead>
+<tbody>
+{% for c in rows %}
+<tr><td class="mono"><a href="/khoa/{{ slug }}/chien-dich/{{ c.id }}">#{{ c.id }}</a></td><td>{{ c.title }}</td><td>{{ c.program|upper }}</td>
+<td><span class="badge c-{{ c.status }}">{{ CSTATUS[c.status] }}</span></td><td class="num mono">{{ c.released_count }}/{{ c.post_count }}</td>
+<td class="mono muted">{{ c.next_at|vntime if c.next_at else "" }}</td><td>{{ c.created_by }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">Chưa có chiến dịch nào.</td></tr>{% endfor %}
+</tbody></table>
+</div>
+</section>
+{% endblock %}

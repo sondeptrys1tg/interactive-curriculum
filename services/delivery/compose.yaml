@@ -1,4 +1,5 @@
-# Dịch vụ gửi thông báo: API + relay + một worker cho mỗi kênh + bản tin tuần + worker đồng bộ (LMS, Pages),
+# Dịch vụ gửi thông báo: API + relay + một worker cho mỗi kênh + bản tin tuần + chiến dịch nội dung
+# + worker đồng bộ (LMS, Pages),
 # Postgres, Redis.
 #   docker compose up -d --build                                      (cần file .env, xem .env.example)
 #   docker compose -f compose.yaml -f compose.test.yaml up -d --build  (thử ở máy: Mailpit + Telegram/Teams giả)
@@ -115,6 +116,10 @@ services:
   digest:   # bản tin gộp tuần cho người chọn "mỗi tuần một lần" (app/digest.py)
     <<: *app
     command: ["python", "-m", "app.digest"]
+
+  campaign:   # chiến dịch nội dung: đăng các bài đã tới giờ (app/campaign.py, ADR 0023)
+    <<: *app
+    command: ["python", "-m", "app.campaign"]
 
   sync:   # đối soát: đưa LMS và kiểm tra Pages về phiên bản mới nhất của mỗi ngành (app/sync.py)
     <<: *app

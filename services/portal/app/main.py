@@ -18,7 +18,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import and_, select
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import ai, api, apikeys, db, httpclient, mockchat, ratelimit
+from . import ai, api, apikeys, campaigns, db, httpclient, mockchat, ratelimit
 from . import curriculum as cur
 from . import delivery as dlv
 from .config import Config
@@ -57,6 +57,7 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
         return resp
     tpl = Jinja2Templates(directory=HERE / "templates")
     ai_http = ai_http or ai.client(cfg)
+    tpl.env.filters["vntime"] = campaigns.vntime
     tpl.env.globals.update(STATUS=STATUS, ROLES=ROLES, FIELDS=cur.FIELDS, AI_ON=ai_http is not None, CHANNELS=ai.CHANNELS)
     app.state.cfg, app.state.engine, app.state.repo, app.state.ai = cfg, engine, repo, ai_http
     delivery_http = delivery_http or dlv.client(cfg)
@@ -624,6 +625,127 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
         except dlv.DeliveryError as e:
             flash(request, str(e), "error")
         return go(f"/khoa/{slug}#kenh")
+
+    # ------------------------------------------------------------ chiến dịch nội dung (ADR 0023)
+    # Thành viên khoa (người soạn) tạo; người duyệt của khoa, khác người tạo, duyệt; Delivery Service đăng đúng giờ.
+
+    def campaign_guard(me, slug):
+        if not (me["admin"] or slug in me["roles"]):
+            raise HTTPException(403, "Bạn không thuộc khoa này.")
+        if delivery_http is None:
+            raise HTTPException(404, "Chưa bật dịch vụ gửi thông báo (DELIVERY_URL).")
+
+    def faculty_programs(conn, slug):
+        return [r.program for r in conn.execute(select(db.faculty_programs).where(db.faculty_programs.c.faculty == slug))]
+
+    def campaign_of(slug, cid):
+        try:
+            c = dlv.campaign(delivery_http, cid)
+        except dlv.DeliveryError as e:
+            raise HTTPException(404, str(e)) from e
+        if c.get("faculty") != slug:
+            raise HTTPException(404, "Không có chiến dịch này.")
+        return c
+
+    def campaign_form(request, slug, conn, program, title, audience, posts, status=200):
+        return render(request, "campaign_new.html", status, slug=slug, programs=faculty_programs(conn, slug),
+                      program=program, title=title, audience=audience, posts=posts, AUDIENCE=campaigns.AUDIENCE,
+                      FILL=campaigns.FILL, MAX_POSTS=campaigns.MAX_POSTS)
+
+    @app.get("/khoa/{slug}/chien-dich", response_class=HTMLResponse)
+    def campaign_list(request: Request, slug: str, me=Depends(me_dep), conn=Depends(conn_dep)):
+        campaign_guard(me, slug)
+        rows, error = [], None
+        try:
+            rows = dlv.campaigns(delivery_http, slug)
+        except dlv.DeliveryError as e:
+            error = str(e)
+        return render(request, "campaigns.html", slug=slug, rows=rows, error=error, programs=faculty_programs(conn, slug),
+                      CSTATUS=campaigns.STATUS, start=campaigns.tomorrow_8am().strftime("%Y-%m-%dT%H:%M"))
+
+    @app.get("/khoa/{slug}/chien-dich/moi", response_class=HTMLResponse)
+    def campaign_new(request: Request, slug: str, program: str = "", start: str = "", every: int = 7, count: int = 4,
+                     me=Depends(me_dep), conn=Depends(conn_dep)):
+        campaign_guard(me, slug)
+        progs = faculty_programs(conn, slug)
+        program = program if program in progs else (progs[0] if progs else "")
+        if not program:
+            raise HTTPException(400, "Khoa chưa được gán ngành nào.")
+        repo.refresh()
+        board = campaigns.board_for(repo.data, program)
+        first = campaigns.parse_start(start, campaigns.tomorrow_8am())
+        posts = campaigns.suggest(board, first, max(1, min(every, 60)), count)
+        title = f"Giới thiệu chương trình {program.upper()} {board['version']}"
+        return campaign_form(request, slug, conn, program, title, ["group"], posts)
+
+    @app.post("/khoa/{slug}/chien-dich")
+    async def campaign_create(request: Request, slug: str, me=Depends(me_dep), conn=Depends(conn_dep)):
+        campaign_guard(me, slug)
+        form = await request.form()
+        program, title = (form.get("program") or "").strip(), (form.get("title") or "").strip()
+        audience = [a for a in form.getlist("audience") if a in campaigns.AUDIENCE]
+        posts = campaigns.posts_from_form(form)
+        if program not in faculty_programs(conn, slug):
+            raise HTTPException(403, "Ngành không thuộc khoa này.")
+        problem = None
+        if not audience:
+            problem = "Chọn ít nhất một nhóm người nhận."
+        elif not posts:
+            problem = "Chiến dịch cần ít nhất một bài."
+        elif campaigns.unfilled(posts):
+            problem = ("Còn chỗ trống chưa điền ở bài " + ", ".join(map(str, campaigns.unfilled(posts)))
+                       + f": thay đoạn {campaigns.FILL} ...] bằng nội dung thật, hoặc xóa trống bài đó.")
+        if problem is None:
+            try:
+                dlv.set_programs(delivery_http, slug, faculty_programs(conn, slug))
+                c = dlv.create_campaign(delivery_http, slug, {"program": program, "title": title, "audience": audience,
+                                                              "posts": posts, "actor": me["email"]})
+            except dlv.DeliveryError as e:
+                problem = str(e)
+        if problem:
+            flash(request, problem, "error")
+            return campaign_form(request, slug, conn, program, title, audience, posts, 400)
+        db.log(conn, me["email"], "campaign-create", f"#{c['id']} {title} ({len(posts)} bài)", slug)
+        flash(request, "Đã tạo chiến dịch. Người duyệt của khoa (khác bạn) duyệt thì các bài mới được đăng.")
+        return go(f"/khoa/{slug}/chien-dich/{c['id']}")
+
+    @app.get("/khoa/{slug}/chien-dich/{cid}", response_class=HTMLResponse)
+    def campaign_view(request: Request, slug: str, cid: int, me=Depends(me_dep)):
+        campaign_guard(me, slug)
+        c = campaign_of(slug, cid)
+        mine = (c.get("created_by") or "").lower() == me["email"].lower()
+        return render(request, "campaign.html", slug=slug, c=c, can_approve=can_approve(me, slug) and not mine,
+                      can_cancel=c["status"] in ("draft", "scheduled") and (mine or can_approve(me, slug)),
+                      approver=can_approve(me, slug), mine=mine, AUDIENCE=campaigns.AUDIENCE, CSTATUS=campaigns.STATUS,
+                      PSTATUS=campaigns.POST_STATUS)
+
+    @app.post("/khoa/{slug}/chien-dich/{cid}/duyet")
+    def campaign_approve(request: Request, slug: str, cid: int, me=Depends(me_dep), conn=Depends(conn_dep)):
+        campaign_guard(me, slug)
+        if not can_approve(me, slug):
+            raise HTTPException(403, "Chỉ người duyệt của khoa được duyệt chiến dịch.")
+        c = campaign_of(slug, cid)
+        try:
+            dlv.approve_campaign(delivery_http, cid, me["email"])
+            db.log(conn, me["email"], "campaign-approve", f"#{cid} {c['title']}", slug)
+            flash(request, "Đã duyệt. Các bài sẽ được đăng đúng giờ đã hẹn.")
+        except dlv.DeliveryError as e:
+            flash(request, f"Chưa duyệt được: {e}", "error")
+        return go(f"/khoa/{slug}/chien-dich/{cid}")
+
+    @app.post("/khoa/{slug}/chien-dich/{cid}/huy")
+    def campaign_cancel(request: Request, slug: str, cid: int, me=Depends(me_dep), conn=Depends(conn_dep)):
+        campaign_guard(me, slug)
+        c = campaign_of(slug, cid)
+        if not (can_approve(me, slug) or (c.get("created_by") or "").lower() == me["email"].lower()):
+            raise HTTPException(403, "Chỉ người tạo hoặc người duyệt của khoa được hủy chiến dịch.")
+        try:
+            res = dlv.cancel_campaign(delivery_http, cid, me["email"])
+            db.log(conn, me["email"], "campaign-cancel", f"#{cid} {c['title']}: hủy {res['cancelled_posts']} bài", slug)
+            flash(request, f"Đã hủy {res['cancelled_posts']} bài chưa đăng. Bài đã đăng không rút lại được.")
+        except dlv.DeliveryError as e:
+            flash(request, str(e), "error")
+        return go(f"/khoa/{slug}/chien-dich/{cid}")
 
     @app.post("/khoa/{slug}/thanh-vien")
     def add_member(request: Request, slug: str, email: str = Form(...), role: str = Form("editor"), remove: str = Form(""),
