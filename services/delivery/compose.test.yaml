@@ -34,6 +34,7 @@ x-test-env: &test-env
   SYNC_BACKOFF_BASE_SECONDS: "0.5"
   SYNC_BACKOFF_MAX_SECONDS: "3"
   SYNC_TIMEOUT_SECONDS: "2"
+  CAMPAIGN_INTERVAL_SECONDS: "1"
   BREAKER_RESET_SECONDS: "3"   # thời gian trong test được rút ngắn như backoff; chạy thật mặc định 30 giây
 
 services:
@@ -89,6 +90,8 @@ services:
   worker-messenger:
     environment: *test-env
   digest:
+    environment: *test-env
+  campaign:
     environment: *test-env
   sync:
     environment: *test-env

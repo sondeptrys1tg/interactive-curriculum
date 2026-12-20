@@ -451,6 +451,15 @@ jobs:
             grep -E '^(  ok|  FAIL|[0-9]\.)' "$RUNNER_TEMP/distribution.txt"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Test end-to-end chiến dịch nội dung (lên lịch, duyệt, đăng đúng giờ, hủy, không trùng)
+        run: |
+          python tests/campaign_e2e.py | tee "$RUNNER_TEMP/campaign.txt"
+          {
+            echo "### Chiến dịch nội dung: kết quả end-to-end"
+            echo '```'
+            grep -E '^(  ok|  FAIL|[0-9]\.)' "$RUNNER_TEMP/campaign.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Đường gửi của publish (qua dịch vụ, chạy lại không trùng, dịch vụ tắt thì gửi trực tiếp)
         run: |
           pip install -r ../../curriculum/requirements.txt

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block crumbs %}<a href="/khoa/{{ slug }}">Khoa {{ slug|upper }}</a><a href="/khoa/{{ slug }}/chien-dich">Chiến dịch nội dung</a><span>Tạo mới</span>{% endblock %}
+{% block body %}
+<h1>Tạo chiến dịch · {{ program|upper }}</h1>
+<form method="post" action="/khoa/{{ slug }}/chien-dich" class="stack">
+  <input type="hidden" name="program" value="{{ program }}">
+  <section class="card">
+    <label>Tên chiến dịch <input type="text" name="title" value="{{ title }}" required maxlength="200"></label>
+    <fieldset><legend>Gửi tới</legend>
+      {% for k, v in AUDIENCE.items() %}<label><input type="checkbox" name="audience" value="{{ k }}"{% if k in audience %} checked{% endif %}> {{ v }}</label>{% endfor %}
+      <p class="muted">Người chỉ muốn nhận tin khi môn của mình bị đổi, hoặc chọn bản tin tuần, sẽ không nhận bài chiến dịch.</p>
+    </fieldset>
+  </section>
+  {% for p in posts %}
+  <section class="card">
+    <h2>Bài {{ loop.index }}</h2>
+    <label>Giờ đăng (giờ Việt Nam) <input type="datetime-local" name="send_at_{{ loop.index }}" value="{{ p.send_at }}" required></label>
+    <label>Tiêu đề <input type="text" name="title_{{ loop.index }}" value="{{ p.title }}" maxlength="200"></label>
+    <label>Nội dung <textarea name="body_{{ loop.index }}" rows="7" maxlength="4000">{{ p.body }}</textarea></label>
+    {% if FILL in p.body %}<p class="error-text">Thay đoạn {{ FILL }} ...] bằng nội dung thật, hoặc xóa trống cả tiêu đề và nội dung để bỏ bài này.</p>{% endif %}
+    <label>Link xem thêm (không bắt buộc) <input type="url" name="link_{{ loop.index }}" value="{{ p.link }}" placeholder="https://..."></label>
+  </section>
+  {% endfor %}
+  <p class="muted">Tạo xong, chiến dịch chờ người duyệt của khoa (khác người tạo). Chưa duyệt thì không bài nào được đăng.</p>
+  <button>Tạo chiến dịch</button>
+</form>
+{% endblock %}

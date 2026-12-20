@@ -22,6 +22,8 @@ CI publish ──(CloudEvent ký HMAC)──► API ──► Postgres: events, 
 
            digest: gom tin của người chọn "mỗi tuần một lần" thành một bản tin
 
+           campaign: tới giờ thì đăng từng bài của chiến dịch nội dung (ADR 0023)
+
            sync: đưa LMS về đúng phiên bản mới nhất, kiểm tra Pages (xem "Đồng bộ hệ thống đích")
 ```
 
@@ -52,6 +54,7 @@ docker compose -f compose.yaml -f compose.test.yaml up -d --build --wait
 pip install -r requirements-dev.txt
 pytest -q                 # test đơn vị
 python tests/e2e.py       # kịch bản gửi tin đầy đủ, khoảng 15 giây
+python tests/campaign_e2e.py  # chiến dịch nội dung: duyệt, đăng đúng giờ, hủy, không trùng, khoảng 25 giây
 python tests/sync_e2e.py  # kịch bản đồng bộ: LMS sập lúc phát hành rồi tự hồi phục, khoảng 30 giây
 ```
 
@@ -91,6 +94,10 @@ Kết quả một lần chạy ở máy (CI ghi kết quả của mỗi lần v�
 | `GET/POST /preferences?token=` | Người nhận | Trang tự chọn kênh (email, Telegram, Zalo, Messenger: chỉ kênh người đó có địa chỉ và khoa đã kết nối), chủ đề, tần suất |
 | `GET /unsubscribe?token=` | Người nhận | Hủy nhận tin. `POST` là hủy một chạm (RFC 8058) |
 | `POST /digest/run` | Quản trị | Gom bản tin tuần ngay, không chờ lịch |
+| `POST /campaigns` | Cổng web | Tạo chiến dịch nội dung (bản nháp): ngành, người nhận (`group`, `followers`), các bài với giờ đăng. Xem [ADR 0023](../../docs/adr/0023-chien-dich-noi-dung.md) |
+| `GET /campaigns?faculty=`, `GET /campaigns/{id}` | Cổng web | Danh sách; chi tiết từng bài và số tin đã gửi/lỗi |
+| `POST /campaigns/{id}/approve`, `/cancel` | Cổng web | Duyệt (người duyệt khác người tạo); hủy các bài chưa đăng |
+| `POST /campaigns/run` | Quản trị | Đăng ngay các bài đã tới giờ, không chờ lịch |
 | `PUT /faculties/{khoa}/programs` | Cổng web | Ngành nào thuộc khoa nào (để chọn tài khoản kênh) |
 | `GET /faculties/{khoa}/channels` | Cổng web | Tài khoản kênh của khoa: trạng thái, bản che, trường cần nhập, nhật ký |
 | `PUT/DELETE /faculties/{khoa}/channels/{kênh}` | Cổng web | Kết nối, thay, ngắt tài khoản kênh của khoa. Kiểm tra cấu hình, mã hóa, ghi nhật ký, đưa lại tin đang chờ |

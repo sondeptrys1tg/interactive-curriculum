@@ -48,6 +48,9 @@ class Config:
     digest_weekday: int = field(default_factory=lambda: int(env("DIGEST_WEEKDAY", "0")))
     digest_hour: int = field(default_factory=lambda: int(env("DIGEST_HOUR", "8")))
     digest_tz: str = field(default_factory=lambda: env("DIGEST_TZ", "Asia/Ho_Chi_Minh"))
+    # Chiến dịch nội dung (app/campaign.py): kiểm tra bài tới giờ mỗi chừng này giây. Giờ đăng không ghi múi giờ thì
+    # hiểu theo DIGEST_TZ (giờ Việt Nam).
+    campaign_interval: float = field(default_factory=lambda: float(env("CAMPAIGN_INTERVAL_SECONDS", "30")))
 
     max_attempts: int = field(default_factory=lambda: int(env("MAX_ATTEMPTS", "8")))
     backoff_base: float = field(default_factory=lambda: float(env("BACKOFF_BASE_SECONDS", "2")))

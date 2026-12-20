@@ -177,3 +177,7 @@ code.secret{display:block;margin-top:6px;padding:8px;word-break:break-all;user-s
 .small-btn{padding:1px 8px;font-size:12.5px;margin-left:6px}
 .todo-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:0 0 6px}.todo-head .card-title,.todo-head form{margin:0}
 div.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0}div.row label{margin:0}
+/* chiến dịch nội dung */
+.badge.c-draft,.badge.c-waiting{color:var(--warn)}.badge.c-draft::before,.badge.c-waiting::before{background:var(--warn)}
+.badge.c-scheduled,.badge.c-done,.badge.c-released{color:var(--good)}.badge.c-scheduled::before,.badge.c-done::before,.badge.c-released::before{background:var(--good)}
+.badge.c-cancelled{color:var(--bad)}.badge.c-cancelled::before{background:var(--bad)}

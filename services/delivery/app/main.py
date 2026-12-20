@@ -10,6 +10,10 @@
     GET  /preferences?token=...     trang tự chọn kênh, chủ đề, tần suất;  POST /preferences lưu lựa chọn
     GET  /unsubscribe?token=...     hủy nhận tin;  POST /unsubscribe  hủy một chạm (RFC 8058, nút của Gmail/Outlook)
     POST /digest/run                (quản trị) gom bản tin tuần ngay, không chờ lịch
+    POST /campaigns                 (quản trị, cổng web gọi) tạo chiến dịch nội dung: nhiều bài, mỗi bài một giờ đăng
+    GET  /campaigns, /campaigns/{id}                (quản trị) danh sách, chi tiết từng bài và số tin đã gửi
+    POST /campaigns/{id}/approve    (quản trị) duyệt (người duyệt khác người soạn);  POST /campaigns/{id}/cancel  hủy
+    POST /campaigns/run             (quản trị) đăng ngay các bài đã tới giờ, không chờ lịch
     PUT  /faculties/{khoa}/programs                 (quản trị, cổng web gọi) ngành thuộc khoa
     GET  /faculties/{khoa}/channels                 (quản trị) tài khoản kênh của khoa, dạng che
     PUT  /faculties/{khoa}/channels/{kênh}          (quản trị) khoa kết nối hoặc thay tài khoản kênh
@@ -26,6 +30,7 @@ import re
 import secrets
 import time
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from html import escape
 from urllib.parse import parse_qs
 
@@ -36,7 +41,7 @@ from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 from . import accounts as acc
-from . import db, digest, messages, pages, sync
+from . import campaign, db, digest, messages, pages, sync
 from .channels import SENDERS, AuthError, PermanentError, RetryLater
 from .config import Config
 from .crypto import KeyError_
@@ -453,6 +458,93 @@ def digest_now():
         return {"created": digest.run_digest(conn, cfg, state["box"])}
 
 
+# ---------------------------------------------------------------- chiến dịch nội dung (ADR 0023)
+# Cổng web kiểm tra quyền (người soạn tạo, người duyệt của khoa duyệt) và gửi tên người bấm trong "actor";
+# dịch vụ chỉ tin token quản trị, nhưng vẫn tự chặn người duyệt trùng người soạn.
+
+
+def _now():
+    return datetime.now(UTC)
+
+
+def _campaign_json(c):
+    def conv(v):
+        return v.isoformat() if isinstance(v, datetime) else v
+    out = {k: conv(v) for k, v in c.items() if k != "posts"}
+    if "posts" in c:
+        out["posts"] = [{k: conv(v) for k, v in p.items()} for p in c["posts"]]
+    return out
+
+
+@app.post("/campaigns", dependencies=[Depends(admin)], status_code=201)
+async def create_campaign(request: Request):
+    try:
+        payload = json.loads(await request.body())
+    except ValueError as e:
+        raise HTTPException(400, "Body không phải JSON") from e
+    with pool().connection() as conn:
+        known = {r["program"] for r in conn.execute("SELECT program FROM program_faculties").fetchall()} | set(cfg.programs)
+        try:
+            data = campaign.validate(payload, cfg.digest_tz, _now(), known)
+        except campaign.Invalid as e:
+            raise HTTPException(400, str(e)) from e
+        faculty = payload.get("faculty") if isinstance(payload, dict) else None
+        faculty = _slug(faculty) if faculty else acc.faculty_of(conn, data["program"])
+        cid = campaign.create(conn, faculty, data)
+        return _campaign_json(campaign.get(conn, cid))
+
+
+@app.get("/campaigns", dependencies=[Depends(admin)])
+def list_campaigns(faculty: str | None = None, program: str | None = None, limit: int = 50):
+    with pool().connection() as conn:
+        rows = campaign.listing(conn, faculty, program, max(1, min(limit, 200)))
+    return {"campaigns": [_campaign_json(r) for r in rows]}
+
+
+@app.post("/campaigns/run", dependencies=[Depends(admin)])
+def run_campaigns():
+    with pool().connection() as conn:
+        done = campaign.run_due(conn, cfg, state["box"])
+    return {"released": len(done), "messages": sum(done.values())}
+
+
+@app.get("/campaigns/{cid}", dependencies=[Depends(admin)])
+def campaign_detail(cid: int):
+    with pool().connection() as conn:
+        c = campaign.get(conn, cid)
+    if not c:
+        raise HTTPException(404, "Không có chiến dịch này")
+    return _campaign_json(c)
+
+
+async def _actor(request):
+    try:
+        body = json.loads(await request.body() or b"{}")
+    except ValueError:
+        body = {}
+    return str(body.get("actor") or "").strip()[:200] if isinstance(body, dict) else ""
+
+
+@app.post("/campaigns/{cid}/approve", dependencies=[Depends(admin)])
+async def approve_campaign(cid: int, request: Request):
+    actor = await _actor(request)
+    with pool().connection() as conn:
+        ok, why = campaign.approve(conn, cid, actor, _now())
+        if not ok:
+            raise HTTPException(404 if why.startswith("Không có") else 409, why)
+        return _campaign_json(campaign.get(conn, cid))
+
+
+@app.post("/campaigns/{cid}/cancel", dependencies=[Depends(admin)])
+async def cancel_campaign(cid: int, request: Request):
+    actor = await _actor(request)
+    with pool().connection() as conn:
+        n = campaign.cancel(conn, cid, actor)
+        if n is None:
+            raise HTTPException(409, "Chỉ hủy được chiến dịch đang soạn hoặc đã duyệt mà chưa đăng hết")
+        return {**_campaign_json(campaign.get(conn, cid)), "cancelled_posts": n}
+
+
 # ---------------------------------------------------------------- tài khoản kênh của khoa (bước 1.5b)
 # Cổng web gọi các API này thay cho người duyệt (approver) của khoa; cổng web kiểm tra quyền theo khoa,
 # Delivery Service chỉ tin token quản trị. Token kênh đi một chiều: ghi vào được, không bao giờ đọc ra bản rõ.
@@ -617,6 +709,7 @@ def metrics():
             " WHERE status = 'sent' AND sent_at > now() - interval '1 day') t GROUP BY channel").fetchall()
         events = conn.execute("SELECT count(*) AS n FROM events").fetchone()["n"]
         accounts = conn.execute("SELECT channel, status, count(*) AS n FROM channel_accounts GROUP BY channel, status").fetchall()
+        posts = conn.execute("SELECT status, count(*) AS n FROM campaign_posts GROUP BY status").fetchall()
         digest_pending = conn.execute("SELECT count(*) AS n FROM digest_items WHERE digest_key IS NULL").fetchone()["n"]
         subs = conn.execute("SELECT kind, source, confirmed, count(*) AS n FROM subscribers WHERE active "
                             "GROUP BY kind, source, confirmed").fetchall()
@@ -632,6 +725,8 @@ def metrics():
     metric("delivery_events", "Số sự kiện phát hành đã nhận", "gauge", [({}, events)])
     metric("delivery_channel_accounts", "Tài khoản kênh khoa đã kết nối, theo trạng thái", "gauge",
            [({"channel": r["channel"], "status": r["status"]}, r["n"]) for r in accounts])
+    metric("delivery_campaign_posts", "Bài của chiến dịch nội dung theo trạng thái", "gauge",
+           [({"status": r["status"]}, r["n"]) for r in posts])
     metric("delivery_digest_pending", "Mục bản tin tuần chưa gom", "gauge", [({}, digest_pending)])
     metric("delivery_subscribers", "Người nhận đang bật, theo loại, nguồn, đã xác nhận", "gauge",
            [({"kind": r["kind"], "source": r["source"], "confirmed": str(r["confirmed"]).lower()}, r["n"]) for r in subs])

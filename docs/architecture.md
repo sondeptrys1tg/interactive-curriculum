@@ -58,7 +58,7 @@ Mỗi loại dữ liệu có đúng một nơi được sửa ([ADR 0022](adr/00
 |---|---|---|
 | Chương trình, danh mục môn, đề cương | YAML trong Git (`curriculum/data`) | Chỉ qua PR có `ci-ok` (cổng web, Release API, issue form, người dùng Git) |
 | Bản nháp (`ops`), trạng thái duyệt, thành viên khoa, khóa API, nhật ký | DB của cổng web | Cổng web |
-| Người đăng ký, lượt gửi, thử lại, hàng chết, trạng thái đồng bộ đích, tài khoản kênh của khoa | Postgres của Delivery Service | Delivery Service |
+| Người đăng ký, lượt gửi, thử lại, hàng chết, trạng thái đồng bộ đích, tài khoản kênh của khoa, chiến dịch nội dung và lịch đăng bài | Postgres của Delivery Service | Delivery Service (cổng web gọi API) |
 | HTML, JSON, PDF, tin tức, RSS, báo cáo, manifest | Sinh từ tag khi phát hành | Không ai sửa tay |
 
 Danh sách người nhận thật không nằm trong Git: nằm trong secret `SUBSCRIBERS_YAML` và trong Postgres của Delivery Service ([ADR 0020](adr/0020-khoa-rieng-cho-tung-ben-tich-hop.md)).
@@ -119,7 +119,7 @@ flowchart LR
 | Release API | `/v1` trong cổng web, `contracts/release-api.yaml` | Cho bên tích hợp: xem chương trình, xem trước, gửi yêu cầu, duyệt, từ chối; kiểm thử hợp đồng bằng Schemathesis | 0019, 0020 |
 | Kênh cho người không dùng cổng | Issue forms, `apply_request.py`; Excel/JSON qua `bundles/` | Biến form hoặc file thành PR có kiểm tra | 0005 |
 | Phát hành | GitHub Actions, Pages, Releases | Xuất HTML, JSON, PDF, tin tức, RSS, JSON Feed, iframe; manifest có chữ ký, kiểm tra sau deploy, tự rollback | 0003, 0009 |
-| Phân phối | Delivery Service: FastAPI, Postgres outbox, Redis Streams | Đăng ký theo chủ đề, xác nhận hai bước, bản tin tuần, tài khoản kênh riêng của khoa, ưu tiên, token bucket, circuit breaker, chống trùng, hàng chết | 0006, 0010, 0016, 0017 |
+| Phân phối | Delivery Service: FastAPI, Postgres outbox, Redis Streams | Đăng ký theo chủ đề, xác nhận hai bước, bản tin tuần, chiến dịch nội dung (nhiều bài đăng theo lịch), tài khoản kênh riêng của khoa, ưu tiên, token bucket, circuit breaker, chống trùng, hàng chết | 0006, 0010, 0016, 0017, 0023 |
 | Đồng bộ đích | Worker `sync`, `wordpress.py --reconcile` | Đưa LMS, Pages, WordPress về đúng phiên bản; không rollback khi đích sập; sửa tay thì báo | 0012, 0013 |
 | Nhúng | `/nhung` của cổng web, `embed.js` | Trang chỉ đọc nhúng vào web trường, danh sách origin được phép | 0018 |
 | AI | `services/ai` | Viết tin thay đổi theo người nhận và kênh, hỏi đáp từ bản đã phát hành; có bộ kiểm và câu mẫu dự phòng | 0015 |
