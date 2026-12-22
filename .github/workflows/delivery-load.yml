@@ -2,7 +2,10 @@
 # Kết quả: bảng ở Summary của lần chạy và file JSON trong artifact "delivery-load" (chép vào
 # services/delivery/experiments/ nếu muốn giữ làm số liệu cho báo cáo).
 #   scenario = single   một lần chạy với recipients / workers / fault đã chọn
-#   scenario = matrix   bảng so sánh: 1 worker, 3 worker, SMTP sập 5 phút, kill worker, khởi động lại Redis
+#   scenario = matrix   bảng so sánh: 1 worker, 3 worker, SMTP sập 5 phút, kill worker, khởi động lại Redis,
+#                       nền tảng hạ giới hạn giữa chừng, email lỗi xen kẽ 50%
+# Phần B (app/adaptive.py, SON viết): chọn rate_mode, breaker_mode, aging_seconds, backoff_jitter để đo "sau";
+# để mặc định để đo "trước". Bật một công tắc mà code chưa có thì worker dừng ngay lúc dựng stack.
 name: Delivery load
 
 on:
@@ -22,8 +25,26 @@ on:
       fault:
         description: "Lỗi tiêm vào (single)"
         type: choice
-        options: [none, smtp-down, kill-worker, redis-restart]
+        options: [none, smtp-down, kill-worker, redis-restart, limit-drop, smtp-flaky]
         default: none
+      rate_mode:
+        description: "Phần B: tốc độ token bucket (fixed = như trước, aimd = tự điều chỉnh)"
+        type: choice
+        options: [fixed, aimd]
+        default: fixed
+      breaker_mode:
+        description: "Phần B: breaker (consecutive = lỗi liên tiếp, window = tỉ lệ lỗi)"
+        type: choice
+        options: [consecutive, window]
+        default: consecutive
+      aging_seconds:
+        description: "Phần B: RELAY_AGING_SECONDS (0 = tắt chống đói)"
+        default: "0"
+      backoff_jitter:
+        description: "Phần B: backoff (equal = như trước, full = full jitter)"
+        type: choice
+        options: [equal, full]
+        default: equal
       k6:
         description: "Chạy thêm k6 ~100 yêu cầu/giây vào /preferences và /confirm"
         type: boolean
@@ -46,6 +67,10 @@ jobs:
     env:
       COMPOSE: docker compose -f compose.yaml -f compose.test.yaml -f compose.load.yaml
       RECIPIENTS: ${{ inputs.recipients }}
+      RATE_MODE: ${{ inputs.rate_mode }}
+      BREAKER_MODE: ${{ inputs.breaker_mode }}
+      RELAY_AGING_SECONDS: ${{ inputs.aging_seconds }}
+      BACKOFF_JITTER: ${{ inputs.backoff_jitter }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -59,7 +84,7 @@ jobs:
       - name: Dựng stack (compose.yaml + compose.test.yaml + compose.load.yaml)
         run: $COMPOSE up -d --build --wait
       - name: Test đặc tả TokenBucket và CircuitBreaker (bỏ qua nếu chưa có app/ratelimit.py, app/breaker.py)
-        run: REDIS_URL=redis://localhost:6379/0 pytest -q -rs tests/test_ratelimit.py tests/test_breaker.py tests/test_load.py
+        run: REDIS_URL=redis://localhost:6379/0 pytest -q -rs tests/test_ratelimit.py tests/test_breaker.py tests/test_load.py tests/test_adaptive.py
       - name: Thử tải (single)
         if: inputs.scenario == 'single'
         env:
@@ -68,7 +93,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/load"
           python tests/load/fanout.py --recipients "$RECIPIENTS" --workers "$WORKERS" --fault "$FAULT" \
-            --label "$RECIPIENTS người, $WORKERS worker, lỗi: $FAULT" \
+            --label "$RECIPIENTS người, $WORKERS worker, lỗi: $FAULT, $RATE_MODE/$BREAKER_MODE/aging $RELAY_AGING_SECONDS/$BACKOFF_JITTER" \
             --out "$RUNNER_TEMP/load/load-$WORKERS-$FAULT.json" --summary "$GITHUB_STEP_SUMMARY"
       - name: Thử tải (matrix)
         if: inputs.scenario == 'matrix'
@@ -76,7 +101,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/load"
           status=0
           run() {   # nhãn, số worker, lỗi
-            python tests/load/fanout.py --recipients "$RECIPIENTS" --workers "$2" --fault "$3" --label "$1" \
+            python tests/load/fanout.py --recipients "$RECIPIENTS" --workers "$2" --fault "$3" \
+              --label "$1 ($RATE_MODE/$BREAKER_MODE/aging $RELAY_AGING_SECONDS/$BACKOFF_JITTER)" \
               --out "$RUNNER_TEMP/load/load-$2-$3.json" --summary "$GITHUB_STEP_SUMMARY" || status=1
           }
           run "1 worker mỗi kênh" 1 none
@@ -84,6 +110,8 @@ jobs:
           run "Máy chủ email sập 5 phút" 1 smtp-down
           run "Kill worker email lúc đã gửi 30%" 1 kill-worker
           run "Khởi động lại Redis lúc đã gửi 30%" 1 redis-restart
+          run "Nền tảng hạ giới hạn còn 1/2 lúc đã gửi 30%" 1 limit-drop
+          run "Email lỗi xen kẽ 50% trong 5 phút" 1 smtp-flaky
           exit $status
       - name: k6 (~100 yêu cầu/giây vào link trong tin)
         if: inputs.k6

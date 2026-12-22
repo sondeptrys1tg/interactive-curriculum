@@ -104,9 +104,11 @@ class Handler(BaseHTTPRequestHandler):
                 windows.clear()
                 return self._send(200, {"ok": True})
             if self.path == "/admin/limits":
+                keep = body.pop("_keep_counts", False)      # đổi giới hạn giữa chừng (fanout --fault limit-drop)
                 state["limits"] = {k: [int(v[0]), float(v[1])] for k, v in body.items()}
-                state["limited"] = {}
-                windows.clear()
+                if not keep:
+                    state["limited"] = {}
+                    windows.clear()
                 return self._send(200, {"ok": True, "limits": state["limits"]})
             state["requests"] += 1
             if state["fail"] > 0:

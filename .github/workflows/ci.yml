@@ -181,11 +181,13 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: curriculum/requirements.txt
-      - run: pip install -r requirements.txt
+          cache-dependency-path: curriculum/requirements*.txt
+      - run: pip install -r requirements-dev.txt
       - name: Đường dẫn artifact trong các workflow (bước uses không theo working-directory)
         run: python ../scripts/check_workflow_paths.py
       - run: python tools/validate.py --data data --format github
+      - name: Test đặc tả phần A (tools/propagation.py; hàm chưa có code thì test bỏ qua)
+        run: pytest -q -rs tests
       - name: Build trang curriculum và thử thông báo (không gửi thật)
         run: |
           python tools/export.py --data data --out "$RUNNER_TEMP/site"
@@ -482,7 +484,8 @@ jobs:
       - name: Thử tải nhỏ (1.000 người nhận, 4 ngành cùng lúc; bản 10.000 người chạy tay ở workflow Delivery load)
         run: |
           docker compose -f compose.yaml -f compose.test.yaml -f compose.load.yaml up -d --no-build --wait
-          REDIS_URL=redis://localhost:6379/0 pytest -q tests/test_ratelimit.py tests/test_breaker.py tests/test_load.py
+          REDIS_URL=redis://localhost:6379/0 pytest -q tests/test_ratelimit.py tests/test_breaker.py tests/test_load.py \
+            tests/test_adaptive.py
           python tests/load/fanout.py --recipients 1000 --label "CI: 1.000 người nhận" --timeout 600 \
             --out "$RUNNER_TEMP/load.json" --summary "$GITHUB_STEP_SUMMARY"
       - name: Log khi lỗi

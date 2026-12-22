@@ -13,6 +13,8 @@ Chưa có file nào thì dịch vụ chạy như trước: không có breaker, g
 """
 import redis
 
+from . import adaptive
+
 try:
     from .ratelimit import TokenBucket
 except ImportError:
@@ -38,6 +40,9 @@ class NoBreaker:
 
 
 def make_breaker(cfg):
+    if getattr(cfg, "breaker_mode", adaptive.CONSECUTIVE) == adaptive.WINDOW:      # phần B (app/adaptive.py)
+        return adaptive.WindowBreaker(window=cfg.breaker_window, min_calls=cfg.breaker_min_calls,
+                                      threshold=cfg.breaker_ratio, reset_timeout=cfg.breaker_reset)
     if CircuitBreaker is None:
         return NoBreaker()
     return CircuitBreaker(failure_threshold=cfg.breaker_threshold, reset_timeout=cfg.breaker_reset)
@@ -59,8 +64,9 @@ class Guards:
 
     def __init__(self, cfg, r=None):
         self.cfg, self.r = cfg, r
-        self.breakers, self.buckets = {}, {}
+        self.breakers, self.buckets, self.rates = {}, {}, {}
         self.bucket_enabled = TokenBucket is not None and r is not None and cfg.rate_per_sec > 0
+        self.adaptive = self.bucket_enabled and getattr(cfg, "rate_mode", adaptive.FIXED) == adaptive.AIMD
 
     def breaker(self, faculty, channel):
         k = (faculty, channel)
@@ -76,9 +82,25 @@ class Guards:
         if key not in self.buckets:
             burst = self.cfg.rate_burst or max(1.0, self.cfg.rate_per_sec)
             self.buckets[key] = TokenBucket(self.r, key, self.cfg.rate_per_sec, burst)
+        if self.adaptive:
+            self.buckets[key].rate = self._rate(key).rate      # phần B: tốc độ do AIMD quyết, Lua nhận rate mỗi lần gọi
         try:
             return float(self.buckets[key].acquire())
         except (redis.RedisError, OSError) as e:
             # Redis trục trặc: cho gửi (nền tảng quá tải thì trả 429, worker thử lại) thay vì làm chết worker.
             print(f"token bucket {key}: lỗi Redis {e}, tạm bỏ qua giới hạn", flush=True)
             return 0.0
+
+    def _rate(self, key):
+        if key not in self.rates:
+            c = self.cfg
+            self.rates[key] = adaptive.AdaptiveRate(
+                start=c.rate_per_sec, r_min=min(c.aimd_min, c.rate_per_sec), r_max=c.aimd_max or 2 * c.rate_per_sec,
+                alpha=c.aimd_alpha, beta=c.aimd_beta, interval=c.aimd_interval)
+        return self.rates[key]
+
+    def report(self, channel, faculty, address=None, throttled=False):
+        """Phần B: worker báo kết quả một lần gọi nền tảng (throttled = bị 429) để AIMD chỉnh tốc độ của tài khoản.
+        Chỉ AIMD trong bộ nhớ của worker này; các worker khác của cùng tài khoản tự chỉnh theo 429 của chúng."""
+        if self.adaptive:
+            self._rate(bucket_key(channel, faculty, address)).record(throttled)

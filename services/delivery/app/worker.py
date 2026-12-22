@@ -30,7 +30,7 @@ import time
 import redis
 
 from . import accounts as acc
-from . import db
+from . import adaptive, db
 from .channels import SENDERS, AuthError, PermanentError, RetryLater, zalo_refresh
 from .config import Config
 from .crypto import KeyError_
@@ -39,7 +39,10 @@ from .queue import DEAD_STREAM, GROUP, MAXLEN, Stopper, stream
 
 
 def backoff(cfg, attempts):
-    """Giây chờ trước lần thử tiếp theo: base·2^(n-1), tối đa backoff_max, cộng jitter để các worker không dồn cùng lúc."""
+    """Giây chờ trước lần thử tiếp theo: base·2^(n-1), tối đa backoff_max, cộng jitter để các worker không dồn cùng lúc.
+    BACKOFF_JITTER=full: "full jitter" (phần B, adaptive.full_jitter do SON viết)."""
+    if getattr(cfg, "backoff_jitter", adaptive.EQUAL) == adaptive.FULL:
+        return adaptive.full_jitter(cfg.backoff_base, cfg.backoff_max, attempts, random.uniform)
     return min(cfg.backoff_max, cfg.backoff_base * 2 ** max(attempts - 1, 0)) + random.uniform(0, cfg.backoff_base)
 
 
@@ -132,12 +135,15 @@ def process(conn, cfg, delivery_id, send, r=None, accounts=None, guards=None):
         except RetryLater as e:
             if not e.throttled:     # 429: nền tảng vẫn sống, chỉ bảo chậm lại; không làm mở mạch
                 breaker.record_failure()
+            else:
+                guards.report(d["channel"], account.faculty, d["address"], throttled=True)   # phần B: AIMD giảm tốc
             error, delay = str(e), max(backoff(cfg, attempts), e.after or 0)
         except Exception as e:  # noqa: BLE001  (lỗi không lường trước: coi là tạm thời)
             breaker.record_failure()
             error, delay = f"{type(e).__name__}: {e}", backoff(cfg, attempts)
         else:
             breaker.record_success()
+            guards.report(d["channel"], account.faculty, d["address"], throttled=False)
             conn.execute("UPDATE deliveries SET status = 'sent', attempts = %s, sent_at = now(), updated_at = now(), "
                          "last_error = NULL WHERE id = %s", (attempts, delivery_id))
             return "sent"
@@ -179,6 +185,7 @@ def main():
     if channel not in SENDERS:
         sys.exit(f"Kênh phải là một trong: {', '.join(SENDERS)}")
     cfg = Config()
+    adaptive.check_config(cfg)     # phần B: công tắc bật mà app/adaptive.py chưa có code thì dừng ngay, báo rõ
     if not cfg.channel_enabled(channel):
         print(f"worker {channel}: chưa có tài khoản chung, chỉ gửi cho khoa đã tự kết nối kênh", flush=True)
     db.migrate(cfg.database_url)

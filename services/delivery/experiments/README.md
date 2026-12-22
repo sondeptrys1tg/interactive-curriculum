@@ -55,3 +55,35 @@ Cột "Sau" của các dòng 3 worker, email lỗi, kill worker và Redis lấy 
   ADR 0017).
 - Phần viết bởi ai: kịch bản tải, ưu tiên, chọn trước SQL, chỗ cắm và số liệu "trước" do Claude viết và đo; token
   bucket và circuit breaker cũng do Claude viết (2026-12-13, theo yêu cầu của SON).
+
+## Phần B: gửi tự điều chỉnh (SON viết, khung dựng ngày 2026-12-22)
+
+Câu hỏi (RQ2): khi không biết đúng giới hạn của nền tảng, hoặc kênh lỗi xen kẽ, hệ thống có tự thích nghi mà không
+mất tin, không làm đói tin ưu tiên thấp? Công thức và nguồn (Chiu và Jain 1989; Shreedhar và Varghese 1996; Google
+SRE ch. 21; Brooker 2015; Little 1961): tài liệu "Thuật toán của hệ thống: hiện trạng và hướng cải thiện", mục
+"Công thức cho B".
+
+| Công tắc (mặc định = như trước) | Phần SON viết trong `app/adaptive.py` | Chỗ đã cắm sẵn |
+|---|---|---|
+| `RATE_MODE=aimd` (`fixed`) | `AdaptiveRate`: giảm nhân khi có 429, tăng cộng khi ổn, theo từng khoảng | `guards.Guards`: đặt `rate` của token bucket trước mỗi lần lấy token; worker báo 429 và gửi được qua `guards.report` |
+| `BREAKER_MODE=window` (`consecutive`) | `WindowBreaker`: mở theo tỉ lệ lỗi trong N lần gần nhất | `guards.make_breaker` |
+| `RELAY_AGING_SECONDS=60` (`0`) | `effective_priority`: max(0, p − ⌊chờ/τ⌋) | `relay.PICK_AGED` (SQL cùng công thức) và `relay.rank`; `tests/test_adaptive.py` kiểm SQL và Python cho cùng thứ tự |
+| `BACKOFF_JITTER=full` (`equal`) | `full_jitter`: U(0, min(cap, base·2^n)) | `worker.backoff` |
+
+Tham số thêm: `AIMD_MIN_RATE`, `AIMD_MAX_RATE` (0 = 2 × `RATE_PER_SEC`), `AIMD_ALPHA`, `AIMD_BETA`,
+`AIMD_INTERVAL_SECONDS`, `BREAKER_WINDOW`, `BREAKER_MIN_CALLS`, `BREAKER_FAILURE_RATIO` (`app/config.py`). Bật công
+tắc mà phần tương ứng chưa có code thì worker hoặc relay dừng ngay lúc khởi động và báo rõ.
+
+Các bước:
+
+1. Viết từng phần, chạy `pytest -q -rs tests/test_adaptive.py`: phần chưa có code thì test bị bỏ qua.
+2. Đo "trước": workflow **Delivery load**, `scenario = matrix`, để mặc định mọi công tắc. Matrix có thêm hai ca:
+   `limit-drop` (lúc đã gửi 30%, nền tảng giả hạ giới hạn mọi kênh chat còn một nửa: tốc độ cấu hình sẵn thành quá
+   cao) và `smtp-flaky` (máy chủ email trả 451 cho 50% số thư trong 5 phút).
+3. Đo "sau": chạy lại matrix với công tắc đã bật (chọn ở ô nhập của workflow), trên cùng loại máy.
+4. So: số 429, lần thử bị phí, p95 theo loại người nhận, thời gian tới tin cuối, mất/trùng. Nên đo thêm thời gian chờ
+   lâu nhất của tin ưu tiên 3 và chỉ số Jain giữa hai khoa (công thức trong tài liệu): `fanout.py` chưa tính hai số
+   này, SON thêm vào hàm đo.
+
+Đã thử trên máy (1.000 người, chưa bật công tắc nào): `limit-drop` cho 144 lần 429 (zalo 115), 0 mất, 0 trùng;
+`smtp-flaky` 30 giây cho 25 lần thử email bị phí, email tới thư cuối sau 49,8 s, 0 mất, 0 trùng.

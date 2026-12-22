@@ -75,6 +75,20 @@ class Config:
     breaker_threshold: int = field(default_factory=lambda: int(env("BREAKER_FAILURE_THRESHOLD", "5")))
     breaker_reset: float = field(default_factory=lambda: float(env("BREAKER_RESET_SECONDS", "30")))
 
+    # Phần B, gửi tự điều chỉnh (app/adaptive.py, SON viết). Mặc định tắt hết: chạy như trước.
+    rate_mode: str = field(default_factory=lambda: env("RATE_MODE", "fixed"))                # fixed | aimd
+    aimd_min: float = field(default_factory=lambda: float(env("AIMD_MIN_RATE", "1")))         # tin/giây
+    aimd_max: float = field(default_factory=lambda: float(env("AIMD_MAX_RATE", "0")))         # 0 = 2 x RATE_PER_SEC
+    aimd_alpha: float = field(default_factory=lambda: float(env("AIMD_ALPHA", "1")))          # tăng cộng mỗi khoảng
+    aimd_beta: float = field(default_factory=lambda: float(env("AIMD_BETA", "0.5")))          # giảm nhân khi có 429
+    aimd_interval: float = field(default_factory=lambda: float(env("AIMD_INTERVAL_SECONDS", "1")))
+    breaker_mode: str = field(default_factory=lambda: env("BREAKER_MODE", "consecutive"))     # consecutive | window
+    breaker_window: int = field(default_factory=lambda: int(env("BREAKER_WINDOW", "20")))
+    breaker_min_calls: int = field(default_factory=lambda: int(env("BREAKER_MIN_CALLS", "10")))
+    breaker_ratio: float = field(default_factory=lambda: float(env("BREAKER_FAILURE_RATIO", "0.5")))
+    relay_aging: float = field(default_factory=lambda: float(env("RELAY_AGING_SECONDS", "0")))  # 0 = tắt aging
+    backoff_jitter: str = field(default_factory=lambda: env("BACKOFF_JITTER", "equal"))       # equal | full
+
     def channel_enabled(self, channel):
         """Tài khoản CHUNG của kênh đã cấu hình chưa (tài khoản của khoa xem app/accounts.py)."""
         if channel == "email":

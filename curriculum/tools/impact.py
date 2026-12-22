@@ -12,6 +12,7 @@ Cách dùng:
     python tools/impact.py --base cs-2026.1                 # so mọi ngành với một tag hoặc nhánh
     python tools/impact.py --base origin/main --format markdown
     python tools/impact.py --base cs-2026.1 --program cs --format json
+    python tools/impact.py --base cs-2026.1 --propagation conditional   # phần A (tools/propagation.py, SON viết)
 """
 import argparse
 import json
@@ -22,6 +23,7 @@ from pathlib import Path
 import yaml
 
 import diff as difftool
+import propagation
 import validate as v
 
 RISK_ORDER = ["không đổi", "thấp", "trung bình", "cao"]
@@ -80,13 +82,23 @@ def term_credits(prog, courses):
     return result
 
 
-def assess(old, new, cat_old, cat_new, students=()):
+def assess(old, new, cat_old, cat_new, students=(), propagation_mode="closure"):
+    """propagation_mode: "closure" = bao đóng bắc cầu (mặc định, như trước); "conditional" = phần A, lan có điều kiện
+    và xét kỳ hiện tại của sinh viên (khóa current_term trong subscribers), cần tools/propagation.py đã có code."""
+    if propagation_mode not in ("closure", "conditional"):
+        raise ValueError(f"propagation_mode không hợp lệ: {propagation_mode}")
+    if propagation_mode == "conditional" and not propagation.implemented():
+        raise NotImplementedError("tools/propagation.py chưa có code (phần A, SON viết)")
     c_old, c_new = course_index(cat_old), course_index(cat_new)
     changes = difftool.diff(old, new, cat_old, cat_new)
     changed = set(difftool.affected_courses(changes))
 
     new_terms = difftool.term_map(new)
-    pulled = downstream(changed, dependents(old, c_old), dependents(new, c_new))
+    if propagation_mode == "conditional":
+        pulled = propagation.conditional_downstream(changed, old, new, c_old, c_new)
+    else:
+        pulled = downstream(changed, dependents(old, c_old), dependents(new, c_new))
+    k_new = propagation.term_index(new)
     pulled_list = [{"course": c, "term": new_terms.get(c)} for c in sorted(pulled)]
 
     tc_old, tc_new = term_credits(old, c_old), term_credits(new, c_new)
@@ -104,6 +116,14 @@ def assess(old, new, cat_old, cat_new, students=()):
         if s.get("program", "").lower() != prog.lower():
             continue
         plan = set(s.get("plan", []))
+        if propagation_mode == "conditional":
+            kind = propagation.classify(plan, s.get("current_term"), changed, pulled, k_new)
+            mine = propagation.remaining(plan, s.get("current_term"), k_new)
+            if kind == "direct":
+                direct.append({"id": s["id"], "courses": sorted(mine & changed)})
+            elif kind == "indirect":
+                indirect.append({"id": s["id"], "courses": sorted(mine & pulled)})
+            continue
         if plan & changed:
             direct.append({"id": s["id"], "courses": sorted(plan & changed)})
         elif plan & pulled:
@@ -183,6 +203,8 @@ def main():
     ap.add_argument("--program", help="chỉ đánh giá một ngành, ví dụ cs")
     ap.add_argument("--subscribers", default="subscribers.yaml")
     ap.add_argument("--format", choices=["text", "markdown", "json"], default="text")
+    ap.add_argument("--propagation", choices=["closure", "conditional"], default="closure",
+                    help="closure = như trước; conditional = phần A (tools/propagation.py)")
     args = ap.parse_args()
 
     data = Path(args.data)
@@ -198,7 +220,11 @@ def main():
         old = git_yaml(args.base, data / "programs" / f"{name}.yaml")
         if old is None:
             continue  # ngành mới, chưa có bản cũ để so
-        r = assess(old, new, cat_old, cat_new, students)
+        try:
+            r = assess(old, new, cat_old, cat_new, students, args.propagation)
+        except NotImplementedError as e:
+            print(f"Lỗi: {e}", file=sys.stderr)
+            return 2
         if r["changes"] or args.program:
             reports.append(r)
 

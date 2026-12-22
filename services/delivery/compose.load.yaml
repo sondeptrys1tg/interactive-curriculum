@@ -14,6 +14,12 @@ x-load: &load
   RELAY_MAX_BACKLOG: "200"
   BREAKER_FAILURE_THRESHOLD: "5"
   BREAKER_RESET_SECONDS: "30"
+  # Phần B (app/adaptive.py, SON viết): công tắc lấy từ biến môi trường khi chạy compose, mặc định tắt (như trước).
+  #   RATE_MODE=aimd BREAKER_MODE=window RELAY_AGING_SECONDS=60 BACKOFF_JITTER=full docker compose ... up -d
+  RATE_MODE: ${RATE_MODE:-fixed}
+  BREAKER_MODE: ${BREAKER_MODE:-consecutive}
+  RELAY_AGING_SECONDS: ${RELAY_AGING_SECONDS:-0}
+  BACKOFF_JITTER: ${BACKOFF_JITTER:-equal}
 
 services:
   mailpit:
