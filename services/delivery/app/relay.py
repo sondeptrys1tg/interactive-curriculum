@@ -15,7 +15,7 @@ import time
 
 import redis
 
-from . import db
+from . import adaptive, db
 from .accounts import CHANNELS
 from .config import Config
 from .queue import GROUP, MAXLEN, Stopper, stream
@@ -37,6 +37,29 @@ def backlog(r, channel):
     return 0
 
 
+PICK = ("WITH due AS (SELECT id FROM deliveries WHERE status = 'pending' AND channel = %s "
+        "             AND next_attempt_at <= now() ORDER BY priority, id LIMIT %s FOR UPDATE SKIP LOCKED) "
+        "UPDATE deliveries d SET status = 'queued', updated_at = now() FROM due WHERE d.id = due.id "
+        "RETURNING d.id, d.priority, extract(epoch FROM now() - d.created_at)::float AS waited")
+# RELAY_AGING_SECONDS = tau > 0 (phần B): xếp theo ưu tiên hiệu lực max(0, priority - floor(giây đã chờ / tau)), cùng
+# công thức với adaptive.effective_priority (SON viết); tests/test_adaptive.py kiểm hai bên cho cùng thứ tự.
+PICK_AGED = ("WITH due AS (SELECT id FROM deliveries WHERE status = 'pending' AND channel = %s "
+             "             AND next_attempt_at <= now() "
+             "             ORDER BY GREATEST(0, priority - floor(extract(epoch FROM now() - created_at) / %s)), id "
+             "             LIMIT %s FOR UPDATE SKIP LOCKED) "
+             "UPDATE deliveries d SET status = 'queued', updated_at = now() FROM due WHERE d.id = due.id "
+             "RETURNING d.id, d.priority, extract(epoch FROM now() - d.created_at)::float AS waited")
+
+
+def aging(cfg):
+    return float(getattr(cfg, "relay_aging", 0) or 0)
+
+
+def rank(cfg, row):
+    tau = aging(cfg)
+    return adaptive.effective_priority(row["priority"], row["waited"], tau) if tau > 0 else row["priority"]
+
+
 def run_once(conn, r, cfg, channels=CHANNELS):
     """Đẩy tin tới hạn vào stream, theo thứ tự (priority, id), và chỉ khi hàng đợi của kênh còn chỗ
     (RELAY_MAX_BACKLOG). Nếu đẩy hết một lúc, 10.000 tin theo dõi đã nằm trong stream (vào trước ra trước) thì tin
@@ -53,15 +76,12 @@ def run_once(conn, r, cfg, channels=CHANNELS):
                 room = min(BATCH, cfg.relay_max_backlog - used)
         if room <= 0:
             continue
+        tau = aging(cfg)
         with conn.transaction():
-            rows = conn.execute(
-                "WITH due AS (SELECT id FROM deliveries WHERE status = 'pending' AND channel = %s "
-                "             AND next_attempt_at <= now() ORDER BY priority, id LIMIT %s FOR UPDATE SKIP LOCKED) "
-                "UPDATE deliveries d SET status = 'queued', updated_at = now() FROM due WHERE d.id = due.id "
-                "RETURNING d.id, d.priority", (channel, room)).fetchall()
+            rows = conn.execute(PICK_AGED if tau else PICK, (channel, tau, room) if tau else (channel, room)).fetchall()
         if not rows:
             continue
-        rows.sort(key=lambda row: (row["priority"], row["id"]))   # RETURNING không giữ thứ tự của ORDER BY
+        rows.sort(key=lambda row: (rank(cfg, row), row["id"]))   # RETURNING không giữ thứ tự của ORDER BY
         try:
             pipe = r.pipeline(transaction=False)
             for row in rows:
@@ -77,6 +97,7 @@ def run_once(conn, r, cfg, channels=CHANNELS):
 
 def main():
     cfg = Config()
+    adaptive.check_config(cfg)
     db.migrate(cfg.database_url)
     conn = db.connect(cfg.database_url)
     conn.autocommit = True

@@ -113,6 +113,9 @@ class FakeGuards:
     def breaker(self, faculty, channel):
         return self.br
 
+    def report(self, channel, faculty, address=None, throttled=False):    # phần B (AIMD): ghi lại để test kiểm
+        self.reports = [*getattr(self, "reports", []), throttled]
+
 
 def delivery(**over):
     return {"id": 7, "status": "queued", "due": True, "attempts": 0, "channel": "email", "faculty": "cntt",

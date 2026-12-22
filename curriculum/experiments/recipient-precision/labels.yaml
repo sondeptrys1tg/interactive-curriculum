@@ -1,0 +1,335 @@
+# Nhãn tay cho phần A. Mỗi mục là một lần đổi môn: phát hành thật (base → head) hoặc dời một môn (move).
+# changed: môn bị đổi (diff). closure_candidates: môn cách cũ coi là bị kéo theo (bao đóng bắc cầu).
+# SON điền truly_affected: danh sách môn (trong closure_candidates hoặc ngoài) THẬT SỰ bị ảnh hưởng,
+# ví dụ [IT017IU]; [] nếu không môn nào. Để null thì cặp đó bị bỏ qua khi đo.
+pairs:
+- program: cs
+  base: cs-2026.1
+  head: cs-2026.2
+  changed:
+  - IT013IU
+  - IT089IU
+  closure_candidates:
+  - IT017IU
+  truly_affected: null
+- program: cs
+  base: cs-2026.2
+  head: cs-2026.3
+  changed:
+  - EN011IU
+  - MA033IU
+  closure_candidates: []
+  truly_affected: null
+- program: ne
+  base: ne-2026.7
+  move:
+    course: IT079IU
+    to_term: 4
+  changed:
+  - IT079IU
+  closure_candidates:
+  - IT093IU
+  truly_affected: null
+- program: cs
+  base: cs-2026.8
+  move:
+    course: IT069IU
+    to_term: 1
+  changed:
+  - IT069IU
+  closure_candidates:
+  - IT013IU
+  - IT017IU
+  - IT024IU
+  - IT056IU
+  - IT076IU
+  - IT090IU
+  - IT093IU
+  - IT133IU
+  - IT159IU
+  - IT160IU
+  truly_affected: null
+- program: ce
+  base: ce-2026.8
+  move:
+    course: IT129IU
+    to_term: 5
+  changed:
+  - IT129IU
+  closure_candidates:
+  - IT115IU
+  - IT127IU
+  - IT128IU
+  truly_affected: null
+- program: ne
+  base: ne-2026.7
+  move:
+    course: IT017IU
+    to_term: 6
+  changed:
+  - IT017IU
+  closure_candidates: []
+  truly_affected: null
+- program: cs
+  base: cs-2026.8
+  move:
+    course: PT002IU
+    to_term: 3
+  changed:
+  - PT002IU
+  closure_candidates: []
+  truly_affected: null
+- program: ne
+  base: ne-2026.7
+  move:
+    course: IT153IU
+    to_term: 4
+  changed:
+  - IT153IU
+  closure_candidates: []
+  truly_affected: null
+- program: ne
+  base: ne-2026.7
+  move:
+    course: IT096IU
+    to_term: 6
+  changed:
+  - IT096IU
+  closure_candidates: []
+  truly_affected: null
+- program: ne
+  base: ne-2026.7
+  move:
+    course: PE019IU
+    to_term: 5
+  changed:
+  - PE019IU
+  closure_candidates: []
+  truly_affected: null
+- program: ce
+  base: ce-2026.8
+  move:
+    course: IT159IU
+    to_term: 6
+  changed:
+  - IT159IU
+  closure_candidates: []
+  truly_affected: null
+- program: ds
+  base: ds-2026.6
+  move:
+    course: IT137IU
+    to_term: 5
+  changed:
+  - IT137IU
+  closure_candidates:
+  - IT169IU
+  - IT173IU
+  truly_affected: null
+- program: ce
+  base: ce-2026.8
+  move:
+    course: MA036IU
+    to_term: 5
+  changed:
+  - MA036IU
+  closure_candidates: []
+  truly_affected: null
+- program: ce
+  base: ce-2026.8
+  move:
+    course: IT083IU
+    to_term: 9
+  changed:
+  - IT083IU
+  closure_candidates:
+  - IT058IU
+  truly_affected: null
+- program: ds
+  base: ds-2026.6
+  move:
+    course: EN012IU
+    to_term: 3
+  changed:
+  - EN012IU
+  closure_candidates: []
+  truly_affected: null
+- program: ce
+  base: ce-2026.8
+  move:
+    course: IT083IU
+    to_term: 7
+  changed:
+  - IT083IU
+  closure_candidates:
+  - IT058IU
+  truly_affected: null
+- program: ne
+  base: ne-2026.7
+  move:
+    course: IT067IU
+    to_term: 2
+  changed:
+  - IT067IU
+  closure_candidates:
+  - IT099IU
+  truly_affected: null
+- program: cs
+  base: cs-2026.8
+  move:
+    course: IT089IU
+    to_term: 4
+  changed:
+  - IT089IU
+  closure_candidates:
+  - IT017IU
+  truly_affected: null
+- program: ce
+  base: ce-2026.8
+  move:
+    course: MA036IU
+    to_term: 3
+  changed:
+  - MA036IU
+  closure_candidates: []
+  truly_affected: null
+- program: ce
+  base: ce-2026.8
+  move:
+    course: IT064IU
+    to_term: 2
+  changed:
+  - IT064IU
+  closure_candidates: []
+  truly_affected: null
+- program: ne
+  base: ne-2026.7
+  move:
+    course: MA001IU
+    to_term: 2
+  changed:
+  - MA001IU
+  closure_candidates:
+  - MA003IU
+  truly_affected: null
+- program: ce
+  base: ce-2026.8
+  move:
+    course: IT017IU
+    to_term: 6
+  changed:
+  - IT017IU
+  closure_candidates: []
+  truly_affected: null
+- program: cs
+  base: cs-2026.8
+  move:
+    course: IT089IU
+    to_term: 2
+  changed:
+  - IT089IU
+  closure_candidates:
+  - IT017IU
+  truly_affected: null
+- program: cs
+  base: cs-2026.8
+  move:
+    course: IT116IU
+    to_term: 2
+  changed:
+  - IT116IU
+  closure_candidates:
+  - IT013IU
+  - IT017IU
+  - IT024IU
+  - IT056IU
+  - IT069IU
+  - IT076IU
+  - IT079IU
+  - IT090IU
+  - IT091IU
+  - IT093IU
+  - IT094IU
+  - IT096IU
+  - IT133IU
+  - IT134IU
+  - IT153IU
+  - IT159IU
+  - IT160IU
+  truly_affected: null
+- program: ce
+  base: ce-2026.8
+  move:
+    course: IT106IU
+    to_term: 7
+  changed:
+  - IT106IU
+  closure_candidates:
+  - IT105IU
+  truly_affected: null
+- program: ce
+  base: ce-2026.8
+  move:
+    course: IT120IU
+    to_term: 8
+  changed:
+  - IT120IU
+  closure_candidates: []
+  truly_affected: null
+- program: ne
+  base: ne-2026.7
+  move:
+    course: IT153IU
+    to_term: 2
+  changed:
+  - IT153IU
+  closure_candidates: []
+  truly_affected: null
+- program: ds
+  base: ds-2026.6
+  move:
+    course: MA033IU
+    to_term: 1
+  changed:
+  - MA033IU
+  closure_candidates: []
+  truly_affected: null
+- program: cs
+  base: cs-2026.8
+  move:
+    course: IT159IU
+    to_term: 5
+  changed:
+  - IT159IU
+  closure_candidates: []
+  truly_affected: null
+- program: ce
+  base: ce-2026.8
+  move:
+    course: PH015IU
+    to_term: 4
+  changed:
+  - PH015IU
+  closure_candidates:
+  - PH016IU
+  truly_affected: null
+- program: ce
+  base: ce-2026.8
+  move:
+    course: PH013IU
+    to_term: 2
+  changed:
+  - PH013IU
+  closure_candidates:
+  - PH015IU
+  - PH016IU
+  truly_affected: null
+- program: ce
+  base: ce-2026.8
+  move:
+    course: EN011IU
+    to_term: 1
+  changed:
+  - EN011IU
+  closure_candidates: []
+  truly_affected: null

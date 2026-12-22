@@ -1,0 +1,129 @@
+"""Phần B: gửi tự điều chỉnh. KHUNG SƯỜN, các phần đánh dấu `SON VIẾT` do SON tự cài đặt.
+
+Chừng nào chưa có code (NotImplementedError), dịch vụ chạy như trước vì mọi công tắc mặc định tắt:
+
+    RATE_MODE=fixed            (aimd: tốc độ token bucket tự giảm khi gặp 429, tự tăng khi ổn; AdaptiveRate)
+    BREAKER_MODE=consecutive   (window: breaker mở theo tỉ lệ lỗi trong N lần gần nhất; WindowBreaker)
+    RELAY_AGING_SECONDS=0      (> 0: tin chờ lâu được lên ưu tiên, chống đói; effective_priority)
+    BACKOFF_JITTER=equal       (full: "full jitter" của Brooker; full_jitter)
+
+Bật một công tắc mà phần tương ứng chưa có code thì worker hoặc relay dừng ngay lúc khởi động và báo rõ, không chạy
+nửa vời. Đặc tả bằng test: tests/test_adaptive.py (test tự bỏ qua cho tới khi có code). Công thức và nguồn: tài liệu
+"Thuật toán của hệ thống: hiện trạng và hướng cải thiện", mục "Công thức cho B". Đo trước/sau: workflow Delivery load
+(chọn các công tắc ở ô nhập) và experiments/README.md.
+"""
+import time
+
+FIXED, AIMD = "fixed", "aimd"
+CONSECUTIVE, WINDOW = "consecutive", "window"
+EQUAL, FULL = "equal", "full"
+
+
+# ---------------------------------------------------------------- 1. AIMD (Chiu và Jain 1989)
+
+class AdaptiveRate:
+    """SON VIẾT. Tốc độ gửi (tin/giây) của MỘT tài khoản kênh, tự điều chỉnh theo phản hồi 429.
+
+        AdaptiveRate(start, r_min, r_max, alpha, beta, interval, clock=time.monotonic)
+        .record(throttled: bool)   kết quả một lần gọi nền tảng: True = bị 429, False = gửi được
+        .rate -> float             tốc độ hiện tại, worker đưa vào token bucket trước mỗi lần lấy token
+
+    Luật (tính theo từng khoảng `interval` giây, đồng hồ `clock`):
+      - Ban đầu rate = start, khoảng đầu tiên bắt đầu lúc tạo đối tượng.
+      - Mỗi lần record() hoặc đọc rate: nếu clock() - lúc_bắt_đầu_khoảng >= interval thì ĐÓNG khoảng đó trước:
+            có ít nhất một 429 trong khoảng   -> rate = max(r_min, beta * rate)       (giảm nhân)
+            không có 429, có ít nhất một ok   -> rate = min(r_max, rate + alpha)      (tăng cộng)
+            khoảng không có lần gọi nào        -> giữ nguyên
+        rồi mở khoảng mới bắt đầu từ clock() hiện tại (dù đã trôi qua nhiều khoảng, chỉ cập nhật MỘT lần).
+      - record() ghi kết quả vào khoảng đang mở (sau khi đã đóng khoảng cũ nếu tới hạn).
+    Ràng buộc tham số: 0 < r_min <= start <= r_max, alpha > 0, 0 < beta < 1, interval > 0, nếu sai thì ValueError.
+    """
+
+    def __init__(self, start, r_min, r_max, alpha, beta, interval, clock=time.monotonic):
+        raise NotImplementedError("SON viết: AdaptiveRate")
+
+    def record(self, throttled):
+        raise NotImplementedError("SON viết: AdaptiveRate.record")
+
+    @property
+    def rate(self):
+        raise NotImplementedError("SON viết: AdaptiveRate.rate")
+
+
+# ---------------------------------------------------------------- 2. Breaker theo tỉ lệ lỗi
+
+class WindowBreaker:
+    """SON VIẾT. Circuit breaker mở theo TỈ LỆ lỗi trong cửa sổ trượt, cùng giao diện với app/breaker.CircuitBreaker
+    (allow, record_success, record_failure, state) để worker dùng thay được.
+
+        WindowBreaker(window, min_calls, threshold, reset_timeout, clock=time.monotonic)
+
+    closed     cho gọi; giữ kết quả của `window` lần gọi gần nhất. Sau mỗi kết quả: nếu số lần đang giữ >= min_calls
+               và số lỗi / số lần đang giữ >= threshold thì sang open (và xóa cửa sổ)
+    open       không cho gọi; hết reset_timeout giây kể từ lúc mở thì sang half_open
+    half_open  cho đúng MỘT lần gọi thử: thành công -> closed (cửa sổ rỗng), lỗi -> open (tính lại reset_timeout)
+    Ràng buộc: 1 <= min_calls <= window, 0 < threshold <= 1, reset_timeout > 0, nếu sai thì ValueError.
+    Breaker cũ đếm lỗi LIÊN TIẾP nên kênh lỗi xen kẽ 50% gần như không bao giờ làm nó mở (xác suất q^k).
+    """
+
+    def __init__(self, window, min_calls, threshold, reset_timeout, clock=time.monotonic):
+        raise NotImplementedError("SON viết: WindowBreaker")
+
+    @property
+    def state(self):
+        raise NotImplementedError("SON viết: WindowBreaker.state")
+
+    def allow(self):
+        raise NotImplementedError("SON viết: WindowBreaker.allow")
+
+    def record_success(self):
+        raise NotImplementedError("SON viết: WindowBreaker.record_success")
+
+    def record_failure(self):
+        raise NotImplementedError("SON viết: WindowBreaker.record_failure")
+
+
+# ---------------------------------------------------------------- 3. Chống đói bằng aging
+
+def effective_priority(priority, waited_seconds, tau):
+    """SON VIẾT. Ưu tiên hiệu lực: max(0, priority - floor(waited_seconds / tau)). Số nhỏ đi trước.
+
+    Tin mức p lên tới mức 0 sau nhiều nhất p * tau giây, nên thời gian chờ có cận trên W <= p * tau + W0.
+    Relay dùng hàm này để xếp lại các tin vừa lấy; câu SQL lấy tin (relay.AGED) viết sẵn cùng công thức, và
+    tests/test_adaptive.py kiểm hai bên cho cùng thứ tự."""
+    raise NotImplementedError("SON viết: effective_priority")
+
+
+# ---------------------------------------------------------------- 4. Backoff "full jitter" (Brooker 2015)
+
+def full_jitter(base, cap, attempts, uniform):
+    """SON VIẾT. Giây chờ trước lần thử thứ attempts + 1:  uniform(0, min(cap, base * 2 ** attempts)).
+
+    uniform là hàm (a, b) -> số ngẫu nhiên trong [a, b] (worker truyền random.uniform, test truyền hàm cố định).
+    So với hiện tại (worker.backoff): min(cap, base * 2 ** (attempts - 1)) + uniform(0, base)."""
+    raise NotImplementedError("SON viết: full_jitter")
+
+
+# ---------------------------------------------------------------- kiểm công tắc lúc khởi động (đã viết sẵn)
+
+def check_config(cfg):
+    """Gọi lúc worker hoặc relay khởi động. Công tắc bật mà phần tương ứng chưa có code thì báo lỗi ngay."""
+    unknown = [n for n, val, ok in (("RATE_MODE", cfg.rate_mode, (FIXED, AIMD)),
+                                    ("BREAKER_MODE", cfg.breaker_mode, (CONSECUTIVE, WINDOW)),
+                                    ("BACKOFF_JITTER", cfg.backoff_jitter, (EQUAL, FULL))) if val not in ok]
+    if unknown:
+        raise SystemExit(f"giá trị không hợp lệ: {', '.join(unknown)}")
+    probes = []
+    if cfg.rate_mode == AIMD:
+        probes.append(("RATE_MODE=aimd", lambda: AdaptiveRate(1, 1, 2, 1, 0.5, 1)))
+    if cfg.breaker_mode == WINDOW:
+        probes.append(("BREAKER_MODE=window", lambda: WindowBreaker(10, 5, 0.5, 1)))
+    if cfg.relay_aging > 0:
+        probes.append(("RELAY_AGING_SECONDS", lambda: effective_priority(1, 0, 1)))
+    if cfg.backoff_jitter == FULL:
+        probes.append(("BACKOFF_JITTER=full", lambda: full_jitter(1, 2, 1, lambda a, b: a)))
+    for name, probe in probes:
+        try:
+            probe()
+        except NotImplementedError as e:
+            raise SystemExit(f"{name} đã bật nhưng app/adaptive.py chưa có code: {e}") from e

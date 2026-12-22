@@ -7,6 +7,8 @@
     python tests/load/fanout.py --fault kill-worker                      # giết một worker email lúc đã gửi 30%
     python tests/load/fanout.py --fault redis-restart                    # khởi động lại Redis lúc đã gửi 30%
     python tests/load/fanout.py --workers 3                              # 3 worker cho mỗi kênh cá nhân
+    python tests/load/fanout.py --fault limit-drop                       # phần B: nền tảng hạ giới hạn còn 1/2
+    python tests/load/fanout.py --fault smtp-flaky --fault-seconds 300   # phần B: email lỗi xen kẽ 50% trong 5 phút
 
 Các bước: xóa dữ liệu cũ (CHỈ dùng trên stack thử, cần --yes nếu DB không phải localhost) → hai khoa kết nối kênh
 (cntt: cs, ds; dtvt: ce, ne; mỗi khoa một token riêng) → máy chủ giả bật giới hạn tốc độ như nền tảng thật → nạp
@@ -19,6 +21,9 @@ người nhận → gửi 4 sự kiện song song → chờ mọi tin sent/dead 
     - mất/trùng: email đếm theo Message-ID trong Mailpit, kênh chat đếm ở máy chủ giả
 Lỗi tiêm: smtp-down = máy chủ email trả 451 cho mọi thư trong N giây (Mailpit chaos); kill-worker = docker kill một
 worker email lúc đã gửi 30% rồi bật lại sau 5 giây; redis-restart = khởi động lại Redis lúc đã gửi 30%.
+Ca cho phần B (gửi tự điều chỉnh, app/adaptive.py): limit-drop = lúc đã gửi 30%, máy chủ giả hạ giới hạn của mọi kênh
+chat còn một nửa (RATE_PER_SEC cấu hình sẵn thành quá cao, như khi không biết đúng giới hạn); smtp-flaky = máy chủ
+email trả 451 cho 50% số thư trong N giây (lỗi xen kẽ: breaker đếm lỗi liên tiếp khó mở).
 Kết quả: JSON (--out) và bảng markdown (--summary, để ghi vào GitHub Step Summary).
 Mã thoát: 0 ổn, 1 có tin mất/trùng/số tin sai, 3 hết giờ chưa gửi xong.
 """
@@ -195,6 +200,20 @@ def fault_thread(kind, seconds, tags, timeline):
         time.sleep(seconds)
         http("PUT", f"{MAILPIT}/api/v1/chaos", {})
         mark("máy chủ email nhận thư lại")
+    elif kind == "smtp-flaky":
+        time.sleep(2)
+        status, body = http("PUT", f"{MAILPIT}/api/v1/chaos", {"Sender": {"ErrorCode": 451, "Probability": 50}})
+        assert status == 200, f"cần MP_ENABLE_CHAOS=true (compose.load.yaml): {body}"
+        mark(f"máy chủ email trả 451 cho 50% số thư ({seconds}s)")
+        time.sleep(seconds)
+        http("PUT", f"{MAILPIT}/api/v1/chaos", {})
+        mark("máy chủ email nhận thư bình thường")
+    elif kind == "limit-drop":
+        wait_progress(conn, tags, 0.3, channel="zalo")
+        half = {ch: [max(1, n // 2), w] for ch, (n, w) in LIMITS.items()}
+        status, body = http("POST", f"{MOCK}/admin/limits", {**half, "_keep_counts": True})
+        assert status == 200, body
+        mark(f"nền tảng hạ giới hạn còn một nửa: {json.dumps(half)}")
     elif kind == "kill-worker":
         wait_progress(conn, tags, 0.3)
         ids = compose("ps", "-q", "worker-email").split()
@@ -315,8 +334,9 @@ def table(res):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--recipients", type=int, default=10_000)
-    ap.add_argument("--fault", choices=("none", "smtp-down", "kill-worker", "redis-restart"), default="none")
-    ap.add_argument("--fault-seconds", type=int, default=0, help="smtp-down: số giây dừng (mặc định 300)")
+    ap.add_argument("--fault", choices=("none", "smtp-down", "kill-worker", "redis-restart", "limit-drop", "smtp-flaky"),
+                    default="none")
+    ap.add_argument("--fault-seconds", type=int, default=0, help="smtp-down, smtp-flaky: số giây lỗi (mặc định 300)")
     ap.add_argument("--workers", type=int, default=0, help="số worker mỗi kênh cá nhân (0 = giữ nguyên)")
     ap.add_argument("--timeout", type=int, default=1800)
     ap.add_argument("--label", default="")
@@ -327,7 +347,7 @@ def main():
     args = ap.parse_args()
     if "localhost" not in DB and "127.0.0.1" not in DB and not args.yes:
         sys.exit("Script này XÓA người nhận và tin trong DB. Chỉ chạy trên stack thử; thêm --yes nếu chắc chắn.")
-    if args.fault == "smtp-down" and not args.fault_seconds:
+    if args.fault in ("smtp-down", "smtp-flaky") and not args.fault_seconds:
         args.fault_seconds = 300
 
     if args.workers:
