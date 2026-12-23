@@ -5,6 +5,10 @@ __pycache__/
 .ruff_cache/
 .venv/
 .env
+# DB cục bộ của cổng web khi chạy thử: có email người dùng, không đưa vào Git
+*.db
+*.db-journal
+*.sqlite3
 changes.json
 site/
 

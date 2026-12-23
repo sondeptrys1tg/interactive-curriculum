@@ -88,7 +88,7 @@ def test_editor_creates_other_approver_approves(env):  # noqa: F811
     app = create_app(app.state.cfg, app.state.repo, delivery_http=http)
     setup_faculty(app)
 
-    editor = login(app, "soan@hcmiu.edu.vn")
+    editor = login(app, "soan@truong.test")
     assert "Chiến dịch nội dung" in editor.get("/khoa/cntt").text
     page = editor.get("/khoa/cntt/chien-dich/moi?program=cs&start=2027-01-05T08:00&every=7&count=4").text
     assert "Năm nhất học gì?" in page and 'value="2027-01-26T08:00"' in page
@@ -102,7 +102,7 @@ def test_editor_creates_other_approver_approves(env):  # noqa: F811
     r = editor.post("/khoa/cntt/chien-dich", data=form, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/khoa/cntt/chien-dich/1"
     sent = next(c for c in calls if c[1] == "/campaigns")[2]
-    assert sent["faculty"] == "cntt" and sent["actor"] == "soan@hcmiu.edu.vn" and len(sent["posts"]) == 2
+    assert sent["faculty"] == "cntt" and sent["actor"] == "soan@truong.test" and len(sent["posts"]) == 2
     assert sent["audience"] == ["group", "followers"]
     r = editor.post("/khoa/cntt/chien-dich", data={**form, "program": "ce"})
     assert r.status_code == 403                                  # ngành không thuộc khoa
@@ -111,10 +111,10 @@ def test_editor_creates_other_approver_approves(env):  # noqa: F811
     assert "Chờ duyệt" in page and "Duyệt và lên lịch" not in page and "05/01/2027 08:00" in page
     assert editor.post("/khoa/cntt/chien-dich/1/duyet").status_code == 403    # người soạn không có quyền duyệt
 
-    approver = login(app, "duyet@hcmiu.edu.vn")
+    approver = login(app, "duyet@truong.test")
     assert "Duyệt và lên lịch" in approver.get("/khoa/cntt/chien-dich/1").text
     page = approver.post("/khoa/cntt/chien-dich/1/duyet", follow_redirects=True).text
-    assert "Đã duyệt" in page and store[1]["approved_by"] == "duyet@hcmiu.edu.vn"
+    assert "Đã duyệt" in page and store[1]["approved_by"] == "duyet@truong.test"
     assert "Giới thiệu CS" in approver.get("/khoa/cntt/chien-dich").text
 
     page = editor.post("/khoa/cntt/chien-dich/1/huy", follow_redirects=True).text
@@ -128,5 +128,5 @@ def test_other_faculty_cannot_see_campaign(env):  # noqa: F811
     app = create_app(app.state.cfg, app.state.repo, delivery_http=http)
     setup_faculty(app)
     store[1] = {"id": 1, "faculty": "khac", "posts": [], "status": "draft"}
-    assert login(app, "soan@hcmiu.edu.vn").get("/khoa/cntt/chien-dich/1").status_code == 404
-    assert login(app, "nguoi-la@hcmiu.edu.vn").get("/khoa/cntt/chien-dich").status_code == 403
+    assert login(app, "soan@truong.test").get("/khoa/cntt/chien-dich/1").status_code == 404
+    assert login(app, "nguoi-la@truong.test").get("/khoa/cntt/chien-dich").status_code == 403

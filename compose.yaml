@@ -3,7 +3,7 @@
 #   docker compose up -d --build --wait
 #
 # Rồi mở:
-#   http://localhost:8090   cổng web (đăng nhập: admin@hcmiu.edu.vn, thuky@hcmiu.edu.vn soạn, truongbm@hcmiu.edu.vn
+#   http://localhost:8090   cổng web (đăng nhập: admin@truong.test, thuky@truong.test soạn, truongbm@truong.test
 #                           duyệt; link đăng nhập hiện ngay trên trang), Release API ở /v1/docs
 #   http://localhost:8080/subscribe   tự đăng ký nhận tin (Delivery Service)
 #   http://localhost:8025   hộp thư giả (Mailpit): mọi email hệ thống gửi rơi vào đây
@@ -16,6 +16,9 @@
 # Không có gì gửi ra ngoài: email vào Mailpit, chat vào máy chủ giả, "PR" là nhánh trong một repo git riêng trong
 # volume (tạo từ curriculum/data lúc khởi động lần đầu), không đụng GitHub. Tất cả mật khẩu/token ở đây là giá trị
 # THỬ; chạy thật dùng services/delivery/compose.prod.yaml và biến môi trường riêng.
+#
+# Email: mặc định chỉ dùng tên miền .test (không ai sở hữu được, không có hộp thư thật). Muốn dùng email khác thì đặt
+# PORTAL_ADMINS, PORTAL_DEMO_MEMBERS trong file .env cạnh file này (xem .env.example; .env không đưa vào Git).
 name: curriculum
 
 include:
@@ -32,13 +35,17 @@ services:
       dockerfile: services/portal/Dockerfile
     image: ic-portal:local
     restart: unless-stopped
-    # Lần đầu: tạo repo dữ liệu từ curriculum/data và khoa cse với hai tài khoản thử. Các lần sau giữ nguyên.
+    # Lần đầu: tạo repo dữ liệu từ curriculum/data và khoa cse với các tài khoản trong PORTAL_DEMO_MEMBERS.
+    # Các lần sau giữ nguyên.
     command: ["sh", "-c", "python -m app.seed --source /src --demo && exec uvicorn app.main:get_app --factory --host 0.0.0.0 --port 8090 --proxy-headers"]
     ports: ["${PORTAL_PORT:-8090}:8090"]
     environment:
       DATABASE_URL: sqlite:////data/portal.db
       PORTAL_SECRET: ${PORTAL_SECRET:-dev-only-secret-change-me}
-      PORTAL_ADMINS: ${PORTAL_ADMINS:-admin@hcmiu.edu.vn}
+      PORTAL_ADMINS: ${PORTAL_ADMINS:-admin@truong.test}
+      # "email:editor,email:approver": thành viên khoa cse tạo lúc khởi động lần đầu (app/seed.py)
+      PORTAL_DEMO_MEMBERS: ${PORTAL_DEMO_MEMBERS:-thuky@truong.test:editor,truongbm@truong.test:approver}
+      PORTAL_EMAIL_DOMAINS: ${PORTAL_EMAIL_DOMAINS:-}
       PORTAL_DEV_LOGIN: "1"
       PORTAL_ALLOW_SELF_APPROVE: ${PORTAL_ALLOW_SELF_APPROVE:-0}
       PORTAL_REPO_MODE: local

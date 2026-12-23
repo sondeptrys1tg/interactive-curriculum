@@ -84,7 +84,7 @@ python scripts/check_stack.py          # 13 mục kiểm tra; thêm --full để
 
 | Mở | Là gì |
 |---|---|
-| http://localhost:8090 | Cổng web. Đăng nhập `admin@hcmiu.edu.vn` (quản trị), `thuky@hcmiu.edu.vn` (soạn), `truongbm@hcmiu.edu.vn` (duyệt); link đăng nhập hiện ngay trên trang |
+| http://localhost:8090 | Cổng web. Đăng nhập `admin@truong.test` (quản trị), `thuky@truong.test` (soạn), `truongbm@truong.test` (duyệt); link đăng nhập hiện ngay trên trang. Tên miền `.test` không có hộp thư thật; muốn dùng email khác thì chép `.env.example` thành `.env` và sửa |
 | http://localhost:8090/v1/docs | Release API cho web nhóm (token thử `dev-release-token`) |
 | http://localhost:8080/subscribe | Tự đăng ký nhận tin |
 | http://localhost:8025 | Hộp thư giả: mọi email hệ thống gửi |

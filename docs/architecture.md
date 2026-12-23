@@ -192,7 +192,7 @@ Mỗi kịch bản viết theo dạng: tác nhân, tình huống, phản ứng m
 
 ## 8. Vấn đề xuyên suốt
 
-- **Dữ liệu cá nhân.** `curriculum/subscribers.yaml` chỉ còn dữ liệu giả (CI kiểm tra bằng `scripts/check_pii.py`); danh sách thật ở secret `SUBSCRIBERS_YAML` và Postgres của Delivery Service. Lịch sử Git cũ vẫn còn 2 email trước đây. Xem trước chỉ trả số người bị ảnh hưởng, không trả mã sinh viên.
+- **Dữ liệu cá nhân.** `curriculum/subscribers.yaml` chỉ còn dữ liệu giả (CI kiểm tra bằng `scripts/check_pii.py`); danh sách thật ở secret `SUBSCRIBERS_YAML` và Postgres của Delivery Service. Tài khoản thử và test chỉ dùng tên miền `.test`; email quản trị và thành viên demo đặt qua biến môi trường (`PORTAL_ADMINS`, `PORTAL_DEMO_MEMBERS`, file `.env` không vào Git), CI chặn cả địa chỉ Gmail lẫn tên miền trường (`*.edu`, `*.edu.vn`). Lịch sử Git cũ vẫn còn 2 email trước đây. Xem trước chỉ trả số người bị ảnh hưởng, không trả mã sinh viên.
 - **Bí mật.** Token nằm trong GitHub Secrets hoặc biến môi trường; tài khoản kênh của khoa mã hóa bằng `CHANNEL_SECRET_KEY`. Terraform chỉ đọc tên secret.
 - **Đầu vào không tin cậy.** Nội dung issue form đi vào workflow qua biến môi trường. Sự kiện gửi tới Delivery Service phải có chữ ký HMAC. Hỏi đáp công khai giới hạn 5 lần/phút mỗi IP.
 - **Quyền tối thiểu.** Mỗi workflow khai báo `permissions:`; checkout không giữ token khi không cần push; `main` chỉ đổi qua PR có `ci-ok`; khóa API giới hạn theo khoa.

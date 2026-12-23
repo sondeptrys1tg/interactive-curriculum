@@ -120,8 +120,8 @@ def test_box_disabled_and_invalid_key():
     ("discord", {"webhooks": "https://discord.com.evil.test/x"}, False),
     ("teams", {"webhook": "https://khoa.webhook.office.com/webhookb2/x"}, True),
     ("teams", {"webhook": "https://localhost/x"}, False),
-    ("email", {"host": "smtp.gmail.com", "mail_from": "khoa@x.edu.vn", "port": "587"}, True),
-    ("email", {"host": "smtp.gmail.com", "mail_from": "khoa@x.edu.vn", "port": 6379}, False),   # cổng Redis
+    ("email", {"host": "smtp.gmail.com", "mail_from": "khoa@x.test", "port": "587"}, True),
+    ("email", {"host": "smtp.gmail.com", "mail_from": "khoa@x.test", "port": 6379}, False),   # cổng Redis
     ("email", {"host": "smtp.gmail.com", "mail_from": "khong-co-a-cong"}, False),
     ("telegram", {"chat_id": "-1"}, False),
     ("zalo", {"access_token": "x", "refresh_token": "y", "app_id": "1", "app_secret": "s"}, True),
@@ -241,24 +241,24 @@ PROGS = ["cs", "ce", "ne", "ds"]
 
 
 @pytest.mark.parametrize("f,error", [
-    (form(email="a@x.edu.vn", kind="follower", programs="cs", mode="all"), None),
-    (form(email="A@X.EDU.VN", kind="student", program="CS", courses="it013iu, IT079IU", mode="affected"), None),
+    (form(email="a@x.test", kind="follower", programs="cs", mode="all"), None),
+    (form(email="A@X.TEST", kind="student", program="CS", courses="it013iu, IT079IU", mode="affected"), None),
     (form(email="khong-hop-le", kind="follower", programs="cs", mode="all"), "Email"),
     (form(email="a@gmail.com", kind="follower", programs="cs", mode="all"), "Chỉ nhận"),     # sai miền
-    (form(email="a@x.edu.vn", kind="student", mode="all"), "ngành"),                          # SV thiếu ngành
-    (form(email="a@x.edu.vn", kind="follower", mode="affected"), "mã môn"),                   # chỉ khi liên quan, không có môn
-    (form(email="a@x.edu.vn", kind="follower", mode="all"), "ít nhất một ngành"),
-    (form(email="a@x.edu.vn", kind="admin", programs="cs", mode="all"), "sinh viên"),
-    (form(email="a@x.edu.vn", kind="follower", programs="cs", mode="all", frequency="hourly"), "không hợp lệ"),
+    (form(email="a@x.test", kind="student", mode="all"), "ngành"),                          # SV thiếu ngành
+    (form(email="a@x.test", kind="follower", mode="affected"), "mã môn"),                   # chỉ khi liên quan, không có môn
+    (form(email="a@x.test", kind="follower", mode="all"), "ít nhất một ngành"),
+    (form(email="a@x.test", kind="admin", programs="cs", mode="all"), "sinh viên"),
+    (form(email="a@x.test", kind="follower", programs="cs", mode="all", frequency="hourly"), "không hợp lệ"),
 ])
 def test_parse_signup(f, error):
     if error is None:
-        v = pages.parse_signup(f, PROGS, {"x.edu.vn"})
+        v = pages.parse_signup(f, PROGS, {"x.test"})
         assert v["email"] == v["email"].lower()
         assert all(c == c.upper() for c in v["courses"])
     else:
         with pytest.raises(pages.Invalid) as e:
-            pages.parse_signup(f, PROGS, {"x.edu.vn"})
+            pages.parse_signup(f, PROGS, {"x.test"})
         assert error in str(e.value)
 
 

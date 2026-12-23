@@ -11,7 +11,7 @@ services:
     environment:
       DATABASE_URL: sqlite:////data/state/portal.db
       PORTAL_SECRET: ${PORTAL_SECRET:-dev-only-secret-change-me}
-      PORTAL_ADMINS: ${PORTAL_ADMINS:-admin@hcmiu.edu.vn}
+      PORTAL_ADMINS: ${PORTAL_ADMINS:-admin@truong.test}
       PORTAL_DEV_LOGIN: "1"
       PORTAL_ALLOW_SELF_APPROVE: ${PORTAL_ALLOW_SELF_APPROVE:-0}
       PORTAL_REPO_MODE: local

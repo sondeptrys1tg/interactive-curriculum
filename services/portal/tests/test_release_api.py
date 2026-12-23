@@ -21,7 +21,7 @@ def as_user(email, token=TOKEN):
     return {"Authorization": f"Bearer {token}", "X-User-Email": email}
 
 
-EDITOR, APPROVER = as_user("soan@hcmiu.edu.vn"), as_user("duyet@hcmiu.edu.vn")
+EDITOR, APPROVER = as_user("soan@truong.test"), as_user("duyet@truong.test")
 
 
 @pytest.fixture
@@ -42,11 +42,11 @@ def test_disabled_without_token(env):  # noqa: F811
 def test_auth_is_json_and_checks_token_email_and_role(web):
     c, _ = web
     assert c.get("/v1/programs").status_code == 401                                   # không chuyển hướng sang trang đăng nhập
-    assert c.get("/v1/programs", headers=as_user("soan@hcmiu.edu.vn", "sai")).status_code == 401
+    assert c.get("/v1/programs", headers=as_user("soan@truong.test", "sai")).status_code == 401
     r = c.get("/v1/programs", headers={"Authorization": f"Bearer {TOKEN}"})
     assert r.status_code == 401 and "X-User-Email" in r.json()["detail"]
     # Có token nhưng người này không thuộc khoa nào: không thấy ngành, không xem trước được
-    stranger = as_user("la@hcmiu.edu.vn")
+    stranger = as_user("la@truong.test")
     assert c.get("/v1/programs", headers=stranger).json() == {"items": []}
     assert c.post("/v1/changes/preview", headers=stranger, json={"program": "cs", "changes": SWAP}).status_code == 403
     assert c.get("/v1/programs/khong-co", headers=EDITOR).status_code == 404
@@ -125,10 +125,10 @@ def test_full_flow_submit_dedupe_four_eyes_approve(web):
 
     # Bốn mắt: người soạn không tự duyệt; người ngoài khoa không thấy yêu cầu
     assert c.post(f"/v1/requests/{req['id']}/approve", headers=EDITOR).status_code == 403
-    assert c.get(f"/v1/requests/{req['id']}", headers=as_user("la@hcmiu.edu.vn")).status_code == 404
+    assert c.get(f"/v1/requests/{req['id']}", headers=as_user("la@truong.test")).status_code == 404
 
     done = c.post(f"/v1/requests/{req['id']}/approve", headers=APPROVER).json()
-    assert done["status"] == "merged" and done["reviewer"] == "duyet@hcmiu.edu.vn"
+    assert done["status"] == "merged" and done["reviewer"] == "duyet@truong.test"
     assert done["release_tag"] == "cs-2026.99" and done["checks"] is None
     tags = subprocess.run(["git", "tag"], cwd=repo, capture_output=True, text=True, check=True).stdout.split()
     assert "cs-2026.99" in tags
@@ -154,7 +154,7 @@ def test_submit_with_errors_returns_preview(web):
 def test_reject_by_approver_and_withdraw_by_author(web):
     c, repo = web
     rid = c.post("/v1/requests", headers=EDITOR, json={"program": "cs", "changes": SWAP}).json()["id"]
-    assert c.post(f"/v1/requests/{rid}/reject", headers=as_user("la@hcmiu.edu.vn"), json={}).status_code == 404
+    assert c.post(f"/v1/requests/{rid}/reject", headers=as_user("la@truong.test"), json={}).status_code == 404
     out = c.post(f"/v1/requests/{rid}/reject", headers=APPROVER, json={"note": "Giữ IT013IU ở kỳ 4."}).json()
     assert out["status"] == "rejected" and out["review_note"] == "Giữ IT013IU ở kỳ 4."
     branches = subprocess.run(["git", "branch"], cwd=repo, capture_output=True, text=True, check=True).stdout
@@ -205,7 +205,7 @@ def test_portal_and_api_share_requests(web):
 
     c, _ = web
     rid = c.post("/v1/requests", headers=EDITOR, json={"program": "cs", "changes": SWAP}).json()["id"]
-    approver = login(c.app, "duyet@hcmiu.edu.vn")
+    approver = login(c.app, "duyet@truong.test")
     assert f"#{rid}" in approver.get("/").text
     assert c.get("/v1/requests", headers=as_user(ADMIN)).json()["items"][0]["id"] == rid   # quản trị thấy mọi khoa
 
@@ -217,10 +217,10 @@ def test_docs_serve_contract_and_board_carries_relations(web):
     spec = c.get("/v1/openapi.json").json()                        # không cần token: chỉ là tài liệu
     assert spec["info"]["title"] == "Interactive Curriculum Release API" and "/v1/changes/preview" in spec["paths"]
     assert "swagger" in c.get("/v1/docs").text.lower()
-    editor = login(c.app, "soan@hcmiu.edu.vn")
+    editor = login(c.app, "soan@truong.test")
     page = editor.get("/nganh/cs").text
     assert "Giao diện mẫu" not in page and 'id="board-data"' in page     # cổng web là giao diện chính thức (19/12)
-    board = c.get("/v1/programs/cs", headers=as_user("soan@hcmiu.edu.vn")).json()["board"]
+    board = c.get("/v1/programs/cs", headers=as_user("soan@truong.test")).json()["board"]
     assert {"code": "IT069IU", "name": "Object-Oriented Programming", "type": "previous", "label": "học trước"} \
         in board["relations"]["IT013IU"]["before"]
     assert all(t["state"] in ("ok", "under", "over") for t in board["terms"])

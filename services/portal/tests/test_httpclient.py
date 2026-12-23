@@ -67,7 +67,7 @@ def test_stale_connection_retried_once_for_safe_methods():
 def test_post_not_retried_and_error_explains():
     http, calls = flaky(1)
     with pytest.raises(dlv.DeliveryError) as e:
-        dlv.test(http, "cse", "discord", "", "duyet@hcmiu.edu.vn")
+        dlv.test(http, "cse", "discord", "", "duyet@truong.test")
     assert calls == ["POST"]                      # Gửi thử không tự gửi lại: có thể đã tới nền tảng
     msg = str(e.value)
     assert "http://localhost:8080" in msg and "vừa khởi động lại" in msg and "RemoteProtocolError" in msg
