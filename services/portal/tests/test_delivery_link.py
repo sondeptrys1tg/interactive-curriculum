@@ -21,7 +21,7 @@ def fake_delivery():
         if request.method == "GET" and path == "/faculties/cntt/channels":
             return httpx.Response(200, json={"faculty": "cntt", "encryption": True, "log": [], "channels": [
                 {"channel": ch, "connected": ch in saved, "shared_fallback": False, "fields": FIELDS[ch],
-                 **({"summary": {"webhooks": {"cs": "…abcd"}}, "status": "connected", "updated_by": "duyet@hcmiu.edu.vn",
+                 **({"summary": {"webhooks": {"cs": "…abcd"}}, "status": "connected", "updated_by": "duyet@truong.test",
                      "last_error": None} if ch in saved else {})} for ch in FIELDS]})
         if request.method == "PUT" and path == "/faculties/cntt/programs":
             return httpx.Response(200, json={"faculty": "cntt", "programs": body["programs"]})
@@ -49,12 +49,12 @@ def test_approver_connects_channel_editor_cannot(env):  # noqa: F811
     app = create_app(app.state.cfg, app.state.repo, delivery_http=http)
     setup_faculty(app)
 
-    editor = login(app, "soan@hcmiu.edu.vn")
+    editor = login(app, "soan@truong.test")
     assert "Kênh thông báo của khoa" not in editor.get("/khoa/cntt").text
     r = editor.post("/khoa/cntt/kenh/discord", data={"f_webhooks": "https://discord.com/api/webhooks/1/x"})
     assert r.status_code == 403 and not saved
 
-    approver = login(app, "duyet@hcmiu.edu.vn")
+    approver = login(app, "duyet@truong.test")
     page = approver.get("/khoa/cntt").text
     assert "Kênh thông báo của khoa" in page and "Discord" in page and "chưa kết nối" in page
     approver.post("/khoa/cntt/kenh/discord",
@@ -64,7 +64,7 @@ def test_approver_connects_channel_editor_cannot(env):  # noqa: F811
     sent = [c for c in calls if c[0] == "PUT"]
     assert sent[0][1] == "/faculties/cntt/programs" and sent[0][2] == {"programs": ["cs"]}   # lúc quản trị gán ngành
     assert sent[-2][1] == "/faculties/cntt/programs"                                         # và trước khi lưu kênh
-    assert sent[-1][2]["actor"] == "duyet@hcmiu.edu.vn" and sent[-1][3] == "Bearer admin-token"
+    assert sent[-1][2]["actor"] == "duyet@truong.test" and sent[-1][3] == "Bearer admin-token"
     page = approver.get("/khoa/cntt").text
     assert "đã kết nối" in page and "…abcd" in page and "https://discord.com/api/webhooks/1/a" not in page
 
@@ -82,7 +82,7 @@ def test_approver_connects_channel_editor_cannot(env):  # noqa: F811
 def test_faculty_page_without_delivery(env):  # noqa: F811
     app, _ = env
     setup_faculty(app)
-    approver = login(app, "duyet@hcmiu.edu.vn")
+    approver = login(app, "duyet@truong.test")
     assert "Kênh thông báo của khoa" not in approver.get("/khoa/cntt").text
     assert approver.post("/khoa/cntt/kenh/discord", data={}).status_code == 404
 
@@ -95,5 +95,5 @@ def test_delivery_down_shows_error(env):  # noqa: F811
     http = httpx.Client(base_url="http://delivery.test", transport=httpx.MockTransport(boom))
     app = create_app(app.state.cfg, app.state.repo, delivery_http=http)
     setup_faculty(app)
-    page = login(app, "duyet@hcmiu.edu.vn").get("/khoa/cntt").text
+    page = login(app, "duyet@truong.test").get("/khoa/cntt").text
     assert "Không gọi được dịch vụ gửi thông báo" in page

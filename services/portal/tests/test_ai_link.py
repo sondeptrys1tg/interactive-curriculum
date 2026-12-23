@@ -31,7 +31,7 @@ def test_sample_messages_and_ask(env):  # noqa: F811
     http, calls = fake_ai()
     app = create_app(app.state.cfg, app.state.repo, ai_http=http)
     setup_faculty(app)
-    editor = login(app, "soan@hcmiu.edu.vn")
+    editor = login(app, "soan@truong.test")
     page = editor.post("/nganh/cs/chuyen", data={"course": "IT013IU", "term": 3, "swap": "IT089IU"}).text
     rid = request_id(page)
     assert "Xem thông báo mẫu sẽ gửi" in editor.get(f"/yeu-cau/{rid}").text
@@ -51,7 +51,7 @@ def test_sample_messages_and_ask(env):  # noqa: F811
 def test_portal_works_without_ai(env):  # noqa: F811
     app, _ = env
     setup_faculty(app)
-    editor = login(app, "soan@hcmiu.edu.vn")
+    editor = login(app, "soan@truong.test")
     rid = request_id(editor.post("/nganh/cs/chuyen", data={"course": "IT013IU", "term": 3, "swap": "IT089IU"}).text)
     assert "Xem thông báo mẫu" not in editor.get(f"/yeu-cau/{rid}").text
     assert "Hỏi đáp" not in editor.get("/").text

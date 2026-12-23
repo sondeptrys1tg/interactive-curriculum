@@ -47,11 +47,11 @@ cd services/portal
 python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
 git clone ../.. /tmp/portal-repo                   # một bản clone riêng để cổng web merge vào
-PORTAL_REPO=/tmp/portal-repo PORTAL_ADMINS=admin@hcmiu.edu.vn PORTAL_DEV_LOGIN=1 PORTAL_ALLOW_SELF_APPROVE=1 \
+PORTAL_REPO=/tmp/portal-repo PORTAL_ADMINS=admin@truong.test PORTAL_DEV_LOGIN=1 PORTAL_ALLOW_SELF_APPROVE=1 \
   uvicorn app.main:get_app --factory --port 8090
 ```
 
-Mở http://localhost:8090, đăng nhập bằng `admin@hcmiu.edu.vn` (link đăng nhập hiện ngay trên trang vì `PORTAL_DEV_LOGIN=1`).
+Mở http://localhost:8090, đăng nhập bằng `admin@truong.test` (link đăng nhập hiện ngay trên trang vì `PORTAL_DEV_LOGIN=1`).
 Vào **Quản trị**: tạo khoa, gán ngành `cs`, thêm chính mình làm người duyệt. Sau đó vào ngành CS và kéo thả.
 Ở chế độ cục bộ, "CI" là `validate.py` và "merge" là `git merge` vào `main` của bản clone, kèm tag giống `curriculum-autotag.yml`.
 
@@ -125,7 +125,7 @@ Xoay khóa: tạo khóa mới cho cùng bên, bên đó đổi sang, thu hồi k
 
 ```bash
 curl -s http://localhost:8090/v1/changes/preview \
-  -H "Authorization: Bearer $KHOA_CUA_BEN_DO" -H "X-User-Email: thuky@hcmiu.edu.vn" \
+  -H "Authorization: Bearer $KHOA_CUA_BEN_DO" -H "X-User-Email: thuky@truong.test" \
   -H "Content-Type: application/json" \
   -d '{"program":"cs","changes":[{"type":"move","course":"IT013IU","term":3,"swap":"IT089IU"}]}'
 ```

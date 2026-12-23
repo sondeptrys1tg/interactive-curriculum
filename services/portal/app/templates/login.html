@@ -10,7 +10,7 @@
     <p>Nhập email của trường. Hệ thống gửi một link đăng nhập, không cần mật khẩu và không cần tài khoản GitHub.</p>
     <form method="post" action="/dang-nhap">
       <input type="hidden" name="next" value="{{ next }}">
-      <label>Email <input type="email" name="email" required autofocus placeholder="ten@hcmiu.edu.vn"></label>
+      <label>Email <input type="email" name="email" required autofocus placeholder="{{ login_hint }}"></label>
       <button>Gửi link đăng nhập</button>
     </form>
   {% endif %}

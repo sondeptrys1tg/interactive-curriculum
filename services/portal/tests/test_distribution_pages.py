@@ -38,7 +38,7 @@ def portal(env, up=True, **cfg):  # noqa: F811
 def test_sidebar_links_and_subscribe_page(env):  # noqa: F811
     app = portal(env)
     setup_faculty(app)
-    approver = login(app, "duyet@hcmiu.edu.vn")
+    approver = login(app, "duyet@truong.test")
     home = approver.get("/").text
     for href in ("/dang-ky-nhan-tin", "/kenh-gia/tin-nhan", "/kenh-gia/thong-ke"):
         assert f'href="{href}"' in home
@@ -50,7 +50,7 @@ def test_sidebar_links_and_subscribe_page(env):  # noqa: F811
 def test_editor_sees_subscribe_but_not_mock_channels(env):  # noqa: F811
     app = portal(env)
     setup_faculty(app)
-    editor = login(app, "soan@hcmiu.edu.vn")
+    editor = login(app, "soan@truong.test")
     home = editor.get("/").text
     assert 'href="/dang-ky-nhan-tin"' in home and 'href="/kenh-gia/tin-nhan"' not in home
     assert editor.get("/kenh-gia/tin-nhan").status_code == 403

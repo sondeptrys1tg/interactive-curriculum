@@ -75,7 +75,8 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
         request.session.setdefault("flash", []).append({"text": text, "kind": kind})
 
     def render(request, name, status=200, **ctx):
-        ctx.update(request=request, me=current(request), flashes=request.session.pop("flash", []))
+        ctx.update(request=request, me=current(request), flashes=request.session.pop("flash", []),
+                   login_hint=f"ten@{min(cfg.email_domains)}" if cfg.email_domains else "Email của trường")
         return tpl.TemplateResponse(request, name, ctx, status_code=status)
 
     def go(url):

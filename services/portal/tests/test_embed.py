@@ -47,7 +47,7 @@ def test_embed_draft_not_shown(env):  # noqa: F811
     """Thay đổi đang soạn hoặc chờ duyệt không hiện trên web trường cho tới khi phát hành."""
     app, _ = env
     setup_faculty(app)
-    editor = login(app, "soan@hcmiu.edu.vn")
+    editor = login(app, "soan@truong.test")
     page = editor.post("/nganh/cs/chuyen", data={"course": "IT013IU", "term": 3, "swap": "IT089IU"}).text
     request_id(page)
     before = TestClient(app).get("/nhung/nganh/cs").text
@@ -70,7 +70,7 @@ def test_embed_qa_and_help_page(env):  # noqa: F811
 
     # Trang hướng dẫn nhúng cần đăng nhập, có đoạn script cho từng ngành công khai
     assert TestClient(app).get("/nhung-vao-web", follow_redirects=False).status_code == 303
-    help_page = login(app, "soan@hcmiu.edu.vn").get("/nhung-vao-web").text
+    help_page = login(app, "soan@truong.test").get("/nhung-vao-web").text
     assert 'data-view="nganh/cs"' in help_page and 'data-view="hoi-dap"' in help_page
     assert "https://scse.hcmiu.edu.vn" in help_page
 

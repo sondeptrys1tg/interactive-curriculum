@@ -17,7 +17,7 @@ from app.repo import LocalRepo
 from tests.test_portal import ADMIN, TOOLS, env, setup_faculty  # noqa: F401  (env là fixture)
 
 SWAP = [{"type": "move", "course": "IT013IU", "term": 3, "swap": "IT089IU"}]
-EE_APPROVER = "duyet.dtvt@hcmiu.edu.vn"
+EE_APPROVER = "duyet.dtvt@truong.test"
 
 
 def h(key, email):
@@ -51,7 +51,7 @@ def test_key_shown_once_and_only_hash_stored(portal, tmp_path):
 def test_scope_is_intersection_of_key_and_user_roles(portal):
     app, _, _, key = portal
     c = TestClient(app)
-    assert [p["program"] for p in c.get("/v1/programs", headers=h(key, "soan@hcmiu.edu.vn")).json()["items"]] == ["cs"]
+    assert [p["program"] for p in c.get("/v1/programs", headers=h(key, "soan@truong.test")).json()["items"]] == ["cs"]
     # Người duyệt khoa dtvt, gọi qua khóa của cntt: không thấy ce, không xem trước được ce
     assert c.get("/v1/programs", headers=h(key, EE_APPROVER)).json() == {"items": []}
     r = c.post("/v1/changes/preview", headers=h(key, EE_APPROVER), json={"program": "ce", "changes": []})
@@ -67,10 +67,10 @@ def test_bad_wrong_or_revoked_key_is_401(portal):
     c = TestClient(app)
     kid = key[4:12]
     for bad in ("icp_" + kid + ".sai-bi-mat-nhung-du-dai-1234", "icp_00000000." + key.split(".")[1], "khong-phai-khoa"):
-        assert c.get("/v1/programs", headers=h(bad, "soan@hcmiu.edu.vn")).status_code == 401
-    assert c.get("/v1/programs", headers=h(key, "soan@hcmiu.edu.vn")).status_code == 200
+        assert c.get("/v1/programs", headers=h(bad, "soan@truong.test")).status_code == 401
+    assert c.get("/v1/programs", headers=h(key, "soan@truong.test")).status_code == 200
     admin.post(f"/admin/khoa-api/{kid}/thu-hoi")
-    r = c.get("/v1/programs", headers=h(key, "soan@hcmiu.edu.vn"))
+    r = c.get("/v1/programs", headers=h(key, "soan@truong.test"))
     assert r.status_code == 401 and "thu hồi" in r.json()["detail"]
     assert "đã thu hồi" in admin.get("/admin").text
 
@@ -80,10 +80,10 @@ def test_rotation_two_keys_then_revoke_old(portal):
     page = admin.post("/admin/khoa-api", data={"name": "web-nhom", "faculty": ["cntt"], "rate": "120"}).text
     new = re.search(r"(icp_[0-9a-f]{8}\.[A-Za-z0-9_-]+)", page)[1]
     c = TestClient(app)
-    assert all(c.get("/v1/programs", headers=h(k, "soan@hcmiu.edu.vn")).status_code == 200 for k in (old, new))
+    assert all(c.get("/v1/programs", headers=h(k, "soan@truong.test")).status_code == 200 for k in (old, new))
     admin.post(f"/admin/khoa-api/{old[4:12]}/thu-hoi")
-    assert c.get("/v1/programs", headers=h(old, "soan@hcmiu.edu.vn")).status_code == 401
-    assert c.get("/v1/programs", headers=h(new, "soan@hcmiu.edu.vn")).status_code == 200
+    assert c.get("/v1/programs", headers=h(old, "soan@truong.test")).status_code == 401
+    assert c.get("/v1/programs", headers=h(new, "soan@truong.test")).status_code == 200
 
 
 def test_rate_limit_per_key_returns_429_with_retry_after(portal):
@@ -91,19 +91,19 @@ def test_rate_limit_per_key_returns_429_with_retry_after(portal):
     page = admin.post("/admin/khoa-api", data={"name": "doi-tac-cham", "faculty": ["cntt"], "rate": "2"}).text
     slow = re.search(r"(icp_[0-9a-f]{8}\.[A-Za-z0-9_-]+)", page)[1]
     c = TestClient(app)
-    codes = [c.get("/v1/programs", headers=h(slow, "soan@hcmiu.edu.vn")).status_code for _ in range(3)]
+    codes = [c.get("/v1/programs", headers=h(slow, "soan@truong.test")).status_code for _ in range(3)]
     assert codes == [200, 200, 429]
-    r = c.get("/v1/programs", headers=h(slow, "soan@hcmiu.edu.vn"))
+    r = c.get("/v1/programs", headers=h(slow, "soan@truong.test"))
     assert r.status_code == 429 and int(r.headers["retry-after"]) >= 1
-    assert c.get("/v1/programs", headers=h(key, "soan@hcmiu.edu.vn")).status_code == 200   # khóa khác không bị ảnh hưởng
+    assert c.get("/v1/programs", headers=h(key, "soan@truong.test")).status_code == 200   # khóa khác không bị ảnh hưởng
 
 
 def test_audit_names_the_integration(portal):
     app, _, admin, key = portal
     c = TestClient(app)
-    rid = c.post("/v1/requests", headers=h(key, "soan@hcmiu.edu.vn"), json={"program": "cs", "changes": SWAP}).json()["id"]
-    hist = c.get(f"/v1/requests/{rid}", headers=h(key, "soan@hcmiu.edu.vn")).json()["history"]
-    assert hist[0]["actor"] == "soan@hcmiu.edu.vn qua web-nhom"
+    rid = c.post("/v1/requests", headers=h(key, "soan@truong.test"), json={"program": "cs", "changes": SWAP}).json()["id"]
+    hist = c.get(f"/v1/requests/{rid}", headers=h(key, "soan@truong.test")).json()["history"]
+    assert hist[0]["actor"] == "soan@truong.test qua web-nhom"
     log = admin.get("/admin").text
     assert "api-key-create" in log and "web-nhom" in log
 
@@ -113,15 +113,15 @@ def test_shared_token_only_in_dev(env, tmp_path):  # noqa: F811
     setup_faculty(app)
     prod = replace(app.state.cfg, dev_login=False, release_api_token="chung")
     c = TestClient(create_app(prod, LocalRepo(repo, TOOLS)))
-    r = c.get("/v1/programs", headers=h("chung", "soan@hcmiu.edu.vn"))
+    r = c.get("/v1/programs", headers=h("chung", "soan@truong.test"))
     assert r.status_code == 503                                          # chạy thật, chưa có khóa nào: /v1 tắt
     with app.state.engine.begin() as conn:
         _, key = apikeys.create(conn, "web-nhom", ["cntt"])
-    r = c.get("/v1/programs", headers=h("chung", "soan@hcmiu.edu.vn"))
+    r = c.get("/v1/programs", headers=h("chung", "soan@truong.test"))
     assert r.status_code == 401 and "chỉ dùng khi thử" in r.json()["detail"]
-    assert c.get("/v1/programs", headers=h(key, "soan@hcmiu.edu.vn")).status_code == 200
+    assert c.get("/v1/programs", headers=h(key, "soan@truong.test")).status_code == 200
     dev = TestClient(create_app(replace(app.state.cfg, release_api_token="chung"), LocalRepo(repo, TOOLS)))
-    assert dev.get("/v1/programs", headers=h("chung", "soan@hcmiu.edu.vn")).status_code == 200
+    assert dev.get("/v1/programs", headers=h("chung", "soan@truong.test")).status_code == 200
 
 
 def test_create_rejects_bad_input(env):  # noqa: F811

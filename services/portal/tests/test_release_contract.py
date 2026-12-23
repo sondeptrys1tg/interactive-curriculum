@@ -27,8 +27,8 @@ from schemathesis import checks as st_checks
 CONTRACT = ROOT / "contracts" / "release-api.yaml"
 SPEC = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
 TOKEN = "contract-token"
-H = {"Authorization": f"Bearer {TOKEN}", "X-User-Email": "soan@hcmiu.edu.vn"}
-H_APPROVER = {**H, "X-User-Email": "duyet@hcmiu.edu.vn"}
+H = {"Authorization": f"Bearer {TOKEN}", "X-User-Email": "soan@truong.test"}
+H_APPROVER = {**H, "X-User-Email": "duyet@truong.test"}
 
 
 def make_app(tmp: Path):
@@ -38,7 +38,7 @@ def make_app(tmp: Path):
     subprocess.run(["cp", str(ROOT / "curriculum" / "subscribers.yaml"), str(repo / "curriculum")], check=True)
     for args in (["init", "-q", "-b", "main"], ["add", "."], ["commit", "-q", "-m", "init"]):
         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=repo, check=True)
-    cfg = Config(database_url=f"sqlite:///{tmp / 'portal.db'}", admins=frozenset({"son@hcmiu.edu.vn"}), dev_login=True,
+    cfg = Config(database_url=f"sqlite:///{tmp / 'portal.db'}", admins=frozenset({"son@truong.test"}), dev_login=True,
                  repo_mode="local", repo_path=repo, tools_dir=TOOLS, public_url="http://testserver")
     app = create_app(replace(cfg, release_api_token=TOKEN), LocalRepo(repo, TOOLS))
     setup_faculty(app)

@@ -66,11 +66,11 @@ def gh(tmp_path, monkeypatch):
 
 def test_propose_wait_for_ci_then_merge(gh):
     repo, fake, remote = gh
-    req = {"id": 7, "author": "soan@hcmiu.edu.vn", "ref": None, "status": "submitted"}
+    req = {"id": 7, "author": "soan@truong.test", "ref": None, "status": "submitted"}
     ref, url = repo.propose(req, "Đổi kỳ IT013IU", "Chi tiết", {"x.yaml": "a: 2\n"})
     assert (ref, url) == ("42", "https://github.com/o/r/pull/42")
     log = subprocess.run(["git", "log", "-1", "--format=%B", "cong-web/7"], check=True, cwd=remote, capture_output=True, text=True).stdout
-    assert "Requested-by: soan@hcmiu.edu.vn" in log and "Portal-request: 7" in log
+    assert "Requested-by: soan@truong.test" in log and "Portal-request: 7" in log
 
     req["ref"] = ref
     assert repo.status(req)["ci"] == "pending"

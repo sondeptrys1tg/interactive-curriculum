@@ -17,7 +17,10 @@ import urllib.request
 
 PORTAL = os.environ.get("PORTAL", "http://localhost:8090")
 TOKEN = os.environ.get("RELEASE_API_TOKEN", "dev-release-token")
-EDITOR, APPROVER = "thuky@hcmiu.edu.vn", "truongbm@hcmiu.edu.vn"
+# Người soạn và người duyệt: lấy từ PORTAL_DEMO_MEMBERS giống cổng web (mặc định như compose.yaml, tên miền .test).
+_MEMBERS = os.environ.get("PORTAL_DEMO_MEMBERS", "thuky@truong.test:editor,truongbm@truong.test:approver")
+DEMO = {role.strip(): email.strip() for email, role in (m.rsplit(":", 1) for m in _MEMBERS.split(",") if ":" in m)}
+EDITOR, APPROVER = DEMO.get("editor", ""), DEMO.get("approver", "")
 SERVICES = [
     ("Cổng web", "portal", f"{PORTAL}/healthz"),
     ("Delivery Service", "api", "http://localhost:8080/healthz"),
