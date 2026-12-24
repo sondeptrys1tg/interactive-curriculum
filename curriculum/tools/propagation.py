@@ -56,40 +56,75 @@ def adjacency(*edge_lists):
 
 def edge_active(kind, u, w, k_old, k_new, changed):
     """SON VIẾT. Cạnh u → w loại `kind` có làm tác động lan từ u sang w không.
-
     Luật (tài liệu, mục 2 "lan có điều kiện"):
       - PREREQUISITE: luôn kích hoạt.
       - PREVIOUS: chỉ khi khoảng cách kỳ bị rút ngắn:  k_new[w] - k_new[u]  <  k_old[w] - k_old[u].
                   Môn không có trong một bản (bị thêm hoặc bỏ): coi là kích hoạt (an toàn, không bỏ sót).
       - COREQUISITE: chỉ khi u nằm trong `changed` (lan đúng một bước, không lan tiếp từ môn bị kéo theo).
     Trả về bool."""
-    raise NotImplementedError("SON viết: edge_active")
+
+    if kind == PREREQUISITE:
+        return True
+    if kind == PREVIOUS:
+        if u not in k_old or w not in k_old:
+            return True
+
+        if u not in k_new or w not in k_new:
+            return True
+
+        old_gap = k_old[w] - k_old[u]
+        new_gap = k_new[w] - k_new[u]
+
+        return new_gap < old_gap
+
+    if kind == COREQUISITE:
+        return u in changed
+
+    raise ValueError(f"loại cạnh không hợp lệ: {kind}")
 
 
 def propagate(changed, adj, k_old, k_new):
-    """SON VIẾT. Tập môn bị kéo theo R(C): BFS từ `changed`, chỉ đi qua cạnh mà edge_active trả True.
+    """Tập môn bị kéo theo R(C): BFS từ changed,
+    chỉ đi qua cạnh mà edge_active trả True.
+    """
+    visited = set(changed)
+    result = set()
+    queue = deque(changed)
 
-    adj: {u: [(w, loại), ...]} (hàm adjacency). Kết quả KHÔNG chứa môn trong `changed` (giống impact.downstream).
-    Độ phức tạp mong đợi O(|V| + |E|): mỗi đỉnh vào hàng đợi tối đa một lần."""
-    raise NotImplementedError("SON viết: propagate")
+    while queue:
+        u = queue.popleft()
+
+        for w, loai in adj.get(u, []):
+            if w not in visited and edge_active(loai, u, w, k_old, k_new, changed):
+                visited.add(w)
+                result.add(w)
+                queue.append(w)
+
+    return result
 
 
 def remaining(plan, current_term, k_new):
-    """SON VIẾT. U_s: các môn trong kế hoạch mà sinh viên CHƯA học, tức k_new[c] >= current_term.
+    """Các môn trong kế hoạch mà sinh viên chưa học."""
+    if current_term is None:
+        return set(plan)
 
-    current_term None (chưa biết sinh viên đang ở kỳ nào) thì trả cả kế hoạch, để chạy như cách cũ.
-    Môn không có trong k_new (đã bị bỏ khỏi chương trình) vẫn giữ lại: sinh viên cần được báo."""
-    raise NotImplementedError("SON viết: remaining")
+    return {
+        c for c in plan
+        if c not in k_new or k_new[c] >= current_term
+    }
 
 
 def classify(plan, current_term, changed, pulled, k_new):
-    """SON VIẾT. "direct" | "indirect" | None cho một sinh viên.
-
+    """Phân loại mức độ ảnh hưởng đến kế hoạch học tập."""
     U = remaining(plan, current_term, k_new)
-      direct:   U ∩ changed ≠ ∅
-      indirect: U ∩ changed = ∅  và  U ∩ pulled ≠ ∅
-      None:     còn lại"""
-    raise NotImplementedError("SON viết: classify")
+
+    if U & set(changed):
+        return "direct"
+
+    if U & set(pulled):
+        return "indirect"
+
+    return None
 
 
 # ---------------------------------------------------------------- dùng từ impact.py và bộ đo
