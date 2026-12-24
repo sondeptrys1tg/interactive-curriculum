@@ -10,7 +10,9 @@ from test_unit import CFG, DATA, ROWS
 
 from app import guards, messages, worker
 from app.accounts import Account
-from app.channels import PermanentError, RetryLater
+from app.adaptive import WindowBreaker
+from app.breaker import CircuitBreaker
+from app.channels import AuthError, PermanentError, RetryLater
 
 # ---------------------------------------------------------------- mức ưu tiên
 
@@ -100,6 +102,9 @@ class FakeBreaker:
     def record_failure(self):
         self.log.append("failure")
 
+    def release(self):
+        pass
+
 
 class FakeGuards:
     def __init__(self, waits=(0.0,), allow=True):
@@ -160,6 +165,34 @@ def test_breaker_records_only_channel_failures(exc, recorded, outcome):
             raise exc
     out, _ = run(g, send)
     assert out == outcome and g.br.log == recorded
+
+
+@pytest.mark.parametrize("make", [
+    lambda clock: CircuitBreaker(failure_threshold=2, reset_timeout=30, clock=clock),
+    lambda clock: WindowBreaker(window=2, min_calls=2, threshold=0.5, reset_timeout=30, clock=clock),
+], ids=["consecutive", "window"])
+@pytest.mark.parametrize("exc,outcome", [
+    (RetryLater("429", throttled=True), "retry"),
+    (PermanentError("bad address"), "dead"),
+    (AuthError("token hỏng"), "wait"),
+], ids=["429", "permanent", "auth"])
+def test_probe_without_verdict_does_not_block_half_open(make, exc, outcome):
+    """Lần gọi thử ở half_open gặp lỗi không nói gì về kênh: phải trả lượt thử, không kẹt half_open mãi."""
+    now = [1000.0]
+    g = FakeGuards()
+    g.br = make(lambda: now[0])
+    for _ in range(2):
+        assert g.br.allow()
+        g.br.record_failure()
+    assert g.br.state == "open"
+    now[0] += 30
+
+    def send(*_):
+        raise exc
+    assert run(g, send)[0] == outcome
+    assert g.br.state == "half_open"                                   # chưa có kết luận: không đóng, không mở lại
+    assert run(g, lambda *a: None)[0] == "sent"                        # tin sau được thử
+    assert g.br.state == "closed"
 
 
 def test_handle_retries_same_message_after_throttle(monkeypatch):

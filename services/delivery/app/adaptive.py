@@ -12,7 +12,9 @@ nửa vời. Đặc tả bằng test: tests/test_adaptive.py (test tự bỏ qua
 "Thuật toán của hệ thống: hiện trạng và hướng cải thiện", mục "Công thức cho B". Đo trước/sau: workflow Delivery load
 (chọn các công tắc ở ô nhập) và experiments/README.md.
 """
+import math
 import time
+from collections import deque
 
 FIXED, AIMD = "fixed", "aimd"
 CONSECUTIVE, WINDOW = "consecutive", "window"
@@ -22,39 +24,79 @@ EQUAL, FULL = "equal", "full"
 # ---------------------------------------------------------------- 1. AIMD (Chiu và Jain 1989)
 
 class AdaptiveRate:
-    """SON VIẾT. Tốc độ gửi (tin/giây) của MỘT tài khoản kênh, tự điều chỉnh theo phản hồi 429.
+    """Tốc độ gửi tự điều chỉnh theo phản hồi 429."""
 
-        AdaptiveRate(start, r_min, r_max, alpha, beta, interval, clock=time.monotonic)
-        .record(throttled: bool)   kết quả một lần gọi nền tảng: True = bị 429, False = gửi được
-        .rate -> float             tốc độ hiện tại, worker đưa vào token bucket trước mỗi lần lấy token
+    def __init__(self, start, r_min, r_max, alpha, beta, interval,
+                 clock=time.monotonic):
 
-    Luật (tính theo từng khoảng `interval` giây, đồng hồ `clock`):
-      - Ban đầu rate = start, khoảng đầu tiên bắt đầu lúc tạo đối tượng.
-      - Mỗi lần record() hoặc đọc rate: nếu clock() - lúc_bắt_đầu_khoảng >= interval thì ĐÓNG khoảng đó trước:
-            có ít nhất một 429 trong khoảng   -> rate = max(r_min, beta * rate)       (giảm nhân)
-            không có 429, có ít nhất một ok   -> rate = min(r_max, rate + alpha)      (tăng cộng)
-            khoảng không có lần gọi nào        -> giữ nguyên
-        rồi mở khoảng mới bắt đầu từ clock() hiện tại (dù đã trôi qua nhiều khoảng, chỉ cập nhật MỘT lần).
-      - record() ghi kết quả vào khoảng đang mở (sau khi đã đóng khoảng cũ nếu tới hạn).
-    Ràng buộc tham số: 0 < r_min <= start <= r_max, alpha > 0, 0 < beta < 1, interval > 0, nếu sai thì ValueError.
-    """
+        if not (0 < r_min <= start <= r_max):
+            raise ValueError("Phải thỏa 0 < r_min <= start <= r_max")
 
-    def __init__(self, start, r_min, r_max, alpha, beta, interval, clock=time.monotonic):
-        raise NotImplementedError("SON viết: AdaptiveRate")
+        if alpha <= 0:
+            raise ValueError("alpha phải > 0")
+
+        if not (0 < beta < 1):
+            raise ValueError("beta phải thỏa 0 < beta < 1")
+
+        if interval <= 0:
+            raise ValueError("interval phải > 0")
+
+        self._rate = float(start)
+        self.r_min = r_min
+        self.r_max = r_max
+        self.alpha = alpha
+        self.beta = beta
+        self.interval = interval
+        self.clock = clock
+
+        self._period_start = clock()
+        self._has_throttled = False
+        self._has_ok = False
+
+    def _close_period(self):
+        now = self.clock()
+
+        if now - self._period_start < self.interval:
+            return
+
+        # Có ít nhất một lần bị 429: giảm nhân
+        if self._has_throttled:
+            self._rate = max(
+                self.r_min,
+                self.beta * self._rate
+            )
+
+        # Không có 429 nhưng có ít nhất một lần thành công: tăng cộng
+        elif self._has_ok:
+            self._rate = min(
+                self.r_max,
+                self._rate + self.alpha
+            )
+
+        # Mở khoảng mới tại thời điểm hiện tại
+        self._period_start = now
+        self._has_throttled = False
+        self._has_ok = False
 
     def record(self, throttled):
-        raise NotImplementedError("SON viết: AdaptiveRate.record")
+        self._close_period()
+
+        if throttled:
+            self._has_throttled = True
+        else:
+            self._has_ok = True
 
     @property
     def rate(self):
-        raise NotImplementedError("SON viết: AdaptiveRate.rate")
+        self._close_period()
+        return self._rate
 
 
 # ---------------------------------------------------------------- 2. Breaker theo tỉ lệ lỗi
 
 class WindowBreaker:
     """SON VIẾT. Circuit breaker mở theo TỈ LỆ lỗi trong cửa sổ trượt, cùng giao diện với app/breaker.CircuitBreaker
-    (allow, record_success, record_failure, state) để worker dùng thay được.
+    (allow, record_success, record_failure, release, state) để worker dùng thay được.
 
         WindowBreaker(window, min_calls, threshold, reset_timeout, clock=time.monotonic)
 
@@ -67,41 +109,113 @@ class WindowBreaker:
     """
 
     def __init__(self, window, min_calls, threshold, reset_timeout, clock=time.monotonic):
-        raise NotImplementedError("SON viết: WindowBreaker")
+        if not isinstance(window, int) or isinstance(window, bool) or window < 1:
+            raise ValueError("window phải là số nguyên >= 1")
+        if not isinstance(min_calls, int) or isinstance(min_calls, bool) or not (1 <= min_calls <= window):
+            raise ValueError("min_calls phải thỏa 1 <= min_calls <= window")
+
+        if not isinstance(threshold, (int, float)) or isinstance(threshold, bool) or not (0 < threshold <= 1):
+            raise ValueError("threshold phải thỏa 0 < threshold <= 1")
+
+        if not isinstance(reset_timeout, (int, float)) or isinstance(reset_timeout, bool) or reset_timeout <= 0:
+            raise ValueError("reset_timeout phải > 0")
+
+        self.window = window
+        self.min_calls = min_calls
+        self.threshold = threshold
+        self.reset_timeout = reset_timeout
+        self.clock = clock
+
+        self._state = "closed"
+        self._results = deque(maxlen=window)
+        self._opened_at = None
+        self._half_open_trial = False
 
     @property
     def state(self):
-        raise NotImplementedError("SON viết: WindowBreaker.state")
+        if self._state == "open" and self.clock() - self._opened_at >= self.reset_timeout:
+            self._state = "half_open"
+            self._half_open_trial = False
+
+        return self._state
 
     def allow(self):
-        raise NotImplementedError("SON viết: WindowBreaker.allow")
+        current_state = self.state
+
+        if current_state == "closed":
+            return True
+
+        if current_state == "open":
+            return False
+
+        # half_open: chỉ cho đúng một lần thử
+        if current_state == "half_open":
+            if not self._half_open_trial:
+                self._half_open_trial = True
+                return True
+
+            return False
+
+        return False
 
     def record_success(self):
-        raise NotImplementedError("SON viết: WindowBreaker.record_success")
+        if self._state == "half_open":
+            self._state = "closed"
+            self._results.clear()
+            self._opened_at = None
+            self._half_open_trial = False
+            return
+
+        if self._state == "closed":
+            self._record_result(False)
 
     def record_failure(self):
-        raise NotImplementedError("SON viết: WindowBreaker.record_failure")
+        if self._state == "half_open":
+            self._open()
+            return
+
+        if self._state == "closed":
+            self._record_result(True)
+
+    def release(self):
+        """Trả lượt gọi mà không kết luận (xem CircuitBreaker.release)."""
+        self._half_open_trial = False
+
+    def _record_result(self, failed):
+        self._results.append(failed)
+
+        calls = len(self._results)
+
+        if calls >= self.min_calls:
+            failures = sum(self._results)
+
+            if failures / calls >= self.threshold:
+                self._open()
+
+    def _open(self):
+        self._state = "open"
+        self._opened_at = self.clock()
+        self._results.clear()
+        self._half_open_trial = False
 
 
 # ---------------------------------------------------------------- 3. Chống đói bằng aging
 
 def effective_priority(priority, waited_seconds, tau):
-    """SON VIẾT. Ưu tiên hiệu lực: max(0, priority - floor(waited_seconds / tau)). Số nhỏ đi trước.
+    """Ưu tiên hiệu lực: max(0, priority - floor(waited_seconds / tau))."""
 
-    Tin mức p lên tới mức 0 sau nhiều nhất p * tau giây, nên thời gian chờ có cận trên W <= p * tau + W0.
-    Relay dùng hàm này để xếp lại các tin vừa lấy; câu SQL lấy tin (relay.AGED) viết sẵn cùng công thức, và
-    tests/test_adaptive.py kiểm hai bên cho cùng thứ tự."""
-    raise NotImplementedError("SON viết: effective_priority")
+    if tau <= 0:
+        raise ValueError("tau phải > 0")
+
+    return max(0, priority - math.floor(waited_seconds / tau))
 
 
 # ---------------------------------------------------------------- 4. Backoff "full jitter" (Brooker 2015)
 
 def full_jitter(base, cap, attempts, uniform):
-    """SON VIẾT. Giây chờ trước lần thử thứ attempts + 1:  uniform(0, min(cap, base * 2 ** attempts)).
-
-    uniform là hàm (a, b) -> số ngẫu nhiên trong [a, b] (worker truyền random.uniform, test truyền hàm cố định).
-    So với hiện tại (worker.backoff): min(cap, base * 2 ** (attempts - 1)) + uniform(0, base)."""
-    raise NotImplementedError("SON viết: full_jitter")
+    """Giây chờ trước lần thử thứ attempts + 1."""
+    upper = min(cap, base * (2 ** attempts))
+    return uniform(0, upper)
 
 
 # ---------------------------------------------------------------- kiểm công tắc lúc khởi động (đã viết sẵn)

@@ -124,6 +124,7 @@ def process(conn, cfg, delivery_id, send, r=None, accounts=None, guards=None):
         try:
             _send(conn, cfg, d, send, account, accounts.box)
         except AuthError as e:
+            breaker.release()           # lỗi của tài khoản hoặc người nhận: không kết luận gì về kênh, trả lượt thử
             if account.faculty:
                 mark_failing(conn, account.faculty, d["channel"], str(e))
                 accounts.forget(account.faculty, d["channel"])
@@ -131,11 +132,13 @@ def process(conn, cfg, delivery_id, send, r=None, accounts=None, guards=None):
                 return "wait"
             error, delay = str(e), None
         except PermanentError as e:
+            breaker.release()
             error, delay = str(e), None
         except RetryLater as e:
             if not e.throttled:     # 429: nền tảng vẫn sống, chỉ bảo chậm lại; không làm mở mạch
                 breaker.record_failure()
             else:
+                breaker.release()
                 guards.report(d["channel"], account.faculty, d["address"], throttled=True)   # phần B: AIMD giảm tốc
             error, delay = str(e), max(backoff(cfg, attempts), e.after or 0)
         except Exception as e:  # noqa: BLE001  (lỗi không lường trước: coi là tạm thời)
