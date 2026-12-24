@@ -6,7 +6,7 @@ Hai lớp do Claude viết ngày 2026-12-13 theo yêu cầu của SON (trước 
                        0 = được gửi (đã trừ token); > 0 = số giây phải chờ. Tính trong Redis (Lua + TIME) nên mọi
                        worker của cùng một tài khoản dùng chung một xô: 3 worker vẫn không vượt giới hạn nền tảng.
     app/breaker.py     CircuitBreaker(failure_threshold, reset_timeout), allow(), record_success(),
-                       record_failure(), state ("closed" | "open" | "half_open")
+                       record_failure(), release(), state ("closed" | "open" | "half_open")
 
 Chưa có file nào thì dịch vụ chạy như trước: không có breaker, giãn cách cục bộ theo RATE_PER_SEC trong từng worker
 (3 worker = gấp 3 tốc độ, nên dễ bị nền tảng trả 429). Đặc tả và test: tests/test_ratelimit.py, tests/test_breaker.py.
@@ -36,6 +36,9 @@ class NoBreaker:
         pass
 
     def record_failure(self):
+        pass
+
+    def release(self):
         pass
 
 

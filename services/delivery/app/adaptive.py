@@ -96,7 +96,7 @@ class AdaptiveRate:
 
 class WindowBreaker:
     """SON VIẾT. Circuit breaker mở theo TỈ LỆ lỗi trong cửa sổ trượt, cùng giao diện với app/breaker.CircuitBreaker
-    (allow, record_success, record_failure, state) để worker dùng thay được.
+    (allow, record_success, record_failure, release, state) để worker dùng thay được.
 
         WindowBreaker(window, min_calls, threshold, reset_timeout, clock=time.monotonic)
 
@@ -176,6 +176,10 @@ class WindowBreaker:
 
         if self._state == "closed":
             self._record_result(True)
+
+    def release(self):
+        """Trả lượt gọi mà không kết luận (xem CircuitBreaker.release)."""
+        self._half_open_trial = False
 
     def _record_result(self, failed):
         self._results.append(failed)
