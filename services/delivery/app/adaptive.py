@@ -24,32 +24,72 @@ EQUAL, FULL = "equal", "full"
 # ---------------------------------------------------------------- 1. AIMD (Chiu và Jain 1989)
 
 class AdaptiveRate:
-    """SON VIẾT. Tốc độ gửi (tin/giây) của MỘT tài khoản kênh, tự điều chỉnh theo phản hồi 429.
+    """Tốc độ gửi tự điều chỉnh theo phản hồi 429."""
 
-        AdaptiveRate(start, r_min, r_max, alpha, beta, interval, clock=time.monotonic)
-        .record(throttled: bool)   kết quả một lần gọi nền tảng: True = bị 429, False = gửi được
-        .rate -> float             tốc độ hiện tại, worker đưa vào token bucket trước mỗi lần lấy token
+    def __init__(self, start, r_min, r_max, alpha, beta, interval,
+                 clock=time.monotonic):
 
-    Luật (tính theo từng khoảng `interval` giây, đồng hồ `clock`):
-      - Ban đầu rate = start, khoảng đầu tiên bắt đầu lúc tạo đối tượng.
-      - Mỗi lần record() hoặc đọc rate: nếu clock() - lúc_bắt_đầu_khoảng >= interval thì ĐÓNG khoảng đó trước:
-            có ít nhất một 429 trong khoảng   -> rate = max(r_min, beta * rate)       (giảm nhân)
-            không có 429, có ít nhất một ok   -> rate = min(r_max, rate + alpha)      (tăng cộng)
-            khoảng không có lần gọi nào        -> giữ nguyên
-        rồi mở khoảng mới bắt đầu từ clock() hiện tại (dù đã trôi qua nhiều khoảng, chỉ cập nhật MỘT lần).
-      - record() ghi kết quả vào khoảng đang mở (sau khi đã đóng khoảng cũ nếu tới hạn).
-    Ràng buộc tham số: 0 < r_min <= start <= r_max, alpha > 0, 0 < beta < 1, interval > 0, nếu sai thì ValueError.
-    """
+        if not (0 < r_min <= start <= r_max):
+            raise ValueError("Phải thỏa 0 < r_min <= start <= r_max")
 
-    def __init__(self, start, r_min, r_max, alpha, beta, interval, clock=time.monotonic):
-        raise NotImplementedError("SON viết: AdaptiveRate")
+        if alpha <= 0:
+            raise ValueError("alpha phải > 0")
+
+        if not (0 < beta < 1):
+            raise ValueError("beta phải thỏa 0 < beta < 1")
+
+        if interval <= 0:
+            raise ValueError("interval phải > 0")
+
+        self._rate = float(start)
+        self.r_min = r_min
+        self.r_max = r_max
+        self.alpha = alpha
+        self.beta = beta
+        self.interval = interval
+        self.clock = clock
+
+        self._period_start = clock()
+        self._has_throttled = False
+        self._has_ok = False
+
+    def _close_period(self):
+        now = self.clock()
+
+        if now - self._period_start < self.interval:
+            return
+
+        # Có ít nhất một lần bị 429: giảm nhân
+        if self._has_throttled:
+            self._rate = max(
+                self.r_min,
+                self.beta * self._rate
+            )
+
+        # Không có 429 nhưng có ít nhất một lần thành công: tăng cộng
+        elif self._has_ok:
+            self._rate = min(
+                self.r_max,
+                self._rate + self.alpha
+            )
+
+        # Mở khoảng mới tại thời điểm hiện tại
+        self._period_start = now
+        self._has_throttled = False
+        self._has_ok = False
 
     def record(self, throttled):
-        raise NotImplementedError("SON viết: AdaptiveRate.record")
+        self._close_period()
+
+        if throttled:
+            self._has_throttled = True
+        else:
+            self._has_ok = True
 
     @property
     def rate(self):
-        raise NotImplementedError("SON viết: AdaptiveRate.rate")
+        self._close_period()
+        return self._rate
 
 
 # ---------------------------------------------------------------- 2. Breaker theo tỉ lệ lỗi
