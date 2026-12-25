@@ -34,6 +34,7 @@ ROLES = {"editor": "Soạn thảo", "approver": "Duyệt và phát hành"}
 
 def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=None):
     cfg = cfg or Config()
+    ratelimit.check_config(cfg.ratelimit_mode)   # phần S: chọn counter mà chưa có code thì dừng ngay
     engine = db.make_engine(cfg.database_url)
     repo = repo or make_repo(cfg)
     app = FastAPI(title="Cổng chương trình đào tạo", docs_url=None, redoc_url=None)
@@ -175,8 +176,8 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
 
     # ------------------------------------------------------------ đăng nhập bằng link qua email
 
-    login_limiter = ratelimit.RateLimiter()
-    login_email_limiter = ratelimit.RateLimiter(window=15 * 60)
+    login_limiter = ratelimit.make(cfg.ratelimit_mode)
+    login_email_limiter = ratelimit.make(cfg.ratelimit_mode, window=15 * 60)
 
     def login_wait(request, email):
         """0 nếu còn được xin link; số giây nên chờ nếu IP này (theo phút) hoặc email này (theo 15 phút) đã xin đủ."""
@@ -974,7 +975,7 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
         return embed(request, "embed_ask.html", q="", program=nganh.upper(), programs=public_programs(conn),
                      result=None, error="")
 
-    ask_limiter = ratelimit.RateLimiter()
+    ask_limiter = ratelimit.make(cfg.ratelimit_mode)
 
     def ask_wait(request):
         """0 nếu IP này còn được hỏi; số giây nên chờ nếu IP này (hoặc cả cổng) đã hỏi đủ trong phút vừa qua."""

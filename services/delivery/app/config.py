@@ -12,6 +12,10 @@ class Config:
     database_url: str = field(default_factory=lambda: env("DATABASE_URL", "postgresql://delivery:delivery@localhost:5432/delivery"))
     redis_url: str = field(default_factory=lambda: env("REDIS_URL", "redis://localhost:6379/0"))
     secret: str = field(default_factory=lambda: env("DELIVERY_SECRET"))       # khóa HMAC ký sự kiện từ CI
+    # Phần S (app/hardening.py): v1 = chữ ký cũ; both = nhận chữ ký có thời điểm hoặc cũ; v2 = chỉ chữ ký có thời điểm.
+    signature_mode: str = field(default_factory=lambda: env("SIGNATURE_MODE", "v1"))
+    signature_tolerance: float = field(default_factory=lambda: float(env("SIGNATURE_TOLERANCE_SECONDS", "300")))
+    secret_previous: str = field(default_factory=lambda: env("DELIVERY_SECRET_PREVIOUS"))   # khóa cũ khi đổi khóa
     admin_token: str = field(default_factory=lambda: env("ADMIN_TOKEN"))      # Bearer token cho API quản trị
     public_url: str = field(default_factory=lambda: env("PUBLIC_URL", "http://localhost:8080").rstrip("/"))
 
@@ -38,6 +42,8 @@ class Config:
 
     # Khoa tự kết nối kênh: khóa Fernet mã hóa cấu hình (có thể nhiều khóa, cách nhau dấu phẩy, khóa đầu là khóa hiện tại).
     channel_secret_key: str = field(default_factory=lambda: env("CHANNEL_SECRET_KEY"))
+    # Phần S: đặt khóa 32 byte (base64 urlsafe) thì bí mật kênh mới mã hóa AES-256-GCM, AAD = khoa|kênh.
+    channel_aead_key: str = field(default_factory=lambda: env("CHANNEL_SECRET_AEAD_KEY"))
     # Tự đăng ký: chỉ nhận email các miền này (trống = mọi miền); các ngành cho chọn khi chưa có bảng program_faculties.
     subscribe_domains: frozenset = field(default_factory=lambda: frozenset(
         d.strip().lower() for d in env("SUBSCRIBE_EMAIL_DOMAINS").split(",") if d.strip()))

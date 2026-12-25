@@ -41,12 +41,12 @@ from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 from . import accounts as acc
-from . import campaign, db, digest, messages, pages, sync
+from . import campaign, db, digest, hardening, messages, pages, sync
 from .channels import SENDERS, AuthError, PermanentError, RetryLater
 from .config import Config
-from .crypto import KeyError_
+from .crypto import KeyError_, aad_for
 from .queue import GROUP, stream
-from .security import SIGNATURE_HEADER, mask, same_token, verify
+from .security import SIGNATURE_HEADER, mask, same_token
 
 EVENT_TYPE = "org.interactive-curriculum.release.published"
 TAG_RE = re.compile(r"^[a-z]+-\d{4}\.\d+$")
@@ -63,6 +63,7 @@ async def lifespan(_app):
     state["pool"] = ConnectionPool(cfg.database_url, min_size=1, max_size=10, open=True,
                                    kwargs={"row_factory": dict_row, "autocommit": True})
     state["redis"] = redis.Redis.from_url(cfg.redis_url, decode_responses=True)
+    hardening.check_config(cfg)          # phần S: công tắc bật mà app/hardening.py chưa có code thì dừng ngay
     state["box"] = acc.make_box(cfg)     # sai CHANNEL_SECRET_KEY thì không khởi động, báo rõ
     yield
     state["pool"].close()
@@ -108,8 +109,10 @@ def parse_event(raw):
 @app.post("/events")
 async def receive_event(request: Request):
     raw = await request.body()
-    if not verify(cfg.secret, raw, request.headers.get(SIGNATURE_HEADER)):
-        raise HTTPException(401, f"Sai chữ ký {SIGNATURE_HEADER}")
+    if not hardening.check_signature(cfg, raw, request.headers):
+        want = SIGNATURE_HEADER if cfg.signature_mode == hardening.V1 else hardening.V2_HEADER
+        raise HTTPException(401, f"Sai chữ ký {want}" + ("" if cfg.signature_mode == hardening.V1 else
+                                                         " (hoặc lệch giờ quá SIGNATURE_TOLERANCE_SECONDS)"))
     ev = parse_event(raw)
     data = ev["data"]
     with pool().connection() as conn, conn.transaction():
@@ -617,7 +620,7 @@ async def set_channel(faculty: str, channel: str, request: Request):
             "VALUES (%s, %s, %s, %s, 'connected', NULL, %s) ON CONFLICT (faculty, channel) DO UPDATE SET "
             "config = EXCLUDED.config, summary = EXCLUDED.summary, status = 'connected', last_error = NULL, "
             "updated_by = EXCLUDED.updated_by, updated_at = now()",
-            (faculty, channel, state["box"].seal(config), json.dumps(acc.summary(channel, config)), actor))
+            (faculty, channel, state["box"].seal(config, aad_for(faculty, channel)), json.dumps(acc.summary(channel, config)), actor))
         _audit(conn, faculty, channel, "set", actor)
         # Tin đang chờ vì tài khoản cũ hỏng: gửi lại ngay, không đợi hết thời gian chờ.
         cur = conn.execute("UPDATE deliveries SET next_attempt_at = now(), updated_at = now() WHERE status = 'pending' "
@@ -647,7 +650,7 @@ async def test_channel(faculty: str, channel: str, request: Request):
                            (faculty, channel)).fetchone()
         if not row:
             raise HTTPException(404, "Khoa chưa kết nối kênh này")
-        config = state["box"].open(row["config"])
+        config = state["box"].open(row["config"], aad_for(faculty, channel))
         address = str(body.get("address") or "")
         if channel == "telegram" and not address:
             address = str(config.get("chat_id") or "")

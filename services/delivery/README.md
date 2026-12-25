@@ -227,12 +227,16 @@ Xem `.env.example`. Copy thành `.env` rồi `docker compose up -d --build`. Kê
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
 | `DELIVERY_SECRET` | (trống: từ chối mọi sự kiện) | Khóa HMAC dùng chung với secret của GitHub Actions |
+| `SIGNATURE_MODE` | `v1` | Phần S (`app/hardening.py`, SON viết): `v1` chữ ký cũ; `both` nhận header `X-Signature-Timestamped` nếu có, không thì chữ ký cũ; `v2` chỉ nhận chữ ký có thời điểm. Bật mà chưa có code thì dịch vụ không khởi động. `send_event.py` đọc cùng biến để gửi thêm header mới |
+| `SIGNATURE_TOLERANCE_SECONDS` | `300` | Phần S: chữ ký có thời điểm lệch giờ quá bấy nhiêu giây thì từ chối (chống gửi lại sự kiện bị bắt) |
+| `DELIVERY_SECRET_PREVIOUS` | (trống) | Phần S: khóa HMAC cũ trong lúc đổi khóa, chỉ dùng với `both`/`v2` |
 | `ADMIN_TOKEN` | (trống: tắt API quản trị) | Token cho API quản trị |
 | `PUBLIC_URL` | `http://localhost:8080` | Dùng để tạo link chọn kênh và link hủy trong email |
 | `SMTP_*`, `MAIL_FROM` | | Giống secret của workflow publish |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TEAMS_WEBHOOK_URL` | | Giống secret của workflow publish |
 | `DISCORD_WEBHOOK_URL`, `ZALO_ACCESS_TOKEN`, `MESSENGER_PAGE_TOKEN` | (trống) | Tài khoản CHUNG của kênh mới. Thường để trống: khoa tự kết nối tài khoản của mình |
 | `CHANNEL_SECRET_KEY` | (trống: khoa chưa kết nối được) | Khóa Fernet mã hóa tài khoản kênh của khoa. Nhiều khóa cách nhau dấu phẩy khi đổi khóa |
+| `CHANNEL_SECRET_AEAD_KEY` | (trống: Fernet như cũ) | Phần S: 32 byte base64 urlsafe. Bí mật kênh mới mã hóa AES-256-GCM với AAD = khoa và kênh, nên chép bản mã sang dòng khác không mở được. Bản Fernet cũ vẫn đọc được. Cần `CHANNEL_SECRET_KEY` |
 | `SUBSCRIBE_EMAIL_DOMAINS` | (trống: mọi miền) | Chỉ cho tự đăng ký bằng email các miền này |
 | `PROGRAMS` | `cs,ce,ne,ds` | Ngành hiện trên trang đăng ký khi chưa có khoa nào được gán ngành |
 | `CONFIRM_COOLDOWN_SECONDS` | 600 | Tối đa một thư xác nhận mỗi khoảng này cho một người |
