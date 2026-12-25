@@ -15,7 +15,8 @@ import time
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
-from .crypto import Box
+from . import hardening
+from .crypto import Box, aad_for
 from .security import mask
 
 CHANNELS = ("email", "telegram", "teams", "discord", "zalo", "messenger")
@@ -142,7 +143,7 @@ def resolve(conn, box, cfg, faculty, channel):
         row = conn.execute("SELECT config, status FROM channel_accounts WHERE faculty = %s AND channel = %s",
                            (faculty, channel)).fetchone()
         if row:
-            return Account(channel, box.open(row["config"]), faculty, row["status"])
+            return Account(channel, box.open(row["config"], aad_for(faculty, channel)), faculty, row["status"])
     g = global_account(cfg, channel)
     return Account(channel, g, None) if g else None
 
@@ -177,4 +178,5 @@ class Cache:
 
 
 def make_box(cfg):
-    return Box(cfg.channel_secret_key)
+    hardening.check_config(cfg)     # phần S: CHANNEL_SECRET_AEAD_KEY đặt mà app/hardening.py chưa có code thì dừng ngay
+    return Box(cfg.channel_secret_key, cfg.channel_aead_key)

@@ -121,7 +121,7 @@ def router(ctx):
 
     # ------------------------------------------------------------ xác thực
 
-    limiter = ratelimit.RateLimiter()
+    limiter = ratelimit.make(cfg.ratelimit_mode)
     # Token chung kiểu cũ: đủ quyền mọi khoa và không giới hạn, nên chỉ nhận khi thử (stack một lệnh, test, demo).
     legacy = {"id": "legacy", "name": "RELEASE_API_TOKEN (chỉ dùng thử)", "faculties": None, "rate_per_min": None}
     legacy_on = bool(cfg.release_api_token) and cfg.dev_login

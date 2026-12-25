@@ -145,7 +145,13 @@ def main():
         body = json.dumps(event, ensure_ascii=False).encode()
         secret = os.environ.get("DELIVERY_SECRET", "").strip()
         sig = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
-        status, text = post(args.url, body, {"X-Signature-256": sig}, args.timeout)
+        headers = {"X-Signature-256": sig}
+        if os.environ.get("SIGNATURE_MODE", "v1").strip() not in ("", "v1"):
+            # Phần S: gửi thêm chữ ký có thời điểm (app/hardening.py). Giữ cả chữ ký cũ để dịch vụ chưa chuyển vẫn nhận.
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            from app.hardening import V2_HEADER, sign_v2
+            headers[V2_HEADER] = sign_v2(secret, body, int(time.time()))
+        status, text = post(args.url, body, headers, args.timeout)
     print(f"HTTP {status}: {text}")
     sys.exit(0 if 200 <= status < 300 else 2)
 

@@ -99,6 +99,7 @@ Branch ruleset `ci-ok` vẫn áp dụng: cổng web merge qua API, không vượ
 | `PORTAL_ASK_TOTAL_PER_MIN` | `60` | Trần chung số câu hỏi công khai mỗi phút cho cả cổng, chống nhiều máy cùng lúc tiêu hết ngân sách AI. `0` = không giới hạn |
 | `PORTAL_LOGIN_PER_IP_PER_MIN` | `20` | Số lần xin link đăng nhập (`POST /dang-nhap`, mỗi lần một email) mỗi phút cho một IP. Vượt thì 429 + `Retry-After`, không tạo token, không gửi email. `0` = không giới hạn |
 | `PORTAL_LOGIN_PER_EMAIL` | `5` | Số link đăng nhập tối đa cho một địa chỉ email trong 15 phút, dù xin từ IP nào (chống dùng cổng spam hộp thư người khác). `0` = không giới hạn |
+| `PORTAL_RATELIMIT_MODE` | `log` | Phần S (`app/ratelimit.py`, SON viết `WindowCounter.allow`): `log` giữ mọi mốc thời gian như cũ; `counter` bộ đếm cửa sổ trượt, 3 số mỗi khóa. Áp cho Release API, đăng nhập, hỏi đáp. Đo: `python experiments/ratelimit_bench.py` |
 | `FORWARDED_ALLOW_IPS` | `127.0.0.1` | (của uvicorn) Đứng sau proxy ở máy khác thì đặt IP của proxy, để cổng đọc IP thật của người hỏi từ `X-Forwarded-For` |
 | `RELEASE_API_TOKEN` | (trống) | **Chỉ khi thử** (`PORTAL_DEV_LOGIN=1`): bí mật chung đủ quyền mọi khoa để gọi Release API. Chạy thật cổng không nhận token này; mỗi bên tích hợp dùng khóa riêng (mục dưới, ADR 0020) |
 | `AI_URL` | (trống) | Địa chỉ dịch vụ AI (`services/ai`). Có thì hiện nút "Xem thông báo mẫu sẽ gửi" ở mỗi yêu cầu và trang **Hỏi đáp**. Trống hoặc dịch vụ lỗi thì cổng web vẫn chạy, chỉ thiếu hai phần đó |

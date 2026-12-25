@@ -87,6 +87,8 @@ class Config:
     # cho một địa chỉ email, để không ai dùng cổng spam hộp thư người khác hay đốt hạn mức SMTP. 0 = không giới hạn.
     login_per_ip_per_min: int = field(default_factory=lambda: int(env("PORTAL_LOGIN_PER_IP_PER_MIN", "20") or 0))
     login_per_email_per_15min: int = field(default_factory=lambda: int(env("PORTAL_LOGIN_PER_EMAIL", "5") or 0))
+    # Phần S (app/ratelimit.py): log = giữ mọi mốc thời gian (như cũ); counter = bộ đếm cửa sổ trượt, 3 số mỗi khóa.
+    ratelimit_mode: str = field(default_factory=lambda: env("PORTAL_RATELIMIT_MODE", "log"))
 
     smtp_host: str = field(default_factory=lambda: env("SMTP_HOST"))
     smtp_port: int = field(default_factory=lambda: int(env("SMTP_PORT", "587") or 587))

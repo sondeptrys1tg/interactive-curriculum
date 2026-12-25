@@ -33,7 +33,7 @@ from . import accounts as acc
 from . import adaptive, db
 from .channels import SENDERS, AuthError, PermanentError, RetryLater, zalo_refresh
 from .config import Config
-from .crypto import KeyError_
+from .crypto import KeyError_, aad_for
 from .guards import Guards, NoBreaker
 from .queue import DEAD_STREAM, GROUP, MAXLEN, Stopper, stream
 
@@ -73,7 +73,7 @@ def _send(conn, cfg, d, send, account, box):
         if fresh is None:
             raise
         conn.execute("UPDATE channel_accounts SET config = %s, updated_at = now(), updated_by = 'worker:refresh' "
-                     "WHERE faculty = %s AND channel = 'zalo'", (box.seal(fresh), account.faculty))
+                     "WHERE faculty = %s AND channel = 'zalo'", (box.seal(fresh, aad_for(account.faculty, "zalo")), account.faculty))
         account.config = fresh
         send(cfg, fresh, d)
 
