@@ -83,6 +83,10 @@ class Config:
     # X-Forwarded-For, chỉ khi proxy nằm trong FORWARDED_ALLOW_IPS của uvicorn (mặc định 127.0.0.1).
     ask_per_ip_per_min: int = field(default_factory=lambda: int(env("PORTAL_ASK_PER_IP_PER_MIN", "5") or 0))
     ask_total_per_min: int = field(default_factory=lambda: int(env("PORTAL_ASK_TOTAL_PER_MIN", "60") or 0))
+    # Xin link đăng nhập (POST /dang-nhap, mỗi lần gửi một email): số lần mỗi phút cho một IP, và số lần trong 15 phút
+    # cho một địa chỉ email, để không ai dùng cổng spam hộp thư người khác hay đốt hạn mức SMTP. 0 = không giới hạn.
+    login_per_ip_per_min: int = field(default_factory=lambda: int(env("PORTAL_LOGIN_PER_IP_PER_MIN", "20") or 0))
+    login_per_email_per_15min: int = field(default_factory=lambda: int(env("PORTAL_LOGIN_PER_EMAIL", "5") or 0))
 
     smtp_host: str = field(default_factory=lambda: env("SMTP_HOST"))
     smtp_port: int = field(default_factory=lambda: int(env("SMTP_PORT", "587") or 587))

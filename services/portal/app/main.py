@@ -4,12 +4,14 @@ Luồng: đăng nhập bằng email trường → kéo môn sang kỳ khác ho�
 ai sẽ nhận tin) → Gửi duyệt (cổng web mở PR, CI chạy) → người duyệt của khoa bấm Phát hành (merge,
 auto-tag, publish, thông báo chạy như cũ). Quản trị nền tảng chỉ tạo khoa, cấp quyền và theo dõi.
 """
+import hashlib
 import secrets
 import smtplib
 from datetime import timedelta
 from email.message import EmailMessage
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import quote, urlsplit
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -82,6 +84,20 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
     def go(url):
         return RedirectResponse(url, status_code=303)
 
+    def safe_next(url):
+        """Chỉ cho quay về một trang trong cổng. `//evil.com` và `/\\evil.com` cũng bắt đầu bằng `/` nhưng trình duyệt
+        hiểu là trang của máy khác (chuyển hướng mở, CWE-601), nên chỉ nhận đường dẫn tương đối không có máy chủ."""
+        if (not isinstance(url, str) or not url.startswith("/") or url.startswith(("//", "/\\"))
+                or "\\" in url or any(ord(ch) < 32 or ord(ch) == 127 for ch in url)):
+            return "/"
+        parts = urlsplit(url)
+        return url if not parts.scheme and not parts.netloc else "/"
+
+    def token_hash(token):
+        """Bảng login_tokens chỉ giữ SHA-256 của token, như khóa API: ai đọc được DB hay bản sao lưu vẫn không có link
+        đăng nhập dùng được. Token có 256 bit ngẫu nhiên nên băm một lần là đủ, không cần muối hay hàm băm chậm."""
+        return hashlib.sha256(token.encode()).hexdigest()
+
     def access(conn, email):
         """Quyền của một người: quản trị nền tảng? vai trò ở từng khoa."""
         roles = {r.faculty: r.role for r in conn.execute(select(db.memberships).where(db.memberships.c.email == email))}
@@ -152,27 +168,49 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
         if request.url.path.startswith("/v1/"):    # Release API cho web nhóm: luôn JSON, không chuyển hướng
             return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=exc.headers)
         if exc.status_code == 401:
-            return go(f"/dang-nhap?next={request.url.path}")
+            return go(f"/dang-nhap?next={quote(safe_next(request.url.path), safe='/')}")
         if request.url.path.startswith("/api/"):
             return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
         return render(request, "error.html", status=exc.status_code, code=exc.status_code, detail=exc.detail)
 
     # ------------------------------------------------------------ đăng nhập bằng link qua email
 
+    login_limiter = ratelimit.RateLimiter()
+    login_email_limiter = ratelimit.RateLimiter(window=15 * 60)
+
+    def login_wait(request, email):
+        """0 nếu còn được xin link; số giây nên chờ nếu IP này (theo phút) hoặc email này (theo 15 phút) đã xin đủ."""
+        checks = [(login_limiter, ratelimit.client_key(request.client.host if request.client else ""),
+                   cfg.login_per_ip_per_min),
+                  (login_email_limiter, f"email:{email}", cfg.login_per_email_per_15min)]
+        for limiter, key, limit in checks:
+            if limit > 0:
+                ok, wait = limiter.allow(key, limit)
+                if not ok:
+                    return wait
+        return 0
+
     @app.get("/dang-nhap", response_class=HTMLResponse)
     def login_page(request: Request, next: str = "/"):
-        return render(request, "login.html", next=next if next.startswith("/") else "/", link=None)
+        return render(request, "login.html", next=safe_next(next), link=None)
 
     @app.post("/dang-nhap", response_class=HTMLResponse)
     def login(request: Request, email: str = Form(...), next: str = Form("/"), conn=Depends(conn_dep)):
-        email = email.strip().lower()
+        email, next = email.strip().lower(), safe_next(next)
         if "@" not in email or (cfg.email_domains and email.split("@")[1] not in cfg.email_domains):
             flash(request, "Hãy dùng email của trường.", "error")
             return go("/dang-nhap")
+        wait = login_wait(request, email)
+        if wait:
+            flash(request, f"Bạn xin link đăng nhập nhanh quá. Hãy thử lại sau {wait} giây, "
+                           "hoặc mở link trong email đã nhận.", "error")
+            resp = render(request, "login.html", status=429, next=next, link=None)
+            resp.headers["Retry-After"] = str(wait)
+            return resp
         token = secrets.token_urlsafe(32)
-        conn.execute(db.login_tokens.insert().values(token=token, email=email, used=False,
+        conn.execute(db.login_tokens.insert().values(token=token_hash(token), email=email, used=False,
                                                      expires_at=db.now() + timedelta(minutes=20)))
-        link = f"{cfg.public_url}/xac-thuc?token={token}&next={next if next.startswith('/') else '/'}"
+        link = f"{cfg.public_url}/xac-thuc?token={token}&next={quote(next, safe='/')}"
         if cfg.dev_login:
             return render(request, "login.html", next=next, link=link, sent=email)
         send_mail(cfg, email, "Đăng nhập cổng chương trình đào tạo",
@@ -182,18 +220,23 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
 
     @app.get("/xac-thuc")
     def verify(request: Request, token: str, next: str = "/", conn=Depends(conn_dep)):
-        row = conn.execute(select(db.login_tokens).where(db.login_tokens.c.token == token)).first()
+        key = token_hash(token)
+        row = conn.execute(select(db.login_tokens).where(db.login_tokens.c.token == key)).first()
         expires = row.expires_at if row else None
         if expires is not None and expires.tzinfo is None:
             expires = expires.replace(tzinfo=db.now().tzinfo)
-        if not row or row.used or expires < db.now():
+        # Đánh dấu đã dùng bằng MỘT câu UPDATE có điều kiện used = false: hai lần bấm cùng lúc thì chỉ một lần đổi
+        # được dòng (rowcount 1), lần kia nhận 0 và bị từ chối. Đọc trước rồi mới ghi thì cả hai cùng qua.
+        claimed = (row is not None and expires >= db.now() and conn.execute(
+            db.login_tokens.update().where(and_(db.login_tokens.c.token == key, db.login_tokens.c.used.is_(False)))
+            .values(used=True)).rowcount == 1)
+        if not claimed:
             flash(request, "Link đăng nhập đã hết hạn hoặc đã dùng. Hãy lấy link mới.", "error")
             return go("/dang-nhap")
-        conn.execute(db.login_tokens.update().where(db.login_tokens.c.token == token).values(used=True))
         request.session.clear()
         request.session["email"] = row.email
         db.log(conn, row.email, "login")
-        return go(next if next.startswith("/") else "/")
+        return go(safe_next(next))
 
     @app.post("/dang-xuat")
     def logout(request: Request):
