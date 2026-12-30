@@ -21,7 +21,13 @@ experiments/security/measure.py.
 Phần Claude đã viết sẵn (không cần sửa): check_signature (chọn cách kiểm theo SIGNATURE_MODE), check_config, cách
 Box trong app/crypto.py gọi aead_seal / aead_open, send_event.py gửi thêm header mới.
 """
+import hmac
+import os
 import time
+from hashlib import sha256
+
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from .security import SIGNATURE_HEADER, verify
 
@@ -44,20 +50,85 @@ class AeadError(Exception):
 #   giảm từ ∞ xuống 2·tolerance giây.
 
 def sign_v2(secret: str, body: bytes, t: int) -> str:
-    """Giá trị header X-Signature-Timestamped cho body tại thời điểm t (số nguyên giây).
+    """Tạo chữ ký HMAC-SHA256 có timestamp."""
+    timestamp = str(t).encode("ascii")
+    message = timestamp + b"." + body
 
-    Ví dụ: sign_v2("k", b"{}", 1700000000) == "t=1700000000,v1=" + hmac(b"k", b"1700000000.{}", sha256).hexdigest()
-    """
-    raise NotImplementedError("SON VIẾT: sign_v2 (app/hardening.py)")
+    signature = hmac.new(
+        secret.encode("utf-8"),
+        message,
+        sha256
+    ).hexdigest()
+
+    return f"t={t},v1={signature}"
 
 
-def verify_v2(secrets: list[str], body: bytes, header: str | None, now: float, tolerance: float) -> bool:
-    """True nếu header hợp lệ cho body với MỘT trong các khóa (bỏ qua khóa rỗng), và t lệch now không quá tolerance.
+def verify_v2(
+    secrets: list[str],
+    body: bytes,
+    header: str | None,
+    now: float,
+    tolerance: float
+) -> bool:
+    """Xác minh chữ ký timestamped."""
+    if not header or not secrets:
+        return False
 
-    Phải trả False (không ném lỗi) khi: header None hoặc rỗng, thiếu t hoặc v1, t không phải số nguyên, thứ tự hay
-    khoảng trắng lạ mà không đọc được, danh sách khóa rỗng. So sánh chữ ký bằng hmac.compare_digest.
-    """
-    raise NotImplementedError("SON VIẾT: verify_v2 (app/hardening.py)")
+    try:
+        parts = header.split(",")
+
+        if len(parts) != 2:
+            return False
+
+        timestamp_part, signature_part = parts
+
+        if not timestamp_part.startswith("t="):
+            return False
+
+        if not signature_part.startswith("v1="):
+            return False
+
+        timestamp_str = timestamp_part[2:]
+        signature = signature_part[3:]
+
+        # Timestamp phải là số nguyên hợp lệ.
+        if not timestamp_str or not timestamp_str.isascii():
+            return False
+
+        if not timestamp_str.isdecimal():
+            return False
+
+        t = int(timestamp_str)
+
+        # Kiểm tra khoảng thời gian.
+        if abs(now - t) > tolerance:
+            return False
+
+        if not signature:
+            return False
+
+        message = timestamp_str.encode("ascii") + b"." + body
+
+        # Bỏ qua khóa rỗng và kiểm tra tất cả khóa hợp lệ.
+        valid = False
+
+        for secret in secrets:
+            if not secret:
+                continue
+
+            expected = hmac.new(
+                secret.encode("utf-8"),
+                message,
+                sha256
+            ).hexdigest()
+
+            if hmac.compare_digest(signature, expected):
+                valid = True
+
+        return valid
+
+    except (ValueError, TypeError, OverflowError):
+        return False
 
 
 # ---------------------------------------------------------------- 2. Mã hóa có xác thực kèm ngữ cảnh (AEAD)
@@ -70,15 +141,44 @@ def verify_v2(secrets: list[str], body: bytes, header: str | None, now: float, t
 #   tới khoảng 2^32 (NIST SP 800-38D). Ở đây n là số lần khoa lưu tài khoản kênh, rất nhỏ.
 
 def aead_seal(key: bytes, plaintext: bytes, aad: bytes) -> bytes:
-    """nonce || bản mã có thẻ. Gợi ý: cryptography.hazmat.primitives.ciphers.aead.AESGCM.
+    """Mã hóa AES-256-GCM, trả về nonce || ciphertext || tag."""
 
-    key phải dài đúng 32 byte, không thì ValueError."""
-    raise NotImplementedError("SON VIẾT: aead_seal (app/hardening.py)")
+    if len(key) != 32:
+        raise ValueError("AES-256 key must be exactly 32 bytes")
+
+    nonce = os.urandom(12)
+
+    ciphertext = AESGCM(key).encrypt(
+        nonce,
+        plaintext,
+        aad
+    )
+
+    return nonce + ciphertext
 
 
 def aead_open(key: bytes, blob: bytes, aad: bytes) -> bytes:
-    """Ngược của aead_seal. Sai khóa, sai aad, blob bị sửa hoặc quá ngắn thì ném AeadError (không lộ lý do nào)."""
-    raise NotImplementedError("SON VIẾT: aead_open (app/hardening.py)")
+    """Giải mã AES-256-GCM, không tiết lộ nguyên nhân lỗi."""
+
+    try:
+        if len(key) != 32:
+            raise AeadError("AEAD operation failed")
+
+        # Nonce 12 bytes + authentication tag 16 bytes tối thiểu.
+        if len(blob) < 12 + 16:
+            raise AeadError("AEAD operation failed")
+
+        nonce = blob[:12]
+        ciphertext = blob[12:]
+
+        return AESGCM(key).decrypt(
+            nonce,
+            ciphertext,
+            aad
+        )
+
+    except InvalidTag:
+        raise AeadError("AEAD operation failed") from None
 
 
 # ---------------------------------------------------------------- phần nối, Claude đã viết
