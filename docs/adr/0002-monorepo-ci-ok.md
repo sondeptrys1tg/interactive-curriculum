@@ -9,7 +9,7 @@ Ba người làm ba phần (web, AI, DevOps) bằng ba ngôn ngữ, làm riêng 
 
 ## Quyết định
 
-- Một repo, mỗi phần một thư mục (`apps/web`, `services/ai`, `curriculum`, `services/delivery`, `infra`).
+- Một repo, mỗi phần một thư mục (`apps/web`, `services/ai`, `curriculum`, `services/delivery`, `infra`). (Từ 30/12/2026 không còn `apps/web`, xem ADR 0024.)
 - `ci.yml` dùng bộ lọc đường dẫn: chỉ chạy job của phần có thay đổi.
 - Job `ci-ok` gom kết quả mọi job và là check bắt buộc duy nhất của ruleset `main`. Thêm job mới không cần sửa ruleset.
 - Web và AI ghép qua hợp đồng `contracts/ai-api.yaml`; sau khi merge, `integration.yml` dựng cả hai bằng Compose và chạy smoke test.

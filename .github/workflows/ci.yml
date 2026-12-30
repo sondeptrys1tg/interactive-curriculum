@@ -25,7 +25,6 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      web: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.web }}
       ai: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.ai }}
       contract: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.contract }}
       curriculum: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.curriculum }}
@@ -45,9 +44,6 @@ jobs:
           filters: |
             shared: &shared
               - .github/workflows/ci.yml
-            web:
-              - *shared
-              - apps/web/**
             ai:
               - *shared
               - services/ai/**
@@ -94,29 +90,6 @@ jobs:
               - curriculum/schema/**
               - curriculum/data/**
 
-  web:
-    needs: changes
-    if: needs.changes.outputs.web == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/web
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
-      - run: npm ci
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
-      - name: Docker build
-        run: docker build -t ic-web:ci .
-
   ai:
     needs: changes
     if: needs.changes.outputs.ai == 'true'
@@ -139,7 +112,7 @@ jobs:
       - name: Docker build
         run: docker build -t ic-ai:ci .
 
-  # Kiểm tra dịch vụ AI vẫn khớp hợp đồng mà web đang dựa vào.
+  # Kiểm tra dịch vụ AI vẫn khớp hợp đồng của nó (contracts/ai-api.yaml).
   contract:
     needs: changes
     if: needs.changes.outputs.contract == 'true'
@@ -610,7 +583,7 @@ jobs:
 
   ci-ok:
     if: always()
-    needs: [changes, security, web, ai, contract, curriculum, publish-e2e, delivery, portal, stack]
+    needs: [changes, security, ai, contract, curriculum, publish-e2e, delivery, portal, stack]
     runs-on: ubuntu-latest
     steps:
       - name: Tổng hợp kết quả

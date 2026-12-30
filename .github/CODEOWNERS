@@ -1,10 +1,3 @@
-# Thay @dev-user, @ai-user, @devops-user bằng username GitHub thật của nhóm.
-# Pull Request sửa thư mục nào sẽ tự yêu cầu người phụ trách thư mục đó duyệt.
-/apps/web/            @dev-user
-/services/ai/         @ai-user
-/curriculum/          @devops-user
-/infra/               @devops-user
-/scripts/             @devops-user
-/.github/             @devops-user
-# Hợp đồng API là điểm ghép giữa Dev và AI: cả hai cùng duyệt.
-/contracts/           @dev-user @ai-user
+# Dự án một người (ADR 0024): SON phụ trách mọi thư mục.
+# Khi ghép lại với nhóm, thêm dòng theo thư mục ở dưới, ví dụ: /apps/web/ @<github-của-Dev>
+*   @sondeptrys1tg

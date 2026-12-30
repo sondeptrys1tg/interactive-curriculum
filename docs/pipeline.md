@@ -4,11 +4,11 @@ Tài liệu này mô tả các giai đoạn CI/CD. Bức tranh toàn hệ thốn
 
 ## Ý tưởng chính
 
-Nhóm có 3 phần làm song song: web (Dev), AI và DevOps. Pipeline được thiết kế để mỗi phần **được kiểm tra độc lập**, nhưng **luôn biết sớm** khi các phần không còn ghép được với nhau:
+Repo ban đầu dựng cho nhóm 3 người (web, AI, DevOps). Từ 30/12/2026 là dự án một người, không còn `apps/web` ([ADR 0024](adr/0024-du-an-mot-nguoi.md)), nhưng cách làm vẫn giữ: mỗi phần **được kiểm tra độc lập** và **luôn biết sớm** khi các phần không còn ghép được với nhau:
 
 1. **Monorepo + CI theo thư mục**: CI chỉ chạy phần có thay đổi, gom về một check bắt buộc `ci-ok` ([ADR 0002](adr/0002-monorepo-ci-ok.md)).
-2. **Hợp đồng API** (`contracts/ai-api.yaml`): điểm ghép duy nhất giữa web và AI. AI bị CI kiểm tra là đúng hợp đồng; web phát triển với AI giả sinh từ hợp đồng.
-3. **Ghép liên tục**: sau mỗi lần merge, web + AI được dựng bằng Docker Compose và chạy smoke test.
+2. **Hợp đồng API** (`contracts/ai-api.yaml`, `contracts/release-api.yaml`): CI kiểm dịch vụ đúng hợp đồng; bên gọi mới (web nhóm, LMS) phát triển với bản giả sinh từ hợp đồng.
+3. **Ghép liên tục**: sau mỗi lần merge, dịch vụ AI được dựng bằng Docker Compose và chạy smoke test; job `stack` dựng cả hệ thống.
 4. **Curriculum-as-Code**: dữ liệu chương trình đào tạo đi qua cùng quy trình PR, kiểm tra và phát hành như code ([ADR 0001](adr/0001-curriculum-as-code.md)).
 
 ## Các giai đoạn
@@ -17,8 +17,7 @@ Nhóm có 3 phần làm song song: web (Dev), AI và DevOps. Pipeline được t
  Issue form ──► curriculum-requests.yml ──► PR yeu-cau/<n>            (người không biết Git)
                                                │
  Pull Request ─────────────────────────────────┴──────────────────────────────┐
-   changes ─┬─ web:          npm ci → lint → test → build → docker build       │
-            ├─ ai:           pip → ruff → pytest → docker build                │
+   changes ─┬─ ai:           pip → ruff → pytest → docker build                │
             ├─ contract:     gọi AI theo hợp đồng, kiểm response               │  ci.yml
             ├─ curriculum:   validate.py + Rego (so 2 bản), ví dụ sai phải đỏ, │
             │                comment đánh giá tác động lên PR                  │
@@ -63,10 +62,10 @@ Nhóm có 3 phần làm song song: web (Dev), AI và DevOps. Pipeline được t
 | 4b. Đồng bộ hệ thống đích | Worker đối soát đưa LMS về đúng phiên bản mới nhất, kiểm tra Pages, LMS sập không rollback, bắt lệch do sửa tay (ADR 0012) | Xong phần code; LMS thật chưa có (đang dùng LMS giả trong test) |
 | 5. Chạy trên máy chủ | Terraform tạo máy Azure, Ansible cài và deploy, CD có tự quay về image cũ (ADR 0011); sau đó Grafana, SLO | Xong phần code, chờ tài khoản Azure; Grafana, SLO chưa làm |
 | 6. Đo lường | Số liệu kiểu DORA cho phát hành curriculum, so với quy trình thủ công | Chưa làm |
-| 7. Ghép với Dev, AI | Web dùng JSON trên Pages và bộ luật; Postgres cho kế hoạch học; staging chung | Chờ Dev, AI |
+| 7. Ghép với web nhóm | Web gọi Release API, dùng JSON trên Pages và bộ luật | Dừng: dự án một người từ 30/12 (ADR 0024); cách ghép lại ghi trong ADR |
 
 ## Khi stack thật khác bản giữ chỗ
 
-- **Web chuyển sang Next.js/React + backend riêng**: nếu tách frontend và backend thành 2 thư mục, thêm một filter và một job vào `ci.yml` theo mẫu job `web`, rồi thêm service vào Compose.
+- **Ghép lại một web**: lấy lại job `web` và filter của nó từ lịch sử Git (lệnh ở ADR 0024), thêm service vào Compose.
 - **Thêm database**: thêm service `postgres` vào Compose với healthcheck. Migration chạy như một bước trước smoke test.
 - **AI cần GPU hoặc mô hình nặng**: runner miễn phí của GitHub không có GPU. Để CI chỉ test logic với mô hình nhỏ hoặc mock, còn mô hình thật được tải lúc deploy.

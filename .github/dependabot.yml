@@ -4,11 +4,6 @@
 # Image Docker giữ bản LTS đang dùng (node 22, python 3.12): không tự đề xuất bản lớn hơn.
 version: 2
 updates:
-  - package-ecosystem: npm
-    directory: /apps/web
-    schedule: { interval: weekly }
-    cooldown: { default-days: 7 }
-    groups: { web-npm: { patterns: ["*"] } }
   - package-ecosystem: pip
     directory: /services/ai
     schedule: { interval: weekly }
@@ -34,12 +29,6 @@ updates:
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
     groups: { curriculum-pip: { patterns: ["*"] } }
-  - package-ecosystem: docker
-    directory: /apps/web
-    schedule: { interval: weekly }
-    cooldown: { default-days: 7 }
-    ignore:
-      - { dependency-name: node, update-types: ["version-update:semver-major"] }
   - package-ecosystem: docker
     directory: /services/ai
     schedule: { interval: weekly }
