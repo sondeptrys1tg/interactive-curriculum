@@ -10,6 +10,7 @@ Dùng ở hai chỗ:
 bucket của Delivery Service (ADR 0017).
 """
 import ipaddress
+import math
 import time
 from collections import deque
 from threading import Lock
@@ -71,15 +72,54 @@ class WindowCounter:
         self.sweep_every, self._since_sweep = sweep_every, 0
 
     def allow(self, key, limit):
-        """SON VIẾT theo công thức ở trên.
+        """Sliding Window Counter."""
+        now = self.clock()
+        i = int(now // self.window)
 
-        - Khóa mới, hoặc đã im lặng từ 2 cửa sổ trở lên: c_trước = c_nay = 0.
-        - Sang cửa sổ kế tiếp (i tăng đúng 1): c_trước ← c_nay, c_nay ← 0.
-        - Từ chối: trả (False, wait) với wait là số nguyên giây, 1 ≤ wait ≤ ceil(W), ước lượng lúc ước giảm dưới limit
-          (đơn giản nhất: thời gian tới hết cửa sổ hiện tại, làm tròn lên, tối thiểu 1).
-        - Mọi đọc/ghi self.state nằm trong `with self.lock`; gọi self._maybe_sweep(i) mỗi lần (đã viết sẵn).
-        """
-        raise NotImplementedError("SON VIẾT: WindowCounter.allow (app/ratelimit.py)")
+        with self.lock:
+            self._maybe_sweep(i)
+
+            state = self.state.get(key)
+
+            # Khóa mới.
+            if state is None:
+                c_prev = 0
+                c_curr = 0
+                state_i = i
+
+            else:
+                state_i, c_prev, c_curr = state
+
+                # Đã im lặng từ 2 cửa sổ trở lên.
+                if i - state_i >= 2:
+                    c_prev = 0
+                    c_curr = 0
+                    state_i = i
+
+                # Sang cửa sổ kế tiếp.
+                elif i - state_i == 1:
+                    c_prev = c_curr
+                    c_curr = 0
+                    state_i = i
+
+            elapsed = now - state_i * self.window
+
+            # Ước lượng số request trong cửa sổ trượt.
+            estimate = c_prev * (1 - elapsed / self.window) + c_curr
+
+            if estimate >= limit:
+                wait = math.ceil(self.window - elapsed)
+                wait = max(1, min(wait, math.ceil(self.window)))
+
+                self.state[key] = (state_i, c_prev, c_curr)
+
+                return False, wait
+
+            # Cho phép request.
+            c_curr += 1
+            self.state[key] = (state_i, c_prev, c_curr)
+
+            return True, 0
 
     def _maybe_sweep(self, i):
         """Gọi trong lock. Xóa khóa đã im lặng từ 2 cửa sổ trở lên (không còn ảnh hưởng tới ước lượng)."""
