@@ -650,7 +650,11 @@ async def test_channel(faculty: str, channel: str, request: Request):
                            (faculty, channel)).fetchone()
         if not row:
             raise HTTPException(404, "Khoa chưa kết nối kênh này")
-        config = state["box"].open(row["config"], aad_for(faculty, channel))
+        try:
+            config = state["box"].open(row["config"], aad_for(faculty, channel))
+        except KeyError_ as e:
+            # Bản mã không mở được (sai khóa, hoặc bị chép từ dòng của khoa/kênh khác khi bật AEAD): báo rõ, không 500.
+            raise HTTPException(409, f"{e}. Hãy kết nối lại tài khoản kênh của khoa.") from e
         address = str(body.get("address") or "")
         if channel == "telegram" and not address:
             address = str(config.get("chat_id") or "")
