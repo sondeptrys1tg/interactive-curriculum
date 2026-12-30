@@ -10,7 +10,8 @@ Dữ liệu thật: HCMIU, khoa CSE, 4 ngành CS, CE, NE, DS (Handbook 2026-2027
 ## Định hướng hiện nay (từ 12/2026)
 
 Dự án bắt đầu là khóa luận nhóm 3 người về một app kéo thả cho sinh viên lập kế hoạch học, trong đó phần DevOps chỉ lo
-CI/CD. Từ giữa tháng 12/2026, định hướng đổi như sau:
+CI/CD. Từ giữa tháng 12/2026, định hướng đổi như sau. Từ 30/12/2026 đây là **dự án một người** (SON), khung web nhóm
+`apps/web` đã bỏ ([ADR 0024](docs/adr/0024-du-an-mot-nguoi.md), có cách lấy lại nếu ghép với nhóm).
 
 | Trước | Bây giờ |
 |---|---|
@@ -68,7 +69,6 @@ lựa chọn: 23 ADR trong [docs/adr/](docs/adr/).
 | Cổng web và Release API | `services/portal/` | Giao diện chính cho khoa: đăng nhập bằng email, soạn, xem trước, duyệt bốn mắt, phát hành, kênh của khoa, chiến dịch; Release API `/v1` với khóa riêng cho từng bên. Chạy bằng Compose, chưa deploy | [services/portal/README.md](services/portal/README.md) |
 | Dịch vụ gửi thông báo | `services/delivery/` | API, relay, 6 worker kênh, bản tin tuần, chiến dịch, đồng bộ đích. Test end-to-end và thử tải 10.000 người nhận trong CI. Chưa deploy | [services/delivery/README.md](services/delivery/README.md) |
 | Dịch vụ AI | `services/ai/` | Viết tin thay đổi theo người nhận và kênh, hỏi đáp từ bản đã phát hành (Claude, có kiểm và câu mẫu dự phòng, [ADR 0015](docs/adr/0015-ai-chi-viet-chu.md)) | [services/ai/README.md](services/ai/README.md) |
-| Web của nhóm (Dev) | `apps/web/` | Khung mẫu; ngoài phạm vi trước bảo vệ. Khi làm, gọi Release API thay vì tự xử lý dữ liệu | [apps/web/README.md](apps/web/README.md) |
 | CI/CD và bảo mật | `.github/`, `scripts/` | Path-filtered CI, check bắt buộc `ci-ok`, cổng bảo mật (gitleaks, Bandit, zizmor, mọi action ghim theo SHA), Dependabot | [docs/pipeline.md](docs/pipeline.md) |
 | Cấu hình GitHub | `infra/terraform/github/` | Ruleset, Pages, environment, quyền Actions bằng Terraform; plan trên PR, apply khi merge, kiểm tra drift hằng tuần | [infra/terraform/github/README.md](infra/terraform/github/README.md) |
 | Máy chủ | `infra/terraform/azure/`, `infra/ansible/`, `infra/vps/` | Code tạo máy, cài đặt, deploy và tự quay về bản cũ đã có và được thử trong CI; chưa có máy chủ thật | [infra/terraform/azure/README.md](infra/terraform/azure/README.md) |
@@ -99,7 +99,7 @@ không tự nối lại).
 
 ## Dữ liệu trên GitHub Pages
 
-Dev và AI **không cần tự nhập dữ liệu môn học**. Mỗi lần phát hành, dữ liệu được đưa lên `https://sondeptrys1tg.github.io/interactive-curriculum/`:
+Hệ thống khác (web, LMS, AI) **không cần tự nhập dữ liệu môn học**. Mỗi lần phát hành, dữ liệu được đưa lên `https://sondeptrys1tg.github.io/interactive-curriculum/`:
 
 | Đường dẫn | Nội dung |
 |---|---|
@@ -118,28 +118,26 @@ Nguồn gốc là các file YAML trong `curriculum/data/`, lấy từ HCMIU SCSE
 
 | Workflow | Khi nào chạy | Việc làm |
 |---|---|---|
-| `ci.yml` | Mọi PR, merge vào main | Chỉ chạy phần có thay đổi: web, ai, contract (AI khớp hợp đồng), curriculum (validate, Rego, comment đánh giá tác động), publish-e2e (dựng thử PDF, báo cáo, tin tức, RSS và đăng bài lên một WordPress chạy bằng Docker, rồi xóa, sửa tay, tắt website để thử đối soát), delivery (dựng dịch vụ gửi thông báo, chạy test end-to-end), portal (test cổng web trên repo git tạm và với API GitHub giả). Job `ci-ok` gom kết quả và là check bắt buộc. |
+| `ci.yml` | Mọi PR, merge vào main | Chỉ chạy phần có thay đổi: ai, contract (AI khớp hợp đồng), curriculum (validate, Rego, comment đánh giá tác động), publish-e2e (dựng thử PDF, báo cáo, tin tức, RSS và đăng bài lên một WordPress chạy bằng Docker, rồi xóa, sửa tay, tắt website để thử đối soát), delivery (dựng dịch vụ gửi thông báo, chạy test end-to-end), portal (test cổng web trên repo git tạm và với API GitHub giả). Job `ci-ok` gom kết quả và là check bắt buộc. |
 | `curriculum-requests.yml` | Issue có nhãn `yeu-cau-curriculum` | Biến issue form thành PR `yeu-cau/<n>`, hoặc comment lỗi vào issue. |
 | `curriculum-bundles.yml` | PR sửa `curriculum/bundles/*.json` hoặc `*.xlsx` | Bên ngoài gửi cả một phiên bản bằng JSON (`schema/bundle.schema.json`) hoặc file Excel (`tools/excel.py` chuyển sang JSON, lỗi báo theo sheet và dòng): kiểm tra, dựng PDF và báo cáo so sánh, comment lên PR. |
 | `curriculum-autotag.yml` | Merge vào main có đổi `version` | Gắn tag `<ngành>-<phiên bản>` và gọi publish. |
 | `curriculum-publish.yml` | Tag `<ngành>-<phiên bản>` | Build, ký manifest, deploy Pages, kiểm tra trang sau deploy, GitHub Release, (WordPress), thông báo. Kiểm tra sai thì mở issue sự cố và gọi rollback. Bấm tay chọn `hong-file` để thử. |
 | `curriculum-rollback.yml` | Publish kiểm tra sai, hoặc bấm tay | Deploy lại file đã build của bản tốt gần nhất (hoặc bản chỉ định) sau khi kiểm tra chữ ký và từng file, kiểm tra lại trang, ghi kết quả và thời gian khôi phục vào issue. |
 | `wordpress-reconcile.yml` | Mỗi 3 giờ, bấm tay | So website WordPress với bản phát hành mới nhất của từng ngành: thiếu thì đăng lại, trang bản cũ thì cập nhật, bị sửa tay thì mở issue (ô `fix_drift` để ghi đè). Chưa có secret `WP_*` thì bỏ qua. |
-| `integration.yml` | Merge vào main, 2h sáng mỗi ngày, bấm tay | Ghép web + ai bằng Compose, smoke test, đẩy image lên GHCR, quét Trivy. |
+| `integration.yml` | Merge vào main, 2h sáng mỗi ngày, bấm tay | Dựng dịch vụ AI bằng Compose, smoke test, đẩy image lên GHCR, quét Trivy. |
 | `terraform-github.yml` | PR hoặc merge sửa `infra/terraform/github/`, 8h sáng thứ Hai, bấm tay | Plan và comment lên PR; merge thì apply; hằng tuần so cài đặt thật với code, lệch thì mở issue. |
 
-## Ghép thêm web hoặc AI
+## Ghép thêm một hệ thống khác
 
-Mỗi phần chỉ cần giữ đúng hợp đồng CI của mình; bên trong viết bằng gì cũng được.
+Hệ thống bên ngoài (web nhóm, LMS, trang khoa) ghép vào qua hợp đồng trong `contracts/`, không sửa lõi:
 
-| | Web (`apps/web/`) | AI (`services/ai/`) |
+| | Gọi gì | Kiểm thế nào |
 |---|---|---|
-| Lệnh CI gọi | `npm ci`, `npm run lint`, `npm test`, `npm run build` | `pip install -r requirements-dev.txt`, `ruff check .`, `pytest` |
-| Cổng và health | `Dockerfile` chạy cổng 3000, `GET /health` trả 200 | `Dockerfile` chạy cổng 8000, `GET /health` trả 200 |
-| Ghép với phần còn lại | Gọi Release API theo `contracts/release-api.yaml` (Prism mock được) | Trả đúng `contracts/ai-api.yaml`, job `contract` kiểm tự động |
+| Web hoặc hệ thống muốn gửi yêu cầu, duyệt | Release API theo `contracts/release-api.yaml` (Prism mock được), khóa riêng mỗi bên (ADR 0020) | Test hợp đồng của portal (Schemathesis) |
+| Dịch vụ AI (`services/ai/`) | Trả đúng `contracts/ai-api.yaml` | Job `contract` kiểm tự động |
 
-Đổi hợp đồng thì sửa file trong `contracts/` trước, trong một PR riêng. `contracts/ai-api.yaml` vẫn là bản nháp: cần đổi
-`program` sang `CS, CE, NE, DS` và mã môn thật (`IT116IU`, ...).
+Đổi hợp đồng thì sửa file trong `contracts/` trước, trong một PR riêng. Ghép lại web nhóm: xem [ADR 0024](docs/adr/0024-du-an-mot-nguoi.md).
 
 Chạy từng phần ở máy:
 
@@ -148,7 +146,6 @@ cd curriculum && pip install -r requirements.txt && python tools/validate.py --d
 cd services/portal && pip install -r requirements-dev.txt && pytest
 cd services/delivery && docker compose -f compose.yaml -f compose.test.yaml up -d --build --wait && python tests/e2e.py && python tests/distribution_e2e.py && python tests/campaign_e2e.py
 cd services/ai && pip install -r requirements-dev.txt && pytest
-cd apps/web && npm ci && npm test
 ```
 
 Trên Windows, đặt `PYTHONUTF8=1` trước khi chạy các công cụ trong `curriculum/tools`.

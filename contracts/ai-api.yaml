@@ -1,6 +1,5 @@
-# Hợp đồng API giữa web (Dev) và dịch vụ AI.
-# Đây là "điểm ghép" duy nhất giữa hai phần: cả hai bên làm riêng nhưng phải khớp file này.
-# Đổi file này = mở Pull Request và cả Dev lẫn AI cùng duyệt (xem CODEOWNERS).
+# Hợp đồng API của dịch vụ AI (services/ai). Job CI `contract` kiểm dịch vụ khớp file này.
+# Bên gọi hiện tại: cổng web (services/portal). Web nhóm cũ (apps/web) đã bỏ ở ADR 0024; ghép lại thì gọi theo file này.
 openapi: 3.1.0
 info:
   title: Interactive Curriculum AI API

@@ -27,6 +27,7 @@ Mỗi file ghi một quyết định lớn: bối cảnh lúc quyết, lựa ch�
 | [0021](0021-cong-bao-mat-trong-ci-va-gioi-han-hoi-dap.md) | Cổng bảo mật trong CI (gitleaks, Bandit, zizmor), ghim action theo SHA, giới hạn hỏi đáp công khai theo IP | Chấp nhận |
 | [0022](0022-git-la-nguon-chuan-db-chi-giu-trang-thai.md) | Git là nguồn chuẩn duy nhất của nội dung; DB chỉ giữ trạng thái quy trình và phân phối | Chấp nhận |
 | [0023](0023-chien-dich-noi-dung.md) | Chiến dịch nội dung: một nội dung chia thành nhiều bài, đăng dần theo lịch qua các kênh của khoa | Chấp nhận |
+| [0024](0024-du-an-mot-nguoi.md) | Dự án một người: bỏ khung web nhóm `apps/web`, SON phụ trách toàn bộ repo | Chấp nhận |
 
 Mẫu cho ADR mới:
 

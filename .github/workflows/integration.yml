@@ -1,4 +1,4 @@
-# Ghép toàn bộ hệ thống (web + ai) bằng Docker Compose và chạy smoke test.
+# Dựng dịch vụ AI bằng Docker Compose và chạy smoke test (web nhóm đã bỏ ở ADR 0024).
 # Chạy sau mỗi lần merge vào main, mỗi đêm, hoặc bấm tay.
 # Nếu ghép thành công trên main, đẩy image lên GitHub Container Registry
 # để bước CD (sau này) chỉ việc kéo image về deploy.
@@ -49,7 +49,6 @@ jobs:
     strategy:
       matrix:
         include:
-          - { name: web, context: apps/web }
           - { name: ai, context: services/ai }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

@@ -1,22 +1,11 @@
-# Ghép toàn bộ hệ thống để chạy thử ở máy và trong CI (job integration).
+# Dựng dịch vụ AI để chạy thử ở máy và trong CI (job integration). Cả hệ thống: compose.yaml ở gốc repo.
 # Chạy từ thư mục gốc repo:
 #   docker compose -f infra/compose/docker-compose.yml up --build --wait
-# Khi AI chưa xong, Dev dùng AI giả sinh ra từ hợp đồng:
-#   AI_URL=http://ai-mock:8000 docker compose -f infra/compose/docker-compose.yml --profile mock up --no-deps web ai-mock
+# AI giả sinh ra từ hợp đồng (khi cần thử bên gọi mà không có khóa mô hình):
+#   docker compose -f infra/compose/docker-compose.yml --profile mock up ai-mock
 name: interactive-curriculum
 
 services:
-  web:
-    build: ../../apps/web
-    environment:
-      AI_URL: ${AI_URL:-http://ai:8000}
-      APP_VERSION: ${APP_VERSION:-local}
-    ports: ["3000:3000"]
-    depends_on:
-      ai:
-        condition: service_healthy
-        required: false
-
   ai:
     build: ../../services/ai
     environment:
