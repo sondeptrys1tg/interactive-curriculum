@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Trạng thái phát hành{% endblock %}
+{% block crumbs %}<span>Phân phối</span><span>Trạng thái phát hành</span>{% endblock %}
+{% block actions %}<label class="check small live"><input type="checkbox" id="live" checked> Tự cập nhật 5 giây</label>
+  <a class="button secondary" href="/phat-hanh.csv{{ '?nganh=' ~ chosen if chosen else '' }}">Tải CSV</a>{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Trạng thái phát hành</h1>
+  <p class="muted">Mỗi phiên bản đã tới kênh nào, lúc mấy giờ, và mất bao lâu kể từ khi gửi duyệt. Giờ Việt Nam.</p></div></div>
+{% if programs|length > 1 %}
+<nav class="tabs gap" aria-label="Lọc theo ngành">
+  <a href="/phat-hanh" class="{{ '' if chosen else 'on' }}">Tất cả</a>
+  {% for p in programs %}<a href="/phat-hanh?nganh={{ p }}" class="{{ 'on' if p == chosen else '' }}">{{ p|upper }}</a>{% endfor %}
+</nav>
+{% endif %}
+<div id="release-status">
+{% if error %}<p class="flash error" role="status">{{ error }}</p>{% endif %}
+{% macro tile(label, k, foot) %}
+  <div class="kpi"><span class="kpi-label">{{ label }}</span><strong class="kpi-time">{{ kpi[k].median|duration }}</strong>
+    <span class="kpi-foot">{{ foot }}{% if kpi[k].n %}, trung vị {{ kpi[k].n }} bản{% endif %}</span></div>
+{% endmacro %}
+<section class="kpis" aria-label="Thời gian xử lý">
+  {{ tile("Chờ duyệt", "approve", "gửi duyệt tới lúc duyệt") }}
+  {{ tile("Phát hành", "publish", "duyệt tới lúc bắt đầu gửi") }}
+  {{ tile("Phân phối", "distribute", "bắt đầu gửi tới kênh cuối") }}
+  {{ tile("Tổng", "total", "gửi duyệt lần đầu tới kênh cuối") }}
+</section>
+<section class="card flush">
+<h2 class="card-title pad">Phiên bản và kênh</h2>
+<div class="table-wrap">
+<table class="data matrix">
+<thead><tr><th>Phiên bản</th><th>Trạng thái</th>{% for c in columns %}<th>{{ LABELS.get(c, c) }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for r in rows %}
+<tr><td class="mono"><strong>{{ r.tag }}</strong>{% if r.digest %}<small class="muted">{{ r.digest }} người nhận qua bản tin tuần</small>{% endif %}</td><td><span class="badge {{ r.kind }}">{{ r.label }}</span></td>
+{% for c in columns %}{% set cell = r.cells.get(c) %}
+<td>{% if cell %}<span class="badge {{ cell.kind }}"{% if cell.title %} title="{{ cell.title }}"{% endif %}>{{ cell.text }}</span>
+  {% if cell.at %}<small class="muted mono">{{ cell.at|vntime }}</small>{% endif %}{% else %}<span class="muted" aria-label="không có tin">–</span>{% endif %}</td>
+{% endfor %}</tr>
+{% else %}<tr><td colspan="{{ 2 + columns|length }}" class="muted">Chưa có bản phát hành nào.</td></tr>{% endfor %}
+</tbody></table>
+</div>
+</section>
+{% if rows %}
+<section class="card flush">
+<h2 class="card-title pad">Thời gian xử lý từng bản</h2>
+<div class="table-wrap">
+<table class="data nowrap">
+<thead><tr><th>Phiên bản</th><th>Yêu cầu</th><th>Gửi duyệt</th><th>Duyệt</th><th>Bắt đầu gửi</th><th>Tới kênh cuối</th><th class="num">Chờ duyệt</th><th class="num">Phát hành</th><th class="num">Phân phối</th><th class="num">Tổng</th></tr></thead>
+<tbody>
+{% for r in rows %}
+<tr><td class="mono">{{ r.tag }}</td><td>{% if r.request %}<a class="mono" href="/yeu-cau/{{ r.request }}">#{{ r.request }}</a>{% else %}<span class="muted">ngoài cổng</span>{% endif %}</td>
+{% for t in (r.submitted, r.approved, r.received, r.delivered) %}<td class="mono muted"{% if t %} title="{{ t|vntime }}">{{ (t|vntime)[:5] ~ (t|vntime)[10:] }}{% else %}>–{% endif %}</td>{% endfor %}
+{% for d in (r.approve, r.publish, r.distribute, r.total) %}<td class="num">{{ d|duration }}</td>{% endfor %}</tr>
+{% endfor %}
+</tbody></table>
+</div>
+</section>
+<p class="hint">"Ngoài cổng" là bản phát hành không đi qua yêu cầu trên cổng web, nên không có giờ gửi và duyệt. Yêu cầu bị
+  trả lại rồi gửi lại: "Chờ duyệt" tính từ lần gửi cuối, "Tổng" tính từ lần gửi đầu.</p>
+{% endif %}
+</div>
+{% endblock %}

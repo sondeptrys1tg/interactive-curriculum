@@ -181,3 +181,7 @@ div.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0
 .badge.c-draft,.badge.c-waiting{color:var(--warn)}.badge.c-draft::before,.badge.c-waiting::before{background:var(--warn)}
 .badge.c-scheduled,.badge.c-done,.badge.c-released{color:var(--good)}.badge.c-scheduled::before,.badge.c-done::before,.badge.c-released::before{background:var(--good)}
 .badge.c-cancelled{color:var(--bad)}.badge.c-cancelled::before{background:var(--bad)}
+/* trạng thái phát hành */
+.matrix td small{display:block;margin-top:3px;font-size:11.5px;white-space:nowrap}
+.kpi strong.kpi-time{font-family:inherit;font-size:22px}
+.nowrap td{white-space:nowrap}.tabs.gap{margin-bottom:16px}

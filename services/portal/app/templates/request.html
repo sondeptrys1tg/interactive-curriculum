@@ -90,6 +90,10 @@
 </section>
 {% endif %}
 
+{% if req.status == "merged" and req.release %}
+<section class="card good"><p>Đã phát hành <strong>{{ req.program|upper }} {{ req.release.version }}</strong>.
+  <a href="/phat-hanh?nganh={{ req.program }}">Xem đã tới kênh nào</a></p></section>
+{% endif %}
 {% if history %}
 <section class="card"><h2>Lịch sử</h2>
 <ul class="log">{% for h in history %}<li><span class="muted">{{ h.at.strftime("%d/%m %H:%M") }}</span> {{ h.actor }}: {{ h.detail }}</li>{% endfor %}</ul></section>

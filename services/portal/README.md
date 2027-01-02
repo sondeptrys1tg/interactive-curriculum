@@ -150,6 +150,24 @@ chuyển kỳ hoặc đổi chỗ (chọn từ danh sách), thấy môn học tr
 Bảng kỳ trong `/v1/programs/{program}` có thêm `relations` và `lo`/`hi`/`state` của từng kỳ (hợp đồng 0.3.0) để web nhóm
 vẽ cùng thông tin.
 
+## Trang Trạng thái phát hành (`/phat-hanh`)
+
+Cho biết phiên bản nào đã tới kênh nào (email, Telegram, Teams, Discord, Zalo, Messenger, LMS, trang web), lúc mấy giờ, và
+mất bao lâu. Mỗi người chỉ thấy ngành của khoa mình. Cổng web ghép giờ gửi và giờ duyệt của mình với `GET /releases` của
+Delivery Service theo tag, mỗi lần mở trang, không lưu lại (ADR 0022).
+
+| Chặng | Từ | Tới |
+|---|---|---|
+| Chờ duyệt | Gửi duyệt (lần cuối) | Người duyệt bấm Phát hành |
+| Phát hành | Duyệt | Delivery Service nhận sự kiện (CI, merge, tag, publish) |
+| Phân phối | Nhận sự kiện | Kênh hoặc hệ thống đích cuối cùng xong |
+| Tổng | Gửi duyệt lần đầu | Kênh hoặc hệ thống đích cuối cùng xong |
+
+Nút **Tải CSV** (`/phat-hanh.csv`) cho số liệu thô: thời điểm ISO theo UTC, số giây từng chặng, không có email ai. Chỉ
+tính được các chặng sau khi duyệt khi publish gửi qua Delivery Service (`DELIVERY_URL`); publish gửi trực tiếp bằng
+`notify.py` thì dịch vụ không biết, trang ghi "Chưa phân phối". Ở chế độ `local`, duyệt chỉ gắn tag; gửi sự kiện bằng tay
+với `services/delivery/send_event.py`. Yêu cầu cũ (trước 01/2027) được điền giờ từ nhật ký khi cổng khởi động.
+
 ## Giới hạn hiện tại
 
 - Chưa nhận file Excel/JSON tải lên (đã có ở nhánh `feature/excel-template`, sẽ nối vào sau khi thống nhất).

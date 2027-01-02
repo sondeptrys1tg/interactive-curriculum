@@ -3,6 +3,7 @@
     POST /events                    nhận sự kiện phát hành (CloudEvents 1.0, ký HMAC) → ghi outbox
     GET  /events/{id}               (quản trị) số tin theo kênh và trạng thái
     POST /events/{id}/retry         (quản trị) gửi lại các tin 'dead' của sự kiện
+    GET  /releases?programs=cs,ce   (quản trị, cổng web gọi) mỗi bản phát hành đã tới kênh, hệ thống đích nào, lúc nào
     GET  /deliveries                (quản trị) danh sách tin, địa chỉ được che
     POST /subscribers/import        (quản trị) nạp người nhận, giữ nguyên lựa chọn kênh của họ
     GET  /subscribe                 trang tự đăng ký (ai cũng vào được);  POST /subscribe gửi thư xác nhận
@@ -41,7 +42,7 @@ from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 from . import accounts as acc
-from . import campaign, db, digest, hardening, messages, pages, sync
+from . import campaign, db, digest, hardening, messages, pages, releases, sync
 from .channels import SENDERS, AuthError, PermanentError, RetryLater
 from .config import Config
 from .crypto import KeyError_, aad_for
@@ -199,6 +200,14 @@ def list_deliveries(event: str | None = None, status: str | None = None, limit: 
     for r in rows:
         r["address"] = mask(r["address"]) if r["channel"] != "teams" else "webhook"
     return rows
+
+
+@app.get("/releases", dependencies=[Depends(admin)])
+def list_releases(programs: str | None = None, limit: int = 50):
+    """programs: danh sách ngành cách nhau dấu phẩy. Không gửi tham số = mọi ngành; gửi rỗng = không ngành nào."""
+    wanted = None if programs is None else [p.strip().lower() for p in programs.split(",") if p.strip()]
+    with pool().connection() as conn:
+        return {"releases": releases.load(conn, wanted, min(max(limit, 1), 200))}
 
 
 # ---------------------------------------------------------------- đồng bộ hệ thống đích (G4)
