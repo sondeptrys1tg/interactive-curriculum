@@ -1,0 +1,5 @@
+# Chỉ dùng khi đo lại code cũ (tests/load/repeat.sh, cấu hình "truoc"): bản f5644e6 chưa có app/campaign.py, nên
+# dịch vụ campaign đứng yên thay vì khởi động lại liên tục và chiếm CPU của máy đo.
+services:
+  campaign:
+    command: ["sleep", "infinity"]

@@ -4,6 +4,10 @@
 #   scenario = single   một lần chạy với recipients / workers / fault đã chọn
 #   scenario = matrix   bảng so sánh: 1 worker, 3 worker, SMTP sập 5 phút, kill worker, khởi động lại Redis,
 #                       nền tảng hạ giới hạn giữa chừng, email lỗi xen kẽ 50%
+#   scenario = repeat   3 lượt, mỗi lượt một máy; mỗi lượt chạy đủ 7 ca cho 3 cấu hình (truoc, mac-dinh, thich-nghi:
+#                       xem tests/load/repeat.sh) lần lượt trên cùng máy đó, thứ tự cấu hình xoay vòng. Khoảng 90 phút.
+#                       Bảng trung vị (nhỏ nhất - lớn nhất) ở Summary, file gộp trong artifact "delivery-load-repeat".
+#                       Chỉ dùng ô recipients và k6; các ô khác không áp dụng.
 # Phần B (app/adaptive.py, SON viết): chọn rate_mode, breaker_mode, aging_seconds, backoff_jitter để đo "sau";
 # để mặc định để đo "trước". Bật một công tắc mà code chưa có thì worker dừng ngay lúc dựng stack.
 name: Delivery load
@@ -12,9 +16,9 @@ on:
   workflow_dispatch:
     inputs:
       scenario:
-        description: "single = một lần chạy; matrix = đủ các ca để so sánh"
+        description: "single = một lần chạy; matrix = đủ các ca để so sánh; repeat = 3 lượt cho cả 3 cấu hình"
         type: choice
-        options: [single, matrix]
+        options: [single, matrix, repeat]
         default: single
       recipients:
         description: "Số người nhận"
@@ -59,6 +63,7 @@ concurrency:
 
 jobs:
   load:
+    if: inputs.scenario != 'repeat'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     defaults:
@@ -139,3 +144,66 @@ jobs:
       - name: Dọn stack
         if: always()
         run: $COMPOSE down -v
+
+  repeat:
+    if: inputs.scenario == 'repeat'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { run: luot-1, configs: truoc mac-dinh thich-nghi }
+          - { run: luot-2, configs: mac-dinh thich-nghi truoc }
+          - { run: luot-3, configs: thich-nghi truoc mac-dinh }
+    name: repeat (${{ matrix.run }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: services/delivery
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0   # cấu hình "truoc" lấy app/ từ một commit cũ
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/delivery/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Thử tải ${{ matrix.configs }}
+        env:
+          RECIPIENTS: ${{ inputs.recipients }}
+          K6: ${{ inputs.k6 && '1' || '0' }}
+          CONFIGS: ${{ matrix.configs }}
+        run: |
+          read -ra configs <<<"$CONFIGS"
+          bash tests/load/repeat.sh "$RUNNER_TEMP/load" "${configs[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: delivery-load-${{ matrix.run }}
+          path: ${{ runner.temp }}/load/
+
+  summarize:
+    if: always() && inputs.scenario == 'repeat'
+    needs: repeat
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: delivery-load-luot-*   # mỗi artifact vào một thư mục con cùng tên
+          path: ${{ runner.temp }}/runs
+      - name: Bảng trung vị
+        run: |
+          python3 services/delivery/tests/load/summarize.py "$RUNNER_TEMP/runs" \
+            --out "$RUNNER_TEMP/lap-lai.json" --summary "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: delivery-load-repeat
+          path: ${{ runner.temp }}/lap-lai.json
