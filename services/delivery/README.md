@@ -218,7 +218,7 @@ Worker dùng chúng thế nào:
 - Chỉ lỗi tạm thời (`RetryLater`, lỗi lạ) được tính là một lần lỗi của breaker. Lỗi vĩnh viễn (địa chỉ sai, người
   dùng chặn) là lỗi của người nhận, không phải của kênh.
 
-Kết quả đo (trước và sau) ở `experiments/` và trong Summary của workflow **Delivery load** (chạy tay ở tab Actions).
+Kết quả đo (trước và sau, 3 lượt mỗi cấu hình) ở `experiments/README.md` và trong Summary của workflow **Delivery load** (chạy tay ở tab Actions).
 CI chạy bản 1.000 người nhận ở mỗi PR đụng tới dịch vụ này.
 
 ## Cấu hình

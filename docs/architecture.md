@@ -179,8 +179,8 @@ Mỗi kịch bản viết theo dạng: tác nhân, tình huống, phản ứng m
 | Q2 | Đúng đắn | Hai bản luật Python và Rego cho kết quả khác nhau | CI đỏ ở bước so sánh | 985/985 trường hợp khớp |
 | Q3 | Truy vết | Hỏi "ai đổi kỳ của IT013IU, khi nào, ai duyệt" | Trả lời được từ PR, tag, nhật ký cổng web | Yêu cầu cổng web ghi `Requested-by:` trong commit; manifest có chữ ký |
 | Q4 | Tin cậy gửi tin | Worker email bị giết khi đã gửi 30% | 0 tin mất, 0 tin trùng | 0 / 0 (thử tải) |
-| Q5 | Tin cậy gửi tin | Máy chủ email trả lỗi 5 phút khi đang gửi | 0 tin chết; không phí lần thử | 0 tin chết; lần thử bị phí 45.689 → 14 nhờ circuit breaker |
-| Q6 | Hiệu năng | 3 worker mỗi kênh gửi qua nền tảng có giới hạn tốc độ | Ít lỗi 429 | 3.753 → 256 lần 429 (−93%) nhờ token bucket chung |
+| Q5 | Tin cậy gửi tin | Máy chủ email trả lỗi 5 phút khi đang gửi | 0 tin chết; không phí lần thử | 0 tin chết; lần thử bị phí 44.856 → 14 nhờ circuit breaker (trung vị 3 lượt) |
+| Q6 | Hiệu năng | 3 worker mỗi kênh gửi qua nền tảng có giới hạn tốc độ | Ít lỗi 429 | 3.504 → 275 lần 429 (−92%, trung vị 3 lượt) nhờ token bucket chung |
 | Q7 | Đúng thứ tự | Sinh viên có môn bị đổi và người chỉ theo dõi ngành cùng chờ | Người bị ảnh hưởng nhận trước | p95 email 43 s → 24 s cho sinh viên bị ảnh hưởng |
 | Q8 | Tin cậy gửi tin | Khởi động lại Redis khi đang gửi | 0 mất; trùng trong cam kết "ít nhất một lần" | 0 mất, 4 trùng; *(dự kiến)* đo lại vài lần, tìm nguyên nhân |
 | Q9 | Dễ dùng | Người không biết Git đổi kỳ học của một môn | Xong trên cổng web, không cần hỏi DevOps | Đã thử bằng issue form 15/11 (`cs-2026.5`); *(dự kiến)* SUS với 3-5 người |
