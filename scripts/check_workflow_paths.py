@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Bắt lỗi đường dẫn artifact trong các workflow GitHub Actions.
+"""Bắt hai loại lỗi trong các workflow GitHub Actions mà CI khác không thấy.
+
+1. Khóa bị lặp (ví dụ hai `with:` trong một bước). GitHub từ chối cả file nên workflow không chạy nữa, kể cả
+   theo lịch, còn PyYAML lặng lẽ lấy khóa sau. Lỗi này đã làm wordpress-reconcile ngừng đối soát từ 2026-12-16.
+
+2. Đường dẫn artifact sai.
 
 `defaults.run.working-directory` chỉ áp dụng cho bước `run`. Bước `uses: actions/download-artifact`
 vẫn ghi vào thư mục gốc repo. Nếu một job đặt working-directory là `curriculum` mà tải artifact vào
@@ -19,9 +24,28 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def check(path):
-    wf = yaml.safe_load(path.read_text(encoding="utf-8"))
+def duplicate_keys(node, name):
+    """Các khóa lặp trong cây YAML, kèm số dòng."""
     errors = []
+    if isinstance(node, yaml.MappingNode):
+        seen = {}
+        for key, value in node.value:
+            line = key.start_mark.line + 1
+            if key.value in seen:
+                errors.append(f"{name}:{line}: khóa '{key.value}' bị lặp (đã có ở dòng {seen[key.value]}), "
+                              "GitHub sẽ không chạy workflow này. Gộp hai khóa làm một")
+            seen.setdefault(key.value, line)
+            errors += duplicate_keys(value, name)
+    elif isinstance(node, yaml.SequenceNode):
+        for item in node.value:
+            errors += duplicate_keys(item, name)
+    return errors
+
+
+def check(path):
+    text = path.read_text(encoding="utf-8")
+    errors = duplicate_keys(yaml.compose(text, Loader=yaml.SafeLoader), path.name)
+    wf = yaml.safe_load(text)
     for job_id, job in (wf.get("jobs") or {}).items():
         wd = ((job.get("defaults") or {}).get("run") or {}).get("working-directory")
         if not wd:
@@ -51,7 +75,7 @@ def main():
     errors = [e for f in files for e in check(f)]
     for e in errors:
         print(f"::error::{e}")
-    print(f"Đã kiểm {len(files)} workflow, {len(errors)} lỗi đường dẫn artifact.")
+    print(f"Đã kiểm {len(files)} workflow, {len(errors)} lỗi.")
     sys.exit(1 if errors else 0)
 
 

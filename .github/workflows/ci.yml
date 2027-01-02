@@ -58,7 +58,7 @@ jobs:
               - *shared
               - curriculum/**
               - infra/compose/wordpress.yml
-              - .github/workflows/curriculum-*.yml
+              - .github/workflows/** # check_workflow_paths.py soi mọi workflow
               - .github/ISSUE_TEMPLATE/**
               - scripts/check_workflow_paths.py
             delivery:
@@ -156,7 +156,7 @@ jobs:
           cache: pip
           cache-dependency-path: curriculum/requirements*.txt
       - run: pip install -r requirements-dev.txt
-      - name: Đường dẫn artifact trong các workflow (bước uses không theo working-directory)
+      - name: Khóa lặp và đường dẫn artifact trong mọi workflow
         run: python ../scripts/check_workflow_paths.py
       - run: python tools/validate.py --data data --format github
       - name: Test đặc tả phần A (tools/propagation.py; hàm chưa có code thì test bỏ qua)
