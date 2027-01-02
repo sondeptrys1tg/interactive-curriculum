@@ -176,3 +176,21 @@ document.addEventListener('click', (e) => {
   }
   setInterval(tick, 5000);
 })();
+
+/* Trạng thái phát hành: tải lại phần bảng mỗi 5 giây, giữ nguyên vị trí cuộn ngang của các bảng */
+(function () {
+  const root = document.getElementById('release-status');
+  const live = document.getElementById('live');
+  if (!root) return;
+  setInterval(async () => {
+    if (!live.checked || document.hidden) return;
+    try {
+      const r = await fetch(location.href);
+      const next = new DOMParser().parseFromString(await r.text(), 'text/html').getElementById('release-status');
+      if (!r.ok || !next || next.innerHTML === root.innerHTML) return;
+      const left = [...root.querySelectorAll('.table-wrap')].map((el) => el.scrollLeft);
+      root.replaceChildren(...next.childNodes);
+      root.querySelectorAll('.table-wrap').forEach((el, i) => { el.scrollLeft = left[i] || 0; });
+    } catch (_) { /* mất mạng một lúc: giữ bảng cũ */ }
+  }, 5000);
+})();

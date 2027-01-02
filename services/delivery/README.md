@@ -102,6 +102,7 @@ Kết quả một lần chạy ở máy (CI ghi kết quả của mỗi lần v�
 | `GET /faculties/{khoa}/channels` | Cổng web | Tài khoản kênh của khoa: trạng thái, bản che, trường cần nhập, nhật ký |
 | `PUT/DELETE /faculties/{khoa}/channels/{kênh}` | Cổng web | Kết nối, thay, ngắt tài khoản kênh của khoa. Kiểm tra cấu hình, mã hóa, ghi nhật ký, đưa lại tin đang chờ |
 | `POST /faculties/{khoa}/channels/{kênh}/test` | Cổng web | Gửi thử một tin bằng tài khoản của khoa, cập nhật trạng thái |
+| `GET /releases?programs=cs,ce&limit=` | Cổng web | Mỗi bản phát hành đã tới kênh nào, hệ thống đích nào: số tin đã gửi/đang chờ/lỗi, tin đầu và tin cuối, lúc đích khớp lần đầu. Chỉ số đếm, không có người nhận. Trang **Trạng thái phát hành** của cổng web đọc từ đây |
 | `GET /sync?program=&target=` | Quản trị | Trạng thái đồng bộ của từng (đích, ngành): phiên bản mong muốn, đích đang có, số lần thử, lỗi gần nhất, thời gian hội tụ |
 | `GET /sync/log?program=` | Quản trị | Nhật ký đồng bộ: nhận phiên bản, lỗi, đẩy, khớp, phát hiện lệch, bỏ qua sự kiện cũ |
 | `POST /sync/reconcile?program=&target=` | Quản trị | Đối soát ngay, không chờ lịch |

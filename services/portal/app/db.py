@@ -20,6 +20,8 @@ from sqlalchemy import (
     UniqueConstraint,
     create_engine,
     event,
+    inspect,
+    select,
 )
 
 meta = MetaData()
@@ -76,6 +78,9 @@ requests = Table(
     Column("url", String(500)),
     Column("reviewer", String(200)),
     Column("review_note", Text, default=""),
+    Column("first_submitted_at", DateTime(timezone=True)),   # lần gửi duyệt đầu; bị trả lại rồi gửi lại vẫn giữ
+    Column("submitted_at", DateTime(timezone=True)),         # lần gửi duyệt gần nhất
+    Column("approved_at", DateTime(timezone=True)),          # lúc người duyệt bấm Phát hành
     Column("created_at", DateTime(timezone=True), default=now),
     Column("updated_at", DateTime(timezone=True), default=now, onupdate=now),
     UniqueConstraint("id"),
@@ -107,6 +112,41 @@ audit = Table(
 )
 
 
+TIMES = ("first_submitted_at", "submitted_at", "approved_at")
+
+
+def add_request_times(engine):
+    """Cơ sở dữ liệu tạo trước 01/2027 chưa có cột thời điểm gửi/duyệt (create_all không thêm cột vào bảng có sẵn).
+    Thêm cột, rồi điền cho yêu cầu cũ từ nhật ký: mỗi lần gửi và duyệt đều đã ghi "#<số> ..." vào audit."""
+    have = {c["name"] for c in inspect(engine).get_columns("requests")}
+    missing = [c for c in TIMES if c not in have]
+    if not missing:
+        return
+    with engine.begin() as conn:
+        for name in missing:
+            kind = requests.c[name].type.compile(engine.dialect)
+            conn.exec_driver_sql(f"ALTER TABLE requests ADD COLUMN {name} {kind}")
+        times = {}
+        for r in conn.execute(select(audit).where(audit.c.action.in_(("submit", "approve"))).order_by(audit.c.id)):
+            number = r.detail.split(" ", 1)[0].removeprefix("#")
+            if not number.isdigit():
+                continue
+            t = times.setdefault(int(number), {})
+            if r.action == "submit":
+                t.setdefault("first_submitted_at", r.at)
+                t["submitted_at"] = r.at
+            else:
+                t["approved_at"] = r.at
+        for rid, values in times.items():
+            conn.execute(requests.update().where(requests.c.id == rid).values(**values, updated_at=requests.c.updated_at))
+
+
+def submitted(req, at):
+    """Các cột cần ghi khi gửi duyệt."""
+    return {"status": "submitted", "first_submitted_at": req.get("first_submitted_at") or at, "submitted_at": at,
+            "updated_at": at}
+
+
 def make_engine(url):
     kwargs = {"json_serializer": lambda o: json.dumps(o, ensure_ascii=False)}
     if url.startswith("sqlite"):
@@ -117,6 +157,7 @@ def make_engine(url):
         def _fk(conn, _):
             conn.execute("PRAGMA foreign_keys=ON")
     meta.create_all(engine)
+    add_request_times(engine)
     return engine
 
 

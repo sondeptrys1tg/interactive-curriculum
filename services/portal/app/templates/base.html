@@ -25,6 +25,7 @@
     {{ item("/yeu-cau", "Yêu cầu thay đổi", "M7 3h10l4 4v14H3V3h4zm0 2v4h8V5zm-2 8h14v-2H5zm0 4h10v-2H5z") }}
     {% if AI_ON %}{{ item("/hoi-dap", "Hỏi đáp", "M4 4h16v12H8l-4 4zm4 5h8V7H8zm0 4h6v-2H8z") }}{% endif %}
     <p class="nav-group">Phân phối</p>
+    {{ item("/phat-hanh", "Trạng thái phát hành", "M3 5h12v2H3zm0 6h12v2H3zm0 6h8v2H3zm17.6-5.4L22 13l-6 6-3.5-3.5 1.4-1.4 2.1 2.1z") }}
     {{ item("/nhung-vao-web", "Nhúng vào web khác", "M8.6 16.6 4 12l4.6-4.6L7.2 6 1.2 12l6 6zm6.8 0L20 12l-4.6-4.6L16.8 6l6 6-6 6z") }}
     {% if SUBSCRIBE_URL %}{{ item("/dang-ky-nhan-tin", "Đăng ký nhận tin", "M3 5h18v14H3zm2 2v.5l7 4.5 7-4.5V7zm0 3v7h14v-7l-7 4.5z") }}{% endif %}
     {% if MOCK_ON and (me.admin or "approver" in me.roles.values()) %}

@@ -168,6 +168,17 @@ def main():
     acts = [r["action"] for r in log if r["target"] == "lms"]
     check({"desired", "error", "applied", "converged", "drift", "ignored"} <= set(acts),
           f"nhật ký có đủ các bước: {sorted(set(acts))}")
+    check(http("GET", f"{API}/releases", headers={})[0] == 401, "/releases cần token quản trị")
+    _, body = http("GET", f"{API}/releases?programs=ds", headers=ADMIN_H)
+    rel = {r["tag"]: r for r in body["releases"]}
+    new, old = (({t["target"]: t for t in rel[tag]["targets"]}) for tag in ("ds-2026.31", "ds-2026.30"))
+    check(new["lms"]["status"] == "in_sync" and new["lms"]["synced_at"] and new["pages"]["synced_at"],
+          "/releases: ds-2026.31 đã tới LMS và Pages, có thời điểm")
+    check(old["lms"]["status"] == "skipped" and not old["lms"]["synced_at"], "/releases: ds-2026.30 chưa từng lên LMS")
+    chans = rel["ds-2026.31"]["channels"]
+    check(chans and all(c["sent"] == c["total"] and c["last_sent_at"] for c in chans),
+          f"/releases: mọi kênh của ds-2026.31 đã gửi đủ ({', '.join(c['channel'] for c in chans)})")
+    check(http("GET", f"{API}/releases?programs=", headers=ADMIN_H)[1]["releases"] == [], "/releases: không ngành thì rỗng")
     with urllib.request.urlopen(f"{API}/metrics", timeout=20) as r:
         metrics = r.read().decode()
     check('delivery_sync_targets{target="lms",status="in_sync"}' in metrics, "/metrics có delivery_sync_targets")
