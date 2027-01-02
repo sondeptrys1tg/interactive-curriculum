@@ -300,7 +300,7 @@ def router(ctx):
             # Lỗi thì cả giao dịch hoàn tác: không để lại yêu cầu treo; web gọi lại sau là được.
             raise HTTPException(502, f"Không mở được yêu cầu duyệt trên kho dữ liệu: {e}") from e
         conn.execute(db.requests.update().where(db.requests.c.id == rid).values(
-            status="submitted", ref=ref, url=url, updated_at=db.now()))
+            **db.submitted(req, db.now()), ref=ref, url=url))
         db.log(conn, actor(me), "submit", f"#{rid} gửi duyệt qua Release API: {title}", fac)
         response.headers["Location"] = f"/v1/requests/{rid}"
         return request_out(conn, {**req, "status": "submitted", "ref": ref, "url": url})
@@ -339,7 +339,7 @@ def router(ctx):
         except RepoError as e:
             raise HTTPException(409, f"Chưa phát hành được: {e}") from e
         conn.execute(db.requests.update().where(db.requests.c.id == rid).values(
-            status="merged", reviewer=me["email"], updated_at=db.now()))
+            status="merged", reviewer=me["email"], approved_at=db.now(), updated_at=db.now()))
         tags = ", ".join(result.get("tags", []))
         db.log(conn, actor(me), "approve", f"#{rid} duyệt và phát hành qua Release API" + (f" (tag {tags})" if tags else ""),
                req["faculty"])

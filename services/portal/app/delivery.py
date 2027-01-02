@@ -105,6 +105,10 @@ def config_from_form(channel, fields, form):
     return out
 
 
+def releases(http, programs, limit):
+    return _call(http, "GET", f"/releases?programs={','.join(programs)}&limit={limit}")["releases"]
+
+
 # ---------------------------------------------------------------- chiến dịch nội dung (ADR 0023)
 
 

@@ -14,13 +14,13 @@ from types import SimpleNamespace
 from urllib.parse import quote, urlsplit
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import and_, select
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import ai, api, apikeys, campaigns, db, httpclient, mockchat, ratelimit
+from . import ai, api, apikeys, campaigns, db, httpclient, mockchat, ratelimit, releases
 from . import curriculum as cur
 from . import delivery as dlv
 from .config import Config
@@ -61,6 +61,7 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
     tpl = Jinja2Templates(directory=HERE / "templates")
     ai_http = ai_http or ai.client(cfg)
     tpl.env.filters["vntime"] = campaigns.vntime
+    tpl.env.filters["duration"] = releases.duration
     tpl.env.globals.update(STATUS=STATUS, ROLES=ROLES, FIELDS=cur.FIELDS, AI_ON=ai_http is not None, CHANNELS=ai.CHANNELS)
     app.state.cfg, app.state.engine, app.state.repo, app.state.ai = cfg, engine, repo, ai_http
     delivery_http = delivery_http or dlv.client(cfg)
@@ -467,6 +468,43 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
             error = str(e)
         return render(request, "ask.html", q=q, program=program, result=result, error=error)
 
+    # ------------------------------------------------------------ trạng thái phát hành: phiên bản nào đã tới kênh nào
+
+    def release_rows(conn, me, nganh=""):
+        """(các ngành được xem, ngành đang lọc, các bản phát hành, câu báo lỗi). Gộp yêu cầu của cổng web với số liệu
+        của Delivery Service lúc được hỏi, không lưu lại (ADR 0022). Dịch vụ lỗi thì vẫn hiện phần của cổng web."""
+        progs = [r.program for r in conn.execute(select(db.faculty_programs).order_by(db.faculty_programs.c.program))
+                 if me["admin"] or r.faculty in me["roles"]]
+        chosen = nganh if nganh in progs else ""
+        wanted = [chosen] if chosen else progs
+        reqs = conn.execute(select(db.requests).where(and_(
+            db.requests.c.status == "merged", db.requests.c.program.in_(wanted)))
+            .order_by(db.requests.c.id.desc())).mappings().all()
+        sent, error = [], ""
+        if delivery_http is None:
+            error = "Chưa bật dịch vụ gửi thông báo (DELIVERY_URL), nên chỉ có thời điểm gửi và duyệt."
+        elif wanted:
+            try:
+                sent = dlv.releases(delivery_http, wanted, releases.LIMIT)
+            except dlv.DeliveryError as e:
+                error = str(e)
+        return progs, chosen, releases.build(reqs, sent, known=not error), error
+
+    @app.get("/phat-hanh", response_class=HTMLResponse)
+    def release_page(request: Request, nganh: str = "", me=Depends(me_dep), conn=Depends(conn_dep)):
+        progs, chosen, rows, error = release_rows(conn, me, nganh)
+        return render(request, "releases.html", rows=rows, programs=progs, chosen=chosen, error=error,
+                      columns=releases.columns(rows), kpi=releases.summary(rows), LABELS=releases.LABELS)
+
+    @app.get("/phat-hanh.csv")
+    def release_csv(nganh: str = "", me=Depends(me_dep), conn=Depends(conn_dep)):
+        """Số liệu thô để tính thời gian xử lý. Thiếu số liệu kênh thì báo lỗi thay vì xuất file thiếu cột mà không ai biết."""
+        _, _, rows, error = release_rows(conn, me, nganh)
+        if error and delivery_http is not None:
+            raise HTTPException(502, error)
+        return Response(releases.to_csv(rows), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": 'attachment; filename="trang-thai-phat-hanh.csv"'})
+
     @app.post("/yeu-cau/{rid}/bo/{index}")
     def drop_op(request: Request, rid: int, index: int, me=Depends(me_dep), conn=Depends(conn_dep)):
         req = get_request(conn, me, rid)
@@ -539,7 +577,7 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
             flash(request, f"Không gửi được: {e}", "error")
             return go(f"/yeu-cau/{rid}")
         conn.execute(db.requests.update().where(db.requests.c.id == rid).values(
-            status="submitted", ref=ref, url=url, reason=req["reason"], updated_at=db.now()))
+            **db.submitted(req, db.now()), ref=ref, url=url, reason=req["reason"]))
         db.log(conn, me["email"], "submit", f"#{rid} gửi duyệt: {title}", req["faculty"])
         flash(request, "Đã gửi duyệt. Hệ thống đang kiểm tra tự động; người duyệt của khoa sẽ thấy yêu cầu này.")
         return go(f"/yeu-cau/{rid}")
@@ -560,7 +598,7 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
             flash(request, f"Chưa phát hành được: {e}", "error")
             return go(f"/yeu-cau/{rid}")
         conn.execute(db.requests.update().where(db.requests.c.id == rid).values(
-            status="merged", reviewer=me["email"], updated_at=db.now()))
+            status="merged", reviewer=me["email"], approved_at=db.now(), updated_at=db.now()))
         tags = ", ".join(result.get("tags", []))
         db.log(conn, me["email"], "approve", f"#{rid} duyệt và phát hành" + (f" (tag {tags})" if tags else ""), req["faculty"])
         flash(request, "Đã duyệt. Hệ thống đang phát hành: trang web, PDF, website các khoa và thông báo sẽ cập nhật trong vài phút."
