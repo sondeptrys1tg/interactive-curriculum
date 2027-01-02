@@ -18,6 +18,8 @@ FAULT_SECONDS=${FAULT_SECONDS:-300}
 CASES=${CASES:-1w:1:none 3w:3:none smtp:1:smtp-down kill:1:kill-worker redis:1:redis-restart limit:1:limit-drop flaky:1:smtp-flaky}
 BASE="docker compose -f compose.yaml -f compose.test.yaml -f compose.load.yaml"
 status=0
+# cấu hình "truoc" tạm thay app/, nên không chạy khi app/ có thay đổi chưa commit
+[ -z "$(git status --porcelain -- app)" ] || { echo "app/ có thay đổi chưa commit: commit hoặc cất đi trước"; exit 2; }
 
 for config in "$@"; do
   export COMPOSE="$BASE" RATE_MODE=fixed BREAKER_MODE=consecutive RELAY_AGING_SECONDS=0 BACKOFF_JITTER=equal
