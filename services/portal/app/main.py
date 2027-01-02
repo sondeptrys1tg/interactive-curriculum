@@ -75,6 +75,11 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
         with engine.begin() as conn:
             yield conn
 
+    async def form_dep(request: Request):
+        """Route cần cả form thì nhận qua đây và vẫn là `def` thường. Route `async def` chạy SQL ngay trên event loop: khi
+        nó đợi khóa ghi của một yêu cầu khác thì yêu cầu đó cũng không commit được, SQLite báo "database is locked"."""
+        return await request.form()
+
     def flash(request, text, kind="ok"):
         request.session.setdefault("flash", []).append({"text": text, "kind": kind})
 
@@ -373,9 +378,9 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
         return out
 
     @app.post("/nganh/{slug}/mon/{code}")
-    async def course_save(request: Request, slug: str, code: str, me=Depends(me_dep), conn=Depends(conn_dep)):
+    def course_save(request: Request, slug: str, code: str, me=Depends(me_dep), conn=Depends(conn_dep),
+                    form=Depends(form_dep)):
         require_program(conn, me, slug)
-        form = await request.form()
         # Bước xem trước không tạo bản nháp; chỉ khi bấm "Thêm vào yêu cầu" mới tạo.
         req = draft_for(conn, me, slug, create=form.get("step") != "xem") or {"ops": []}
         with cur.workspace(repo.data) as data:
@@ -669,9 +674,10 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
             raise HTTPException(404, "Kênh không hỗ trợ.")
 
     @app.post("/khoa/{slug}/kenh/{channel}")
-    async def channel_save(request: Request, slug: str, channel: str, me=Depends(me_dep), conn=Depends(conn_dep)):
+    def channel_save(request: Request, slug: str, channel: str, me=Depends(me_dep), conn=Depends(conn_dep),
+                     form=Depends(form_dep)):
         channel_guard(me, slug, channel)
-        form = dict(await request.form())
+        form = dict(form)
         try:
             fields = next(c["fields"] for c in dlv.channels(delivery_http, slug)["channels"] if c["channel"] == channel)
             progs = [r.program for r in conn.execute(select(db.faculty_programs).where(db.faculty_programs.c.faculty == slug))]
@@ -762,9 +768,9 @@ def create_app(cfg=None, repo=None, ai_http=None, delivery_http=None, mock_http=
         return campaign_form(request, slug, conn, program, title, ["group"], posts)
 
     @app.post("/khoa/{slug}/chien-dich")
-    async def campaign_create(request: Request, slug: str, me=Depends(me_dep), conn=Depends(conn_dep)):
+    def campaign_create(request: Request, slug: str, me=Depends(me_dep), conn=Depends(conn_dep),
+                        form=Depends(form_dep)):
         campaign_guard(me, slug)
-        form = await request.form()
         program, title = (form.get("program") or "").strip(), (form.get("title") or "").strip()
         audience = [a for a in form.getlist("audience") if a in campaigns.AUDIENCE]
         posts = campaigns.posts_from_form(form)
